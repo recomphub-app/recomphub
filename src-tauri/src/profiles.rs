@@ -26,6 +26,9 @@ pub struct Profile {
     pub ra_user: String,
     #[serde(default)]
     pub ra_key: String,
+    /// The player's name on yourgamerprofile.com, only to open that page in the browser.
+    #[serde(default)]
+    pub gamer_profile: String,
     /// Picture files in `art_dir` (profile picture and the wide picture on top of the profile).
     #[serde(default)]
     pub avatar: Option<String>,
@@ -312,6 +315,39 @@ pub fn clean_name(name: &str) -> Result<String, String> {
     Ok(name)
 }
 
+/// Pages of yourgamerprofile.com that are not somebody's profile.
+const GAMER_PROFILE_PAGES: &[&str] = &[
+    "login", "search", "supporters", "games", "reviews", "privacy", "terms", "child-safety", "settings", "api", "admin", "register", "signup", "logout",
+];
+
+/// The name on yourgamerprofile.com, from what was typed or pasted: "Nome", "@Nome" or the
+/// address of the profile. Empty clears it.
+pub fn clean_gamer_profile(text: &str) -> Result<String, String> {
+    let mut t = text.trim();
+    for p in ["https://", "http://"] {
+        t = t.strip_prefix(p).unwrap_or(t);
+    }
+    t = t.strip_prefix("www.").unwrap_or(t);
+    t = t.strip_prefix("yourgamerprofile.com").map(|r| r.trim_start_matches('/')).unwrap_or(t);
+    let name = t.split(['?', '#']).next().unwrap_or("").trim_end_matches('/').trim_start_matches('@');
+    if name.is_empty() {
+        return Ok(String::new());
+    }
+    let plain = name.len() <= 40
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+        && name.chars().any(|c| c.is_ascii_alphanumeric());
+    if !plain || GAMER_PROFILE_PAGES.contains(&name.to_ascii_lowercase().as_str()) {
+        return Err("Escreva o seu nome no Your Gamer Profile, como aparece depois do @, ou cole o endereço do seu perfil.".into());
+    }
+    Ok(name.to_string())
+}
+
+/// The profile's page. Cleaned again here: a profile can come from an imported file.
+pub fn gamer_profile_page(name: &str) -> Option<String> {
+    let name = clean_gamer_profile(name).ok().filter(|n| !n.is_empty())?;
+    Some(format!("https://yourgamerprofile.com/{name}"))
+}
+
 fn progress_path(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.json"))
 }
@@ -442,5 +478,19 @@ mod tests {
         switch(&mut lib, &mut profiles, &dir, MAIN).unwrap();
         assert_eq!(lib.games["gow3"].resume.as_ref().unwrap().text, "no chefe");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_gamer_profile_link_only_leads_to_a_profile() {
+        for t in ["Gustavo", "@Gustavo", " yourgamerprofile.com/Gustavo ", "https://www.yourgamerprofile.com/Gustavo/?x=1#y"] {
+            assert_eq!(clean_gamer_profile(t).unwrap(), "Gustavo", "{t}");
+        }
+        assert_eq!(clean_gamer_profile("  ").unwrap(), "");
+        for t in ["https://outro.com/x", "a/b", "../x", "..", "login", "Games", "nome com espaço", "a@b.com", "yourgamerprofile.com.br/x"] {
+            assert!(clean_gamer_profile(t).is_err(), "{t}");
+        }
+        assert_eq!(gamer_profile_page("Gustavo").as_deref(), Some("https://yourgamerprofile.com/Gustavo"));
+        assert_eq!(gamer_profile_page(""), None);
+        assert_eq!(gamer_profile_page("https://outro.com/x"), None);
     }
 }

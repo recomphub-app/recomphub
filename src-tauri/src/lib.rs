@@ -3925,6 +3925,8 @@ struct ProfileView {
     color: String,
     ra_user: String,
     has_ra_key: bool,
+    /// Name on yourgamerprofile.com.
+    gamer_profile: String,
     /// The profile's pictures as data: addresses.
     avatar: Option<String>,
     banner: Option<String>,
@@ -3945,6 +3947,7 @@ fn profile_view(state: &AppState, p: &profiles::Profile) -> ProfileView {
         color: p.color.clone(),
         ra_user: p.ra_user.clone(),
         has_ra_key: !p.ra_key.is_empty(),
+        gamer_profile: p.gamer_profile.clone(),
         avatar: art_url(state, &p.id, p.avatar.as_deref()),
         banner: art_url(state, &p.id, p.banner.as_deref()),
         accent: p.accent,
@@ -4015,6 +4018,30 @@ fn edit_profile(app: AppHandle, id: String, name: String, color: String) -> Resu
     }
     tray::refresh(&app);
     Ok(profiles_view(&state))
+}
+
+/// The active profile's name on yourgamerprofile.com (empty clears it). Only a link: Black Flag
+/// reads nothing from that site and sends nothing to it (its terms ask for permission first).
+#[tauri::command]
+fn set_gamer_profile(app: AppHandle, name: String) -> Result<ProfilesView, String> {
+    let name = profiles::clean_gamer_profile(&name)?;
+    let state = app.state::<AppState>();
+    {
+        let mut p = state.profiles.lock().unwrap();
+        let active = p.active.clone();
+        let profile = p.list.iter_mut().find(|x| x.id == active).ok_or("Perfil não encontrado.")?;
+        profile.gamer_profile = name;
+        p.save(&state.profiles_path)?;
+    }
+    Ok(profiles_view(&state))
+}
+
+/// "Abrir meu perfil": the page in the player's browser.
+#[tauri::command]
+fn open_gamer_profile(app: AppHandle) -> Result<(), String> {
+    let name = app.state::<AppState>().profiles.lock().unwrap().active().gamer_profile.clone();
+    let url = profiles::gamer_profile_page(&name).ok_or("Escreva primeiro o seu nome no Your Gamer Profile.")?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
 /// Deletes a profile that is not in use: its progress, history and waiting saves.
@@ -5698,6 +5725,8 @@ pub fn run() {
             choose_back,
             clear_back,
             community_watch,
+            set_gamer_profile,
+            open_gamer_profile,
             port_support,
             pick_input,
             clear_input,

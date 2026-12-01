@@ -1603,6 +1603,24 @@ function lookFromForm() {
   };
 }
 
+// Only a link to the player's page there: nothing is read from that site or sent to it.
+function gamerProfileBox() {
+  const name = profiles.active.gamer_profile || '';
+  return `
+    <div class="box">
+      <h3>Your Gamer Profile</h3>
+      <p class="muted">Guarde o seu nome no yourgamerprofile.com para abrir a sua página daqui. É só um atalho para o navegador:
+        o Black Flag não entra na sua conta, não lê nada do site e não envia as suas horas.</p>
+      <div class="tags-edit">
+        <input type="text" id="gamer-profile" maxlength="120" value="${esc(name)}" placeholder="Seu nome ou o endereço do perfil" aria-label="Seu nome no Your Gamer Profile">
+      </div>
+      <div class="row">
+        <button data-act="gamer-profile-save">Salvar</button>
+        ${name ? '<button class="primary" data-act="gamer-profile-open">Abrir meu perfil</button>' : ''}
+      </div>
+    </div>`;
+}
+
 function renderProfiles() {
   const p = profiles;
   $('#detail').innerHTML = `
@@ -1633,6 +1651,7 @@ function renderProfiles() {
         <div class="row"><button data-act="profile-import">Importar perfil</button></div>
       </div>
       ${raAccountBox()}
+      ${gamerProfileBox()}
       <div class="box">
         <label class="check"><input type="checkbox" id="profile-ask" ${p.ask_on_start ? 'checked' : ''}>
           Perguntar "Quem vai jogar?" ao abrir o Black Flag (quando houver mais de um perfil).</label>
@@ -3701,6 +3720,18 @@ async function act(action, g, el) {
       }
       break;
     }
+    case 'gamer-profile-save': {
+      const updated = await call('set_gamer_profile', { name: $('#gamer-profile').value });
+      if (updated) {
+        profiles = updated;
+        render();
+        toast(profiles.active.gamer_profile ? 'Atalho guardado.' : 'Atalho retirado.');
+      }
+      break;
+    }
+    case 'gamer-profile-open':
+      await call('open_gamer_profile');
+      break;
     case 'profile-cancel':
       profileForm = null;
       render();
@@ -7308,6 +7339,7 @@ function palPlaces() {
     ['Instalar ports', 'Página', () => goNav('discover')],
     ['Comunidade', 'Página', () => goNav('community')],
     ['Estatísticas e retrospectiva', 'Página', () => goNav('stats')],
+    ...(profiles && profiles.active && profiles.active.gamer_profile ? [['Your Gamer Profile', 'Abrir no navegador', () => call('open_gamer_profile')]] : []),
     ['Modo TV', 'Abrir', () => tvOpen()],
     ['Trocar de perfil', 'Abrir', () => openProfiles()],
     ['Salvar relatório de problema em .zip', 'Ajuda', async () => {

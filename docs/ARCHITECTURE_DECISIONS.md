@@ -761,3 +761,9 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Projeto com menos de 3 semanas e poucas estrelas ganha o aviso "Projeto muito novo": ports de
     jogos recém-lançados são onde aparecem .zip com vírus e launchers falsos (há até repositórios
     só para rastrear esses golpes de GTA VI). O site usa as mesmas buscas por palavras.
+99. **Your Gamer Profile: só um atalho.** Pedido do Gustavo em 01/12/2026. Em Perfil, o jogador guarda
+    o nome dele no yourgamerprofile.com e abre a página no navegador (também pelo Ctrl+K). O programa
+    não lê o site nem envia horas: os termos (seção 6) proíbem acesso automatizado sem permissão por
+    escrito e não achamos API pública. O caminho do plugin do Playnite (rotas internas e cookie da
+    conta em texto puro) foi recusado. Se o site autorizar ou abrir uma API, a sincronização das horas
+    de ports, emulados e jogos de PC avulsos volta à mesa.

@@ -58,6 +58,7 @@
 - [x] **v0.60** Saves em outros PCs: uma pasta que o jogador já sincroniza leva o save de um PC para o outro, com aviso de save mais novo e escolha em caso de conflito (ports e ports da comunidade)
 - [x] **v0.61** Ports que se descrevem: o Black Flag lê o recomplauncher.json dos ports (sua cópia do jogo, como abrir, onde ficam os saves, códigos de saída), confere a soma do GitHub no download e o Restaurar ficou mais seguro
 - [x] **v0.62** Comunidade acha ports sem tópico (busca por palavras), marca os Em andamento, "Avisar quando sair" com aviso da primeira versão e das novas, alerta de projeto muito novo
+- [x] **v0.63** Atalho para a página do jogador no Your Gamer Profile (Perfil e Ctrl+K), sem ler nem enviar nada
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 
