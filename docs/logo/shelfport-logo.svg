@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 112 440 344" role="img" aria-label="Shelfport">
+  <!-- Shelfport: two game cases on a shelf, the front one turned a little to show its spine, as in
+       the program's library. Cropped for use next to the name. Made by docs/logo/logo-gen.js. -->
+  <g fill="#d9b45a">
+    <path d="M94 176 L198 176 L198 216 L94 216 Z M94 230 L198 230 L198 396 L94 396 Z"/>
+    <path d="M210 112 L382 112 L382 152 L210 152 Z M210 166 L382 166 L382 396 L210 396 Z"/>
+    <path d="M394 112 L416 98 L416 138 L394 152 Z M394 166 L416 152 L416 382 L394 396 Z"/>
+    <rect x="44" y="412" width="424" height="30" rx="7"/>
+  </g>
+</svg>

@@ -88,9 +88,11 @@ button.play {
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--wide); font-stretch: 125%; font-weight: 900; font-size: 19px; letter-spacing: .02em; text-transform: uppercase; }
 .brand span { color: var(--red); }
 .brand .brand-word { color: inherit; }
+/* The mark (docs/logo/shelfport-logo.svg) as a mask, so it takes the profile's color. */
 .brand .brand-mark {
-  width: 14px; height: 18px; background: var(--red);
-  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
+  width: 25px; height: 20px; background: var(--red);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='36 112 440 344'%3E%3Cg fill='%23000'%3E%3Cpath d='M94 176 L198 176 L198 216 L94 216 Z M94 230 L198 230 L198 396 L94 396 Z'/%3E%3Cpath d='M210 112 L382 112 L382 152 L210 152 Z M210 166 L382 166 L382 396 L210 396 Z'/%3E%3Cpath d='M394 112 L416 98 L416 138 L394 152 Z M394 166 L416 152 L416 382 L394 396 Z'/%3E%3Crect x='44' y='412' width='424' height='30' rx='7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='36 112 440 344'%3E%3Cg fill='%23000'%3E%3Cpath d='M94 176 L198 176 L198 216 L94 216 Z M94 230 L198 230 L198 396 L94 396 Z'/%3E%3Cpath d='M210 112 L382 112 L382 152 L210 152 Z M210 166 L382 166 L382 396 L210 396 Z'/%3E%3Cpath d='M394 112 L416 98 L416 138 L394 152 Z M394 166 L416 152 L416 382 L394 396 Z'/%3E%3Crect x='44' y='412' width='424' height='30' rx='7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 .actions { display: flex; gap: 6px; align-items: center; }
 button.pill { border-radius: 999px; padding: 6px 14px; }
