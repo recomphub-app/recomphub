@@ -789,6 +789,8 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     combinava com o nome novo e sugeria pirataria. O Gustavo escolheu, entre quatro caminhos (estojo aberto
     com disco, caixa em pé, vitrine e caixa com S), a vitrine: a caixa escolhida maior no meio, de frente,
     com a faixa do console cortada no alto, e as vizinhas viradas para os lados, numa estante, como no Modo
-    TV. Dourado chapado, legível em 16 px. Feito por docs/logo/logo-gen.js; o PNG do ícone (app-icon.png,
+    TV. Depois ele pediu algo do mundo dos jogos: na capa da caixa do meio entrou, recortado, um bichinho de
+    pixel nosso, um cartucho com olhos e perninhas. A primeira versão do bichinho lembrava demais o alien do
+    Space Invaders (Taito) e foi trocada. Dourado chapado, legível em 16 px. Feito por docs/logo/logo-gen.js; o PNG do ícone (app-icon.png,
     1024 px) e o do site (site/img/icone.png) saem do mesmo SVG, e no topo do programa a marca é uma máscara
     CSS na cor do perfil.

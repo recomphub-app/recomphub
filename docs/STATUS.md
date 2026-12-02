@@ -60,7 +60,7 @@
 - [x] **v0.62** Comunidade acha ports sem tópico (busca por palavras), marca os Em andamento, "Avisar quando sair" com aviso da primeira versão e das novas, alerta de projeto muito novo
 - [x] **v0.63** Atalho para a página do jogador no Your Gamer Profile (Perfil e Ctrl+K), sem ler nem enviar nada
 - [x] **v0.64** Nome novo, Shelfport (o instalador troca o Black Flag e os atalhos passam a abrir o programa novo), interface em inglês e português (Configurações > Geral > Idioma), página de política de assinatura para a SignPath
-- [x] **v0.64.1** Logo novo: a caixa escolhida no meio e as vizinhas viradas, numa estante, no lugar da bandeira pirata
+- [x] **v0.64.1** Logo novo: a caixa escolhida no meio, com um bichinho de pixel (um cartucho com olhos) na capa, e as vizinhas viradas, numa estante, no lugar da bandeira pirata
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 
