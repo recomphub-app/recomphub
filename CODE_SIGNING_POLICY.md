@@ -2,11 +2,10 @@
 
 [Português](#política-de-assinatura-de-código)
 
-Shelfport's Windows installer is being prepared for free code signing by
-[SignPath Foundation](https://signpath.org). Until the application is approved, releases are not signed and
-Windows SmartScreen may show a warning. When it is approved, this page will carry the line
-"Free code signing provided by SignPath.io, certificate by SignPath Foundation", and every signed
-release will say so in its notes.
+Shelfport's Windows installer is not digitally signed yet, so Windows SmartScreen may show a warning. We plan
+to apply for free code signing from [SignPath Foundation](https://signpath.org). If it's approved, this page
+will carry the line "Free code signing provided by SignPath.io, certificate by SignPath Foundation", and every
+signed release will say so in its notes.
 
 ## What gets signed
 
@@ -58,10 +57,10 @@ The installer can be removed in Windows Settings > Apps, like any program.
 
 ## Política de assinatura de código
 
-O instalador do Shelfport está sendo preparado para a assinatura grátis da
-[SignPath Foundation](https://signpath.org). Enquanto o pedido não é aprovado, as versões não têm assinatura e
-o SmartScreen do Windows pode avisar. Quando for aprovado, esta página vai trazer a frase "Free code signing
-provided by SignPath.io, certificate by SignPath Foundation", e cada versão assinada vai dizer isso nas notas.
+O instalador do Shelfport ainda não tem assinatura digital, então o SmartScreen do Windows pode avisar. A ideia
+é pedir a assinatura grátis da [SignPath Foundation](https://signpath.org). Se for aprovada, esta página vai
+trazer a frase "Free code signing provided by SignPath.io, certificate by SignPath Foundation", e cada versão
+assinada vai dizer isso nas notas.
 
 Só é assinado o que este repositório gera: o instalador e o programa dentro dele, sempre pelo GitHub Actions a
 partir do código da tag, depois dos testes automáticos. Ports, emuladores e outros programas que o Shelfport
