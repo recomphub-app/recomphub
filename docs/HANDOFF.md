@@ -5,7 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
-- **Pronta para teste, não publicada (01/12/2026):** v0.63.0, atalho do Your Gamer Profile (decisão 99). Falta resposta do site sobre API; a mensagem foi dada ao Gustavo para ele enviar.
+- **Publicada em 01/12/2026:** v0.63.0 (junta da 0.49 à 0.63; a 0.63 traz o atalho do Your Gamer Profile, decisão 99). README novo em inglês (README.md) e português (README.pt-BR.md), com o uso de IA declarado. Ideias e plano de divulgação em docs/IDEIAS_E_DIVULGACAO.md. Falta resposta do site sobre API; a mensagem foi dada ao Gustavo para ele enviar.
 - **Pronta para teste, não publicada (27/11/2026):** v0.62.0, Comunidade com busca por palavras, Em andamento e "Avisar quando sair" (decisão 98).
 - **Pronta para teste, não publicada (25/11/2026):** v0.61.0, ports que se descrevem (decisão 97, manifest.rs, estudo em docs/RECOMPLAUNCHER.md). Testar com um port da Comunidade que traga recomplauncher.json.
 - **Pronta para teste, não publicada (09/11/2026):** v0.60.0, saves em outros PCs (decisão 96, sync.rs). Precisa de teste de verdade com dois PCs e uma pasta do OneDrive: só foi testado por testes de unidade e na prévia com dados de exemplo.
