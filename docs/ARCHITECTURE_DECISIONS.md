@@ -803,5 +803,6 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     foco (subir, inclinar, borda acesa ou erguer). A vitrine segue o foco da grade e não tem foco próprio,
     para o controle não navegar em dois eixos (crítica do Gemini). Nada de logo, ícone ou interface de
     console: a ideia de copiar a estética do PS3 para o RPCS3 foi recusada pelo risco de marca. Nenhum
-    código dos projetos pesquisados foi usado.
+    código dos projetos pesquisados foi usado. A pedido dele, o mesmo visual vale na Biblioteca, na aba
+    Emulados filtrada por um console (os jogos de um emulador só), e as cores e os fundos ficaram mais fortes.
 

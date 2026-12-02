@@ -519,8 +519,27 @@ function renderGrid() {
       : tab === 'discover' ? 'Você já tem todos os ports do catálogo na biblioteca.'
       : 'Sua biblioteca está vazia. Use Adicionar para instalar um port, trazer os jogos da Steam, Epic e GOG ou escolher um jogo de PC.';
   }
-  const html = list.map(gameCardHtml).join('');
   const gridEl = $('#grid');
+  const lib = $('#library');
+  const holder = $('#lib-emu');
+  const themed = libEmuTheme(list);
+  lib.classList.toggle('lib-themed', !!themed);
+  if (themed) {
+    lib.style.setProperty('--emu', emuLook(themed.id).color);
+    lib.dataset.emu = themed.id;
+    gridEl.hidden = true;
+    gridEl._shelf = null;
+    holder.hidden = false;
+    holder.innerHTML = emuBackdrop(themed.id) + emuLibraryHtml(themed, list);
+    bindEmuLib(holder, (id) => openGame(id));
+    return;
+  }
+  lib.style.removeProperty('--emu');
+  delete lib.dataset.emu;
+  holder.hidden = true;
+  holder.innerHTML = '';
+  gridEl.hidden = false;
+  const html = list.map(gameCardHtml).join('');
   if (gridEl._shelf === html && gridEl.childElementCount === list.length) return;
   gridEl.innerHTML = html;
   gridEl._shelf = html;
@@ -5848,17 +5867,56 @@ function emuLibraryHtml(e, list) {
   return `<div class="emu-lib layout-${look.layout}" data-focus="${look.focus}">${body}</div>`;
 }
 
-function bindFeature() {
-  document.querySelectorAll('#detail .emu-feature [data-feature]').forEach((b) => b.addEventListener('click', async () => {
+// The events of an emulator library inside `root`; `open` opens a game's page.
+function bindEmuLib(root, open) {
+  const bindFeature = () => root.querySelectorAll('.emu-feature [data-feature]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.dataset.id;
-    if (b.dataset.feature === 'open') {
-      emuReturn = id;
-      openGame(id);
-      return;
-    }
+    if (b.dataset.feature === 'open') return open(id);
     await call('play', { id, tv: false, pad: padForPort() });
     setGame(await call('get_game', { id }));
   }));
+  root.querySelectorAll('.emu-lib .card').forEach((el) => {
+    el.addEventListener('click', () => open(el.dataset.id));
+    // The vitrine follows the game in focus; a row brings it to the middle.
+    const follow = () => {
+      const aside = root.querySelector('.emu-feature');
+      if (aside && emuFeatured !== el.dataset.id) {
+        emuFeatured = el.dataset.id;
+        aside.innerHTML = emuFeatureHtml(games.find((g) => g.id === emuFeatured));
+        bindFeature();
+      }
+      if (el.parentElement.classList.contains('emu-row')) {
+        el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: motionOn() ? 'smooth' : 'instant' });
+      }
+    };
+    el.addEventListener('mouseenter', follow);
+    el.addEventListener('focus', follow);
+  });
+  // A mouse wheel moves a row sideways.
+  root.querySelectorAll('.emu-row').forEach((row) => row.addEventListener('wheel', (ev) => {
+    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
+    ev.preventDefault();
+  }, { passive: false }));
+  bindFeature();
+}
+
+// In the Library, tab Emulados filtered by one console: the emulator of those games, so the
+// page takes its look. Null for any other view, or while the emulators are still being read.
+let emuQuietLoad = false;
+function libEmuTheme(list) {
+  if (tab !== 'emu' || !tagFilter || !list.length) return null;
+  if (!emuData) {
+    if (!emuQuietLoad) {
+      emuQuietLoad = true;
+      invoke('emu_overview').then((d) => { emuData = emuData || d; if (!openId) render(); }).catch(() => {});
+    }
+    return null;
+  }
+  const ids = new Set(list.map(gameEmuId));
+  const [id] = ids;
+  if (ids.size !== 1 || !id) return null;
+  return emuData.emulators.find((e) => e.id === id) || { id, name: id };
 }
 
 // Animations on, as the profile and Windows ask.
@@ -5916,33 +5974,10 @@ function renderEmulators() {
     renderEmulators();
     $('#detail').scrollIntoView({ block: 'start', behavior: 'instant' });
   }));
-  document.querySelectorAll('#detail .emu-lib .card').forEach((el) => {
-    el.addEventListener('click', () => {
-      emuReturn = el.dataset.id;
-      openGame(el.dataset.id);
-    });
-    // The vitrine follows the game in focus; a row brings it to the middle.
-    const follow = () => {
-      const aside = document.querySelector('#detail .emu-feature');
-      if (aside && emuFeatured !== el.dataset.id) {
-        emuFeatured = el.dataset.id;
-        aside.innerHTML = emuFeatureHtml(games.find((g) => g.id === emuFeatured));
-        bindFeature();
-      }
-      if (el.parentElement.classList.contains('emu-row')) {
-        el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: motionOn() ? 'smooth' : 'instant' });
-      }
-    };
-    el.addEventListener('mouseenter', follow);
-    el.addEventListener('focus', follow);
+  bindEmuLib($('#detail'), (id) => {
+    emuReturn = id;
+    openGame(id);
   });
-  // A mouse wheel moves a row sideways.
-  document.querySelectorAll('#detail .emu-row').forEach((row) => row.addEventListener('wheel', (ev) => {
-    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
-    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
-    ev.preventDefault();
-  }, { passive: false }));
-  bindFeature();
   document.querySelectorAll('#detail [data-emu]').forEach((el) => el.addEventListener('click', () => emuAct(el.dataset.emu, el)));
   document.querySelectorAll('#detail [data-emu-choose]').forEach((el) => el.addEventListener('change', async () => {
     await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });

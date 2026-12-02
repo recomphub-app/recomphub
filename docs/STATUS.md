@@ -61,7 +61,7 @@
 - [x] **v0.63** Atalho para a página do jogador no Your Gamer Profile (Perfil e Ctrl+K), sem ler nem enviar nada
 - [x] **v0.64** Nome novo, Shelfport (o instalador troca o Black Flag e os atalhos passam a abrir o programa novo), interface em inglês e português (Configurações > Geral > Idioma), página de política de assinatura para a SignPath
 - [x] **v0.64.1** Logo novo: a caixa escolhida no meio, com um bichinho de pixel (um cartucho com olhos) na capa, e as vizinhas viradas, numa estante, no lugar da bandeira pirata
-- [x] **v0.65** Cada aba de emulador com biblioteca própria: formato (grade, fileira, vitrine, duas áreas, trilho), fundo desenhado e foco na cara do emulador
+- [x] **v0.65** Cada aba de emulador com biblioteca própria: formato (grade, fileira, vitrine, duas áreas, trilho), fundo desenhado e foco na cara do emulador, também na Biblioteca ao filtrar por um console
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 

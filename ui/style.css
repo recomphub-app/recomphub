@@ -1224,10 +1224,12 @@ input, textarea { caret-color: var(--red); }
 @keyframes emu-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* An emulator's own tab: the accent becomes its colour, a glow of it behind the page. */
+#library.lib-themed { --red: var(--emu); }
 .emu-page.themed { --red: var(--emu); --glow: 0 0 0 2px var(--emu), 0 10px 34px color-mix(in srgb, var(--emu) 30%, transparent); }
-.emu-page.themed::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(70% 55% at 85% 0%, color-mix(in srgb, var(--emu) 20%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, var(--emu) 8%, transparent), transparent 70%);
+.emu-page.themed::before, #library.lib-themed::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(75% 60% at 85% 0%, color-mix(in srgb, var(--emu) 34%, transparent), transparent 72%),
+    radial-gradient(60% 50% at 0% 100%, color-mix(in srgb, var(--emu) 16%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--emu) 10%, transparent), transparent 40%);
   animation: emu-glow .5s ease-out; }
 @keyframes emu-glow { from { opacity: 0; } }
 .emu-page.themed button.primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 16px color-mix(in srgb, var(--emu) 25%, transparent); }
@@ -1235,7 +1237,7 @@ input, textarea { caret-color: var(--red); }
 
 .emu-hero { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px;
   align-items: center; padding: 30px 32px; margin-bottom: 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--emu) 35%, var(--line));
-  background: linear-gradient(120deg, color-mix(in srgb, var(--emu) 18%, var(--panel)) 0%, var(--panel) 70%); }
+  background: linear-gradient(120deg, color-mix(in srgb, var(--emu) 28%, var(--panel)) 0%, var(--panel) 75%); }
 .emu-hero-text { grid-column: 1; grid-row: 1; }
 .emu-hero h2 { margin: 0 0 4px; font-size: clamp(34px, 5vw, 54px); font-stretch: 122%; letter-spacing: -.02em; }
 .emu-hero-for { margin: 0 0 10px; color: var(--emu); font-weight: 600; }
@@ -1611,7 +1613,7 @@ body.no-motion .palette, body.no-motion .pal-card { animation: none; }
 
 /* ---- Each emulator's own library (decisão 102): layout, a drawn background, the focus ---- */
 .emu-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--emu);
-  fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .2;
+  fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .3;
   -webkit-mask-image: radial-gradient(130% 100% at 50% 0%, #000 45%, transparent 95%);
   mask-image: radial-gradient(130% 100% at 50% 0%, #000 45%, transparent 95%);
   animation: emu-glow .6s ease-out; }
@@ -1656,7 +1658,11 @@ body.pad-on .emu-lib[data-focus="edge"] .card.boxed:focus .gbox-front {
   box-shadow: 0 0 0 3px var(--emu), 0 0 0 7px color-mix(in srgb, var(--emu) 25%, transparent), 0 18px 38px rgba(0, 0, 0, .6); }
 .emu-lib[data-focus="rise"] .card.boxed:hover .gbox, .emu-lib[data-focus="rise"] .card.boxed:focus-visible .gbox,
 body.pad-on .emu-lib[data-focus="rise"] .card.boxed:focus .gbox { transform: translateY(-18px) scale(1.04) rotateY(12deg); }
-.emu-page.themed .shelf-slot::after { border-top-color: color-mix(in srgb, var(--emu) 40%, transparent); }
+.emu-page.themed .shelf-slot::after, #library.lib-themed .shelf-slot::after { border-top-color: color-mix(in srgb, var(--emu) 75%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--emu) 30%, #1a1712), #0e0c0a 75%); }
+.emu-page.themed .emu-title, .emu-page.themed .emu-sub, #library.lib-themed .emu-sub { color: var(--emu); }
+.emu-lib .card:hover .title, .emu-lib .card:focus .title { color: var(--emu); }
+#lib-emu { margin-top: 10px; }
 
 @media (max-width: 900px) {
   .emu-feature-wrap.feature { grid-template-columns: 1fr; }
