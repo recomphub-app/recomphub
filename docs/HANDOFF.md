@@ -5,6 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
+- **Publicada em 02/12/2026:** v0.65.0, biblioteca com a cara de cada emulador (decisão 102, pesquisa em docs/EMULADORES_VISUAL.md), também na Biblioteca ao filtrar Emulados por console.
 - **Publicada em 02/12/2026:** v0.64.1, logo novo (decisão 101): a vitrine de caixas numa estante com o bichinho de pixel na capa.
 - **Publicada em 01/12/2026:** v0.64.0, nome Shelfport, inglês e política de assinatura (decisão 100). O Gustavo decidiu ficar sem assinatura por enquanto; o pedido da SignPath está pronto em docs/SIGNPATH_PEDIDO.md para quando ele quiser (precisa de 2FA no GitHub).
 - **Publicada em 01/12/2026:** v0.63.0 (junta da 0.49 à 0.63; a 0.63 traz o atalho do Your Gamer Profile, decisão 99). README novo em inglês (README.md) e português (README.pt-BR.md), com o uso de IA declarado. Ideias e plano de divulgação em docs/IDEIAS_E_DIVULGACAO.md. Falta resposta do site sobre API; a mensagem foi dada ao Gustavo para ele enviar.
