@@ -786,9 +786,9 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     (papéis e privacidade) já está no repositório; o pedido é do Gustavo (docs/SIGNPATH_PEDIDO.md) e precisa
     da 0.64 publicada e de 2FA no GitHub.
 101. **Logo do Shelfport.** Pedido do Gustavo em 01/12/2026. A bandeira pirata com a caveira saiu: não
-    combinava com o nome novo e sugeria pirataria. O logo novo são duas caixas de jogo numa estante, a da
-    frente vista um pouco de lado (frente e lombada), cada uma com a faixa do console cortada no alto, como as
-    caixas da biblioteca. Dourado chapado, legível em 16 px. Tentativas descartadas: caixas como lombadas de
-    livro (parecia uma estante de livros comum) e três caixas de frente (parecia um prédio). Feito por
-    docs/logo/logo-gen.js; o PNG do ícone (app-icon.png, 1024 px) e o do site (site/img/icone.png) saem do
-    mesmo SVG, e no topo do programa a marca é uma máscara CSS na cor do perfil.
+    combinava com o nome novo e sugeria pirataria. O Gustavo escolheu, entre quatro caminhos (estojo aberto
+    com disco, caixa em pé, vitrine e caixa com S), a vitrine: a caixa escolhida maior no meio, de frente,
+    com a faixa do console cortada no alto, e as vizinhas viradas para os lados, numa estante, como no Modo
+    TV. Dourado chapado, legível em 16 px. Feito por docs/logo/logo-gen.js; o PNG do ícone (app-icon.png,
+    1024 px) e o do site (site/img/icone.png) saem do mesmo SVG, e no topo do programa a marca é uma máscara
+    CSS na cor do perfil.
