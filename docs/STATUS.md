@@ -1,4 +1,4 @@
-# Situação do Black Flag
+# Situação do Shelfport
 
 ## Marcos
 
@@ -59,6 +59,7 @@
 - [x] **v0.61** Ports que se descrevem: o Black Flag lê o recomplauncher.json dos ports (sua cópia do jogo, como abrir, onde ficam os saves, códigos de saída), confere a soma do GitHub no download e o Restaurar ficou mais seguro
 - [x] **v0.62** Comunidade acha ports sem tópico (busca por palavras), marca os Em andamento, "Avisar quando sair" com aviso da primeira versão e das novas, alerta de projeto muito novo
 - [x] **v0.63** Atalho para a página do jogador no Your Gamer Profile (Perfil e Ctrl+K), sem ler nem enviar nada
+- [x] **v0.64** Nome novo, Shelfport (o instalador troca o Black Flag e os atalhos passam a abrir o programa novo), interface em inglês e português (Configurações > Geral > Idioma), página de política de assinatura para a SignPath
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 

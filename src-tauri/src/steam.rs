@@ -1,4 +1,4 @@
-//! "Adicionar à Steam": the game becomes a non-Steam shortcut that opens through Black Flag
+//! "Adicionar à Steam": the game becomes a non-Steam shortcut that opens through Shelfport
 //! ("recomphub.exe --play <id>"), so Big Picture and the Steam controller settings work and the
 //! session is still timed. As GithubLauncher's ShortcutHelper, it edits the account's
 //! userdata/<id>/config/shortcuts.vdf, which Steam only reads at start and rewrites on exit, so
@@ -155,7 +155,7 @@ fn str_val(s: &str) -> Val {
     Val::Str(s.as_bytes().to_vec())
 }
 
-/// Adds the shortcut, or updates Black Flag's earlier one for the same game (same launch
+/// Adds the shortcut, or updates Shelfport's earlier one for the same game (same launch
 /// options and program) instead of making a copy. Returns the shortcut's app id and whether it
 /// was already there. Other shortcuts are kept exactly as they were; a file whose
 /// "shortcuts" is not a list is refused rather than replaced.
@@ -288,6 +288,52 @@ pub fn steam_running() -> bool {
     sys.processes().values().any(|p| p.name().to_string_lossy().eq_ignore_ascii_case("steam.exe"))
 }
 
+/// Non-Steam shortcuts that open an older install now open `me`. The app id field stays, so
+/// Steam keeps the play time and the artwork. Returns how many changed.
+pub fn retarget_in(items: &mut [(Vec<u8>, Val)], me: &Path) -> u32 {
+    let Some(Val::Obj(list)) = items.iter_mut().find(|(k, _)| key_is(k, "shortcuts")).map(|(_, v)| v) else {
+        return 0;
+    };
+    let mut n = 0;
+    for (_, e) in list.iter_mut() {
+        let Val::Obj(e) = e else { continue };
+        let exe = match get(e, "Exe") {
+            Some(Val::Str(b)) => String::from_utf8_lossy(b).trim_matches('"').to_string(),
+            _ => continue,
+        };
+        if crate::shortcut::is_old_copy(Path::new(&exe), me) {
+            set(e, "Exe", str_val(&quoted(me)));
+            set(e, "StartDir", str_val(&quoted(me.parent().unwrap_or(Path::new(".")))));
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Moves the shortcuts in the last-used account. Steam must be closed (it rewrites the file
+/// on exit); Err means "try again on the next start".
+pub fn retarget_old() -> Result<u32, String> {
+    let Some(root) = steam_root() else { return Ok(0) };
+    let Some(config) = account_config(&root) else { return Ok(0) };
+    let path = config.join("shortcuts.vdf");
+    let Ok(bytes) = std::fs::read(&path) else { return Ok(0) };
+    let mut items = parse(&bytes)?;
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let n = retarget_in(&mut items, &me);
+    if n == 0 {
+        return Ok(0);
+    }
+    if steam_running() {
+        return Err("a Steam está aberta".into());
+    }
+    let tmp = config.join("shortcuts.vdf.recomphub-tmp");
+    std::fs::write(&tmp, write(&items)).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })?;
+    Ok(n)
+}
+
 pub struct Added {
     pub app_id: u32,
     pub updated: bool,
@@ -309,7 +355,7 @@ pub fn add(sc: &Shortcut, cover: Option<&Path>, banner: Option<&Path>) -> Result
         Err(e) => return Err(format!("Não consegui ler o arquivo de atalhos da Steam: {e}")),
     };
     let (app_id, updated) = upsert(&mut items, sc).map_err(|e| format!("Não entendi o arquivo de atalhos da Steam ({e}), então não mexi nele."))?;
-    // The player's list as it was before Black Flag ever touched it.
+    // The player's list as it was before Shelfport ever touched it.
     let backup = config.join("shortcuts.vdf.recomphub-backup");
     if path.is_file() && !backup.exists() {
         std::fs::copy(&path, &backup).map_err(|e| format!("Não consegui guardar uma cópia dos atalhos da Steam: {e}"))?;
@@ -347,7 +393,7 @@ mod tests {
     fn sc(name: &str, id: &str) -> Shortcut {
         Shortcut {
             name: name.into(),
-            exe: PathBuf::from(r"C:\Programas\Black Flag\recomphub.exe"),
+            exe: PathBuf::from(r"C:\Programas\Shelfport\recomphub.exe"),
             icon: PathBuf::from(r"C:\Jogos\banjo\BanjoRecompiled.exe"),
             launch_options: format!("--play {id}"),
         }
@@ -385,8 +431,8 @@ mod tests {
         let Val::Obj(e) = &list[1].1 else { panic!() };
         assert_eq!(get(e, "appid"), Some(&Val::Int(id)));
         assert_eq!(get(e, "LaunchOptions"), Some(&str_val("--play banjo")));
-        assert_eq!(get(e, "Exe"), Some(&str_val(r#""C:\Programas\Black Flag\recomphub.exe""#)));
-        assert_eq!(get(e, "StartDir"), Some(&str_val(r#""C:\Programas\Black Flag""#)));
+        assert_eq!(get(e, "Exe"), Some(&str_val(r#""C:\Programas\Shelfport\recomphub.exe""#)));
+        assert_eq!(get(e, "StartDir"), Some(&str_val(r#""C:\Programas\Shelfport""#)));
     }
 
     #[test]
@@ -394,7 +440,7 @@ mod tests {
         let mut items = Vec::new();
         let (id, existed) = upsert(&mut items, &sc("Banjo", "banjo")).unwrap();
         assert!(!existed);
-        // Renamed in Black Flag: same shortcut, same id (Steam keeps its play time).
+        // Renamed in Shelfport: same shortcut, same id (Steam keeps its play time).
         let (id2, existed2) = upsert(&mut items, &sc("Banjo-Kazooie", "banjo")).unwrap();
         assert!(existed2);
         assert_eq!(id, id2);
@@ -412,4 +458,20 @@ mod tests {
         let mut odd = parse(b"\x01shortcuts\x00texto\x00\x08").unwrap();
         assert!(upsert(&mut odd, &sc("Banjo", "banjo")).is_err());
     }
+
+    #[test]
+    fn old_installs_are_pointed_at_the_new_one() {
+        let me = std::path::Path::new(r"C:\L\Shelfport\recomphub.exe");
+        let entry = |exe: &str| (b"0".to_vec(), Val::Obj(vec![(b"appid".to_vec(), Val::Int(7)), (b"Exe".to_vec(), str_val(exe)), (b"StartDir".to_vec(), str_val("x"))]));
+        let mut items = vec![(b"shortcuts".to_vec(), Val::Obj(vec![entry(r#""C:\L\Black Flag\recomphub.exe""#), entry(r#""C:\Jogos\outro.exe""#)]))];
+        assert_eq!(retarget_in(&mut items, me), 1);
+        let Val::Obj(list) = &items[0].1 else { panic!() };
+        let Val::Obj(first) = &list[0].1 else { panic!() };
+        assert_eq!(get(first, "Exe"), Some(&str_val(r#""C:\L\Shelfport\recomphub.exe""#)));
+        assert_eq!(get(first, "StartDir"), Some(&str_val(r#""C:\L\Shelfport""#)));
+        assert_eq!(get(first, "appid"), Some(&Val::Int(7)));
+        let Val::Obj(second) = &list[1].1 else { panic!() };
+        assert_eq!(get(second, "Exe"), Some(&str_val(r#""C:\Jogos\outro.exe""#)));
+    }
+
 }

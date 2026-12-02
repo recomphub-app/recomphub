@@ -28,6 +28,7 @@ mod ra;
 mod reg;
 mod roms;
 mod saves;
+mod i18n;
 mod shortcut;
 mod steam;
 mod sync;
@@ -60,7 +61,7 @@ pub struct AppState {
     pub settings: Mutex<covers::Settings>,
     pub settings_path: PathBuf,
     pub covers: covers::Dirs,
-    /// Where Black Flag installs ports; only folders under it are ever deleted.
+    /// Where Shelfport installs ports; only folders under it are ever deleted.
     pub games_root: PathBuf,
     /// Saves moved out of uninstalled ports, one folder per port id.
     pub pending_root: PathBuf,
@@ -133,10 +134,10 @@ struct GameView {
     ignore_updates: bool,
     /// Release tag the player chose to skip.
     skipped_version: Option<String>,
-    /// Installed by Black Flag, the folder is there, but the port's files are not: usually the
+    /// Installed by Shelfport, the folder is there, but the port's files are not: usually the
     /// antivirus removed them.
     lost_files: bool,
-    /// Installed by Black Flag (it may uninstall it), not added from the player's folder.
+    /// Installed by Shelfport (it may uninstall it), not added from the player's folder.
     installed_by_hub: bool,
     /// Saves kept from an uninstall, waiting for the next install.
     pending_saves: bool,
@@ -310,7 +311,7 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
     }
 }
 
-/// A PC game the player added: Black Flag only opens it and times it.
+/// A PC game the player added: Shelfport only opens it and times it.
 fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
     let (running, launching, session_started) = {
         let s = state.sessions.lock().unwrap();
@@ -512,8 +513,8 @@ async fn add_pc_game(app: AppHandle) -> Result<Option<GameView>, String> {
     let picked = app
         .dialog()
         .file()
-        .set_title("Escolha o programa do jogo (.exe)")
-        .add_filter("Programa", &["exe"])
+        .set_title(crate::i18n::t("Escolha o programa do jogo (.exe)"))
+        .add_filter(crate::i18n::t("Programa"), &["exe"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     let Some(exe) = picked else { return Ok(None) };
@@ -528,7 +529,7 @@ async fn add_pc_game(app: AppHandle) -> Result<Option<GameView>, String> {
     }
     if too_broad(&dir) {
         return Err(format!(
-            "O jogo está direto em {}. Coloque-o numa pasta só dele: o Black Flag conta o tempo de jogo por pasta, e aqui contaria outros programas também.",
+            "O jogo está direto em {}. Coloque-o numa pasta só dele: o Shelfport conta o tempo de jogo por pasta, e aqui contaria outros programas também.",
             dir.display()
         ));
     }
@@ -663,8 +664,8 @@ async fn choose_cover(app: AppHandle, id: String) -> Result<Option<GameView>, St
     let picked = app
         .dialog()
         .file()
-        .set_title("Escolha a imagem da capa")
-        .add_filter("Imagem", covers::IMAGE_EXTS)
+        .set_title(crate::i18n::t("Escolha a imagem da capa"))
+        .add_filter(crate::i18n::t("Imagem"), covers::IMAGE_EXTS)
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     let Some(picture) = picked else { return Ok(None) };
@@ -691,8 +692,8 @@ async fn choose_back(app: AppHandle, id: String) -> Result<Option<String>, Strin
     let picked = app
         .dialog()
         .file()
-        .set_title("Escolha a imagem do verso da caixa")
-        .add_filter("Imagem", covers::IMAGE_EXTS)
+        .set_title(crate::i18n::t("Escolha a imagem do verso da caixa"))
+        .add_filter(crate::i18n::t("Imagem"), covers::IMAGE_EXTS)
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     let Some(picture) = picked else { return Ok(None) };
@@ -769,7 +770,7 @@ fn set_cover_templates(app: AppHandle, lines: Vec<String>) -> Result<Vec<String>
 /// Help pages the screens point to with fixed addresses: where to make a GitHub token or a
 /// Twitch app, Microsoft's Visual C++ page and the video drivers.
 const HELP_PAGES: &[&str] = &[
-    "https://github.com/settings/tokens/new?description=Black%20Flag",
+    "https://github.com/settings/tokens/new?description=Shelfport",
     "https://dev.twitch.tv/console/apps",
     pcinfo::VC_PAGE,
 ];
@@ -839,15 +840,15 @@ async fn check_updates(app: AppHandle) -> Vec<GameView> {
 
 // Dialogs block until closed: only call these from async commands, never the main thread.
 fn pick_folder(app: &AppHandle, title: &str) -> Option<PathBuf> {
-    app.dialog().file().set_title(title).blocking_pick_folder().and_then(|p| p.into_path().ok())
+    app.dialog().file().set_title(crate::i18n::t(&title)).blocking_pick_folder().and_then(|p| p.into_path().ok())
 }
 
 fn pick_file(app: &AppHandle, title: &str) -> Option<PathBuf> {
     app.dialog()
         .file()
-        .set_title(title)
-        .add_filter("ROM de N64", &["z64", "n64", "v64", "rom", "bin"])
-        .add_filter("Todos os arquivos", &["*"])
+        .set_title(crate::i18n::t(&title))
+        .add_filter(crate::i18n::t("ROM de N64"), &["z64", "n64", "v64", "rom", "bin"])
+        .add_filter(crate::i18n::t("Todos os arquivos"), &["*"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok())
 }
@@ -963,7 +964,7 @@ fn set_notes(app: AppHandle, id: String, notes: String) -> Result<GameView, Stri
 struct GameHistory {
     /// Newest first, at most 30.
     sessions: Vec<history::Record>,
-    /// Sessions in the history (older ones may have been played before Black Flag 0.12).
+    /// Sessions in the history (older ones may have been played before Shelfport 0.12).
     recorded: u32,
     average_seconds: u64,
     longest_seconds: u64,
@@ -1016,9 +1017,9 @@ async fn problem_report(app: AppHandle, id: Option<String>) -> Result<Option<Str
     let Some(dest) = app
         .dialog()
         .file()
-        .set_title("Salvar o relatório de problema")
-        .set_file_name("blackflag-relatorio.zip")
-        .add_filter("Arquivo zip", &["zip"])
+        .set_title(crate::i18n::t("Salvar o relatório de problema"))
+        .set_file_name("shelfport-relatorio.zip")
+        .add_filter(crate::i18n::t("Arquivo zip"), &["zip"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -1038,7 +1039,7 @@ async fn problem_report(app: AppHandle, id: Option<String>) -> Result<Option<Str
         let hide = |t: &str| diagnose::anonymize(t, profile.as_deref(), user.as_deref());
         let info = pcinfo::get(false);
         let mut text = format!(
-            "Relatório de problema do Black Flag\n\n{}\n\nBiblioteca ({} jogos): nome | tipo | estado | versão\n{}\n",
+            "Relatório de problema do Shelfport\n\n{}\n\nBiblioteca ({} jogos): nome | tipo | estado | versão\n{}\n",
             pcinfo::report(&info),
             library.len(),
             library.join("\n")
@@ -1200,7 +1201,7 @@ async fn set_github_token(app: AppHandle, token: String, clear: bool) -> Result<
         return Err("Isso não parece um token do GitHub. Ele começa com ghp_ ou github_pat_; copie de novo da página do GitHub.".into());
     }
     let message = if clear {
-        "Token apagado. O Black Flag volta a usar o limite de 60 consultas por hora.".to_string()
+        "Token apagado. O Shelfport volta a usar o limite de 60 consultas por hora.".to_string()
     } else {
         let (remaining, limit) = github::rate_limit(&token).await?;
         format!("Token funcionando: {remaining} de {limit} consultas por hora disponíveis.")
@@ -1375,7 +1376,7 @@ struct AppAsset {
     digest: Option<String>,
 }
 
-/// The newest release of Black Flag, when it is newer than this one.
+/// The newest release of Shelfport, when it is newer than this one.
 async fn newer_release() -> Option<AppRelease> {
     let resp = github::api(&format!("https://api.github.com/repos/{APP_REPO}/releases/latest"))
         .send()
@@ -1394,7 +1395,7 @@ fn setup_asset(assets: &[AppAsset]) -> Option<&AppAsset> {
     })
 }
 
-/// Black Flag's own releases, as Ports Launcher checks its GitHub page. While the repository
+/// Shelfport's own releases, as Ports Launcher checks its GitHub page. While the repository
 /// is private the API answers 404 and nothing is shown.
 #[tauri::command]
 async fn check_app_update() -> Option<AppUpdate> {
@@ -1409,8 +1410,8 @@ struct UpdateProgress {
     total: u64,
 }
 
-/// The script that waits for Black Flag to close, runs the installer without questions (/P:
-/// only its progress bar; /R: it opens Black Flag again) and opens it again if it did not.
+/// The script that waits for Shelfport to close, runs the installer without questions (/P:
+/// only its progress bar; /R: it opens Shelfport again) and opens it again if it did not.
 fn update_script(setup: &Path, exe: &Path) -> String {
     format!(
         "@echo off\r\ntimeout /t 2 /nobreak >nul\r\n\"{}\" /P /R\r\nstart \"\" \"{}\"\r\n",
@@ -1420,14 +1421,14 @@ fn update_script(setup: &Path, exe: &Path) -> String {
 }
 
 /// "Atualizar agora": downloads the new installer from the project's own release (checked
-/// against GitHub's sha256 when there is one), then closes Black Flag and installs it. The
+/// against GitHub's sha256 when there is one), then closes Shelfport and installs it. The
 /// library, saves and profiles stay: they live in AppData, not where the program is installed.
 #[tauri::command]
 async fn install_app_update(app: AppHandle) -> Result<(), String> {
     use futures_util::StreamExt;
     use sha2::Digest;
     if !app.state::<AppState>().sessions.lock().unwrap().running.is_empty() {
-        return Err("Feche o jogo aberto antes de atualizar o Black Flag.".into());
+        return Err("Feche o jogo aberto antes de atualizar o Shelfport.".into());
     }
     let rel = newer_release().await.ok_or("Não achei a versão nova no GitHub. Tente de novo daqui a pouco.")?;
     let asset = setup_asset(&rel.assets).cloned().ok_or("Esta versão não tem o instalador para Windows; use Ver novidades.")?;
@@ -1462,7 +1463,7 @@ async fn install_app_update(app: AppHandle) -> Result<(), String> {
             return Err("O arquivo baixado não confere com o do GitHub; não instalei.".into());
         }
     }
-    let dir = std::env::temp_dir().join("BlackFlag-atualizacao");
+    let dir = std::env::temp_dir().join("Shelfport-atualizacao");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let name: String = asset.name.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')).collect();
@@ -1488,11 +1489,11 @@ async fn install_app_update(app: AppHandle) -> Result<(), String> {
 const APP_REPO: &str = "recomphub-app/recomphub";
 /// Where the project goes when the GitHub organization and repository take the new name
 /// (decision 63); GitHub then sends the old address there.
-const APP_REPO_NEXT: &str = "blackflag-app/blackflag";
+const APP_REPO_NEXT: &[&str] = &["shelfport-app/shelfport", "blackflag-app/blackflag"];
 
 /// A release page of this project, under the current or the next name.
 fn release_page(url: &str) -> bool {
-    [APP_REPO, APP_REPO_NEXT].iter().any(|r| url.starts_with(&format!("https://github.com/{r}/releases/")))
+    std::iter::once(&APP_REPO).chain(APP_REPO_NEXT.iter()).any(|r| url.starts_with(&format!("https://github.com/{r}/releases/")))
 }
 
 /// "v0.7.0" → (0, 7, 0).
@@ -1515,7 +1516,7 @@ fn open_app_update(app: AppHandle, url: String) -> Result<(), String> {
 struct CommunityItemView {
     #[serde(flatten)]
     item: community::Item,
-    /// Same project in Black Flag's verified catalog: its id.
+    /// Same project in Shelfport's verified catalog: its id.
     catalog_id: Option<String>,
     /// Already in the library as a community port: its id.
     installed_id: Option<String>,
@@ -2152,7 +2153,7 @@ struct UninstallInfo {
     bytes: u64,
     /// Saves and settings inside the folder that can be kept for the next install.
     saves: Vec<String>,
-    /// The folder was chosen by the player (not installed by Black Flag).
+    /// The folder was chosen by the player (not installed by Shelfport).
     own_folder: bool,
 }
 
@@ -2206,7 +2207,7 @@ fn uninstall_target(state: &AppState, id: &str) -> Result<(PathBuf, Vec<PathBuf>
     let windows = std::env::var_os("SystemRoot").map(PathBuf::from);
     if own && (state.games_root.starts_with(&dir) || !safe_to_delete(&dir, home.as_deref(), windows.as_deref())) {
         return Err(format!(
-            "Por segurança, o Black Flag não apaga {}: é uma pasta do sistema ou do usuário. Apague à mão o que quiser e use \"Remover da biblioteca\".",
+            "Por segurança, o Shelfport não apaga {}: é uma pasta do sistema ou do usuário. Apague à mão o que quiser e use \"Remover da biblioteca\".",
             dir.display()
         ));
     }
@@ -2500,7 +2501,7 @@ fn clear_sync_dir(app: AppHandle) -> Result<SyncView, String> {
 }
 
 /// How this PC's saves of one game stand against the other PCs'. None: no folder chosen, the
-/// folder is away, or Black Flag does not know where this game keeps its saves.
+/// folder is away, or Shelfport does not know where this game keeps its saves.
 #[tauri::command]
 async fn sync_status(app: AppHandle, id: String) -> Result<Option<sync::Status>, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -2526,7 +2527,7 @@ async fn sync_pull(app: AppHandle, id: String, pc: String) -> Result<String, Str
         let shared = sync_config(&state).folder().ok_or("A pasta de sincronização não está disponível agora.")?;
         let sources = save_sources(&state, &id);
         if sources.is_empty() {
-            return Err("O Black Flag não sabe onde este jogo guarda os saves.".to_string());
+            return Err("O Shelfport não sabe onde este jogo guarda os saves.".to_string());
         }
         let keep = state.settings.lock().unwrap().backup_keep as usize;
         // What this PC has now is kept, and nothing is trimmed until the swap is done.
@@ -2549,7 +2550,7 @@ async fn sync_push(app: AppHandle, id: String) -> Result<String, String> {
         let shared = sync_config(&state).folder().ok_or("A pasta de sincronização não está disponível agora.")?;
         let sources = save_sources(&state, &id);
         if sources.is_empty() {
-            return Err("O Black Flag não sabe onde este jogo guarda os saves.".to_string());
+            return Err("O Shelfport não sabe onde este jogo guarda os saves.".to_string());
         }
         let keep = state.settings.lock().unwrap().backup_keep as usize;
         if let autosave::Made::Empty = autosave::make(&state.auto_root, &id, &sources, "para enviar aos outros PCs", keep, library::now())? {
@@ -2585,7 +2586,7 @@ async fn backup_now(app: AppHandle, id: String) -> Result<String, String> {
         let state = app.state::<AppState>();
         let sources = save_sources(&state, &id);
         if sources.is_empty() {
-            return Err("O Black Flag não sabe onde este jogo guarda os saves.".to_string());
+            return Err("O Shelfport não sabe onde este jogo guarda os saves.".to_string());
         }
         let keep = state.settings.lock().unwrap().backup_keep as usize;
         match autosave::make(&state.auto_root, &id, &sources, "manual", keep, library::now())? {
@@ -2606,7 +2607,7 @@ async fn restore_backup(app: AppHandle, id: String, file: String) -> Result<Stri
         not_running(&state, &id)?;
         let sources = save_sources(&state, &id);
         if sources.is_empty() {
-            return Err("O Black Flag não sabe onde este jogo guarda os saves.".to_string());
+            return Err("O Shelfport não sabe onde este jogo guarda os saves.".to_string());
         }
         let keep = state.settings.lock().unwrap().backup_keep as usize;
         // Nothing is trimmed until the restore is done, so the chosen backup cannot go away.
@@ -2676,8 +2677,8 @@ async fn choose_ludusavi(app: AppHandle) -> Result<Option<BackupSettings>, Strin
     let picked = app
         .dialog()
         .file()
-        .set_title("Escolha o ludusavi.exe")
-        .add_filter("Ludusavi", &["exe"])
+        .set_title(crate::i18n::t("Escolha o ludusavi.exe"))
+        .add_filter(crate::i18n::t("Ludusavi"), &["exe"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     let Some(path) = picked else { return Ok(None) };
@@ -2987,7 +2988,7 @@ fn choose_mod(state: &AppState, id: &str, package: &str, on: bool) -> Result<(),
 }
 
 /// mods.json gets exactly the chosen packages (and their dependencies) on, among the ones
-/// Black Flag installed; mods the player put there by hand are left alone.
+/// Shelfport installed; mods the player put there by hand are left alone.
 fn apply_mods(_state: &AppState, _id: &str, installed: &mods::InstalledSet, chosen: &std::collections::BTreeSet<String>, data: &Path) -> Result<(), String> {
     let on_packages = mods::with_dependencies(installed, chosen);
     let mut on = Vec::new();
@@ -3154,7 +3155,7 @@ fn known_mod_page(state: &AppState, url: &str) -> bool {
 // ---- Conquistas ----
 
 /// The numbers a game's achievements can use: play time and sessions of the active profile,
-/// and what the game's save says (when Black Flag knows how to read it).
+/// and what the game's save says (when Shelfport knows how to read it).
 fn game_stats(state: &AppState, id: &str) -> BTreeMap<String, u64> {
     let mut stats = BTreeMap::new();
     let Some(entry) = state.library.lock().unwrap().games.get(id).cloned() else { return stats };
@@ -3394,7 +3395,7 @@ fn test_achievement_notice(app: AppHandle) {
             &app2,
             vec![Notice {
                 kind: "test",
-                game: "Black Flag".into(),
+                game: "Shelfport".into(),
                 title: "Aviso de teste".into(),
                 description: "É assim que as conquistas aparecem por cima do jogo.".into(),
                 badge: "🏆".into(),
@@ -3632,7 +3633,7 @@ fn ps2_ra_game(state: &AppState, id: &str, key: &str) -> Result<Result<u64, Stri
     }
     let disc = PathBuf::from(&entry.install_dir).join(entry.exe.as_deref().unwrap_or(""));
     let Some(hash) = roms::ps2_ra_hash(&disc) else {
-        return Ok(Err("O Black Flag descobre este jogo no RetroAchievements na primeira vez que você jogar com o login feito no PCSX2 (um arquivo .chd não dá para ler antes).".into()));
+        return Ok(Err("O Shelfport descobre este jogo no RetroAchievements na primeira vez que você jogar com o login feito no PCSX2 (um arquivo .chd não dá para ler antes).".into()));
     };
     let list = ra::game_list(&state.ra_dir, ra::PS2, key)?;
     let Some((game, _)) = ra::find_by_hash(&list, &hash) else {
@@ -3652,7 +3653,7 @@ fn set_ra_game(state: &AppState, id: &str, game: u64) {
     }
 }
 
-/// PCSX2's log while a game runs: Black Flag gives it a file of its own (-logfile, which PCSX2
+/// PCSX2's log while a game runs: Shelfport gives it a file of its own (-logfile, which PCSX2
 /// writes and flushes line by line) and reads what is new every second. The game's hash finds
 /// it on RetroAchievements; each unlock shows in the window over the game, with the badge.
 fn spawn_ra_watch(app: AppHandle, id: String, log: PathBuf) {
@@ -3837,7 +3838,7 @@ async fn get_steam_achievements(app: AppHandle, id: String) -> Result<SteamAchVi
 
 /// While a Steam game runs, its file of unlocked achievements is looked at every 2 seconds;
 /// what is new since the session began shows in the window over the game (Steam shows its own
-/// too). The file is the Steam client's; Black Flag only reads it.
+/// too). The file is the Steam client's; Shelfport only reads it.
 fn spawn_steam_watch(app: AppHandle) {
     std::thread::spawn(move || {
         // id -> (file time, unlocked)
@@ -3897,7 +3898,7 @@ fn spawn_steam_watch(app: AppHandle) {
     });
 }
 
-/// A RetroAchievements game page Black Flag itself linked to (from a cached lookup).
+/// A RetroAchievements game page Shelfport itself linked to (from a cached lookup).
 fn known_ra_page(state: &AppState, url: &str) -> bool {
     let Some(id) = url.strip_prefix("https://retroachievements.org/game/") else { return false };
     if id.is_empty() || !id.chars().all(|c| c.is_ascii_digit()) {
@@ -3934,7 +3935,7 @@ struct ProfileView {
     look: profiles::Look,
 }
 
-/// A picture of a profile (by the file name Black Flag gave it) as a data: address.
+/// A picture of a profile (by the file name Shelfport gave it) as a data: address.
 fn art_url(state: &AppState, profile: &str, file: Option<&str>) -> Option<String> {
     let f = file.filter(|f| profiles::safe_file(f))?;
     data_url(&profiles::art_dir(&state.profiles_dir, profile).join(f))
@@ -3996,7 +3997,7 @@ fn create_profile(app: AppHandle, name: String, color: String) -> Result<Profile
     {
         let mut p = state.profiles.lock().unwrap();
         if p.list.len() >= 12 {
-            return Err("O Black Flag guarda até 12 perfis.".into());
+            return Err("O Shelfport guarda até 12 perfis.".into());
         }
         let id = profiles::new_id(&p, &name, library::now());
         p.list.push(profiles::Profile { id, name, color: clean_color(&color), created: library::now(), ..Default::default() });
@@ -4020,7 +4021,7 @@ fn edit_profile(app: AppHandle, id: String, name: String, color: String) -> Resu
     Ok(profiles_view(&state))
 }
 
-/// The active profile's name on yourgamerprofile.com (empty clears it). Only a link: Black Flag
+/// The active profile's name on yourgamerprofile.com (empty clears it). Only a link: Shelfport
 /// reads nothing from that site and sends nothing to it (its terms ask for permission first).
 #[tauri::command]
 fn set_gamer_profile(app: AppHandle, name: String) -> Result<ProfilesView, String> {
@@ -4042,6 +4043,13 @@ fn open_gamer_profile(app: AppHandle) -> Result<(), String> {
     let name = app.state::<AppState>().profiles.lock().unwrap().active().gamer_profile.clone();
     let url = profiles::gamer_profile_page(&name).ok_or("Escreva primeiro o seu nome no Your Gamer Profile.")?;
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// The language the page uses, for what Rust shows by itself (file dialogs, the tray menu).
+#[tauri::command]
+fn set_ui_language(app: AppHandle, lang: String) {
+    i18n::set_english(lang == "en");
+    tray::refresh(&app);
 }
 
 /// Deletes a profile that is not in use: its progress, history and waiting saves.
@@ -4087,7 +4095,7 @@ fn set_profile_options(app: AppHandle, ask_on_start: bool) -> Result<ProfilesVie
 
 /// The picture dialog; None when the player closes it.
 fn pick_picture(app: &AppHandle, title: &str) -> Option<PathBuf> {
-    app.dialog().file().set_title(title).add_filter("Imagem", covers::IMAGE_EXTS).blocking_pick_file().and_then(|p| p.into_path().ok())
+    app.dialog().file().set_title(crate::i18n::t(&title)).add_filter(crate::i18n::t("Imagem"), covers::IMAGE_EXTS).blocking_pick_file().and_then(|p| p.into_path().ok())
 }
 
 /// Copies a picture into the profile's folder as `<stem>.<png|jpg|webp>` (the type from its
@@ -4359,9 +4367,9 @@ async fn export_profile(app: AppHandle, id: String) -> Result<Option<String>, St
     let Some(dest) = app
         .dialog()
         .file()
-        .set_title("Salvar o perfil")
+        .set_title(crate::i18n::t("Salvar o perfil"))
         .set_file_name(&format!("perfil-{}.zip", stores::id_safe(&profile.name)))
-        .add_filter("Perfil do Black Flag", &["zip"])
+        .add_filter(crate::i18n::t("Perfil do Shelfport"), &["zip"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -4418,8 +4426,8 @@ async fn import_profile(app: AppHandle) -> Result<Option<ProfilesView>, String> 
     let Some(src) = app
         .dialog()
         .file()
-        .set_title("Escolha o arquivo do perfil (.zip)")
-        .add_filter("Perfil do Black Flag", &["zip"])
+        .set_title(crate::i18n::t("Escolha o arquivo do perfil (.zip)"))
+        .add_filter(crate::i18n::t("Perfil do Shelfport"), &["zip"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -4427,7 +4435,7 @@ async fn import_profile(app: AppHandle) -> Result<Option<ProfilesView>, String> 
     };
     let state = app.state::<AppState>();
     let file = std::fs::File::open(&src).map_err(|e| e.to_string())?;
-    let mut z = zip::ZipArchive::new(file).map_err(|_| "Este arquivo não é um perfil do Black Flag.".to_string())?;
+    let mut z = zip::ZipArchive::new(file).map_err(|_| "Este arquivo não é um perfil do Shelfport.".to_string())?;
     let mut profile: Option<profiles::Profile> = None;
     let mut progress: BTreeMap<String, profiles::Progress> = BTreeMap::new();
     let mut pictures: Vec<(String, Vec<u8>)> = Vec::new();
@@ -4450,12 +4458,12 @@ async fn import_profile(app: AppHandle) -> Result<Option<ProfilesView>, String> 
             pictures.push((pic.to_string(), bytes));
         }
     }
-    let mut profile = profile.ok_or("Este arquivo não é um perfil do Black Flag.")?;
+    let mut profile = profile.ok_or("Este arquivo não é um perfil do Shelfport.")?;
     let name = profiles::clean_name(&profile.name)?;
     let id = {
         let p = state.profiles.lock().unwrap();
         if p.list.len() >= 12 {
-            return Err("O Black Flag guarda até 12 perfis.".into());
+            return Err("O Shelfport guarda até 12 perfis.".into());
         }
         profiles::new_id(&p, &name, library::now())
     };
@@ -4713,7 +4721,7 @@ fn play(app: AppHandle, id: String, tv: Option<bool>, pad: Option<String>) -> Re
             e.run_as_admin = true;
         }
         save(&state)?;
-        let _ = app.emit("notify", "Este jogo pede permissão de administrador. Daqui em diante o Black Flag já abre pedindo a permissão do Windows.");
+        let _ = app.emit("notify", "Este jogo pede permissão de administrador. Daqui em diante o Shelfport já abre pedindo a permissão do Windows.");
     }
     Ok(())
 }
@@ -4768,14 +4776,14 @@ async fn pick_input(app: AppHandle, id: String, input: String, folder: bool) -> 
     let Some((_, Ok(m))) = port_manifest(&entry) else { return Err("Este port não diz o que precisa.".into()) };
     let wanted = m.inputs.iter().find(|i| i.id == input).ok_or("O port não pede isso.")?.clone();
     let title = if folder { "Escolha a pasta da sua cópia do jogo" } else { "Escolha o arquivo da sua cópia do jogo" };
-    let dialog = app.dialog().file().set_title(title);
+    let dialog = app.dialog().file().set_title(crate::i18n::t(&title));
     let picked = if folder {
         dialog.blocking_pick_folder()
     } else if wanted.extensions.is_empty() {
         dialog.blocking_pick_file()
     } else {
         let exts: Vec<&str> = wanted.extensions.iter().map(String::as_str).collect();
-        dialog.add_filter("Cópia do jogo", &exts).blocking_pick_file()
+        dialog.add_filter(crate::i18n::t("Cópia do jogo"), &exts).blocking_pick_file()
     };
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(None) };
     manifest::check_pick(&wanted, &path)?;
@@ -4965,7 +4973,7 @@ fn shortcut_target(app: &AppHandle, id: &str) -> Result<(String, PathBuf), Strin
     })
 }
 
-/// "Adicionar à Steam": a non-Steam shortcut that opens the game through Black Flag, with the
+/// "Adicionar à Steam": a non-Steam shortcut that opens the game through Shelfport, with the
 /// game's cover and banner as its artwork.
 #[tauri::command]
 async fn add_to_steam(app: AppHandle, id: String) -> Result<String, String> {
@@ -5002,7 +5010,7 @@ fn create_shortcut(app: AppHandle, id: String, location: String) -> Result<Strin
             .path()
             .data_dir()
             .map_err(|e| e.to_string())?
-            .join("Microsoft\\Windows\\Start Menu\\Programs\\Black Flag"),
+            .join("Microsoft\\Windows\\Start Menu\\Programs\\Shelfport"),
     };
     shortcut::create(&folder, &title, &id, &icon).map(|p| p.display().to_string())
 }
@@ -5030,7 +5038,7 @@ fn handle_args(app: &AppHandle, args: &[String]) {
     let ready = v.status == "ready";
     let launched = ready && play(app.clone(), id.clone(), None, None).is_ok();
     if !launched {
-        // The page may not be loaded yet (Black Flag just started): it asks on load.
+        // The page may not be loaded yet (Shelfport just started): it asks on load.
         *app.state::<AppState>().pending_open.lock().unwrap() = Some(id.clone());
         let _ = app.emit("open-game", id);
         if let Some(w) = app.get_webview_window("main") {
@@ -5152,9 +5160,9 @@ fn play_emulated(app: &AppHandle, id: &str, entry: &library::Entry) -> Result<()
 struct EmuRow {
     id: &'static str,
     name: &'static str,
-    /// Prepared by Black Flag (nível completo).
+    /// Prepared by Shelfport (nível completo).
     full: bool,
-    /// Black Flag can download it.
+    /// Shelfport can download it.
     can_install: bool,
     page: &'static str,
     found: Option<emu::Found>,
@@ -5194,7 +5202,7 @@ fn emu_save(state: &AppState, st: &emu::State) -> Result<(), String> {
     Ok(())
 }
 
-/// "Ligar as conquistas" on the PCSX2 card (only in the one Black Flag installed).
+/// "Ligar as conquistas" on the PCSX2 card (only in the one Shelfport installed).
 #[tauri::command]
 fn emu_ra_enable(app: AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
@@ -5281,7 +5289,7 @@ async fn emu_overview(app: AppHandle) -> Result<EmuOverview, String> {
 }
 
 /// "Instalar" / "Atualizar": the newest Windows build from the emulator's official page, into
-/// Black Flag's Emuladores folder, in the emulator's portable mode. An update keeps the
+/// Shelfport's Emuladores folder, in the emulator's portable mode. An update keeps the
 /// player's data inside the folder (memory cards, saves, settings).
 #[tauri::command]
 async fn emu_install(app: AppHandle, id: String) -> Result<(), String> {
@@ -5355,8 +5363,8 @@ async fn emu_locate(app: AppHandle, id: String) -> Result<bool, String> {
     let picked = app
         .dialog()
         .file()
-        .set_title(format!("Escolha o programa do {} (.exe)", e.name))
-        .add_filter("Programa", &["exe"])
+        .set_title(crate::i18n::t(&format!("Escolha o programa do {} (.exe)", e.name)))
+        .add_filter(crate::i18n::t("Programa"), &["exe"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok());
     let Some(exe) = picked else { return Ok(false) };
@@ -5400,7 +5408,7 @@ fn emu_set_game_emulator(app: AppHandle, id: String, emulator: Option<String>) -
     update_entry(&app, &id, |e| e.emulator = emulator.clone().filter(|x| !x.is_empty()))
 }
 
-/// Opens one of Black Flag's emulation folders: "root", "bios", "games" (with a console) or
+/// Opens one of Shelfport's emulation folders: "root", "bios", "games" (with a console) or
 /// "emulator" (the emulator's own folder).
 #[tauri::command]
 fn emu_open(app: AppHandle, what: String, id: Option<String>) -> Result<(), String> {
@@ -5497,7 +5505,7 @@ async fn emu_scan(app: AppHandle) -> Result<EmuScan, String> {
 /// console; None: told apart file by file). Searched right away.
 #[tauri::command]
 async fn emu_add_folder(app: AppHandle, system: Option<String>) -> Result<Option<EmuScan>, String> {
-    let picked = app.dialog().file().set_title("Escolha a pasta dos seus jogos").blocking_pick_folder().and_then(|p| p.into_path().ok());
+    let picked = app.dialog().file().set_title(crate::i18n::t("Escolha a pasta dos seus jogos")).blocking_pick_folder().and_then(|p| p.into_path().ok());
     let Some(dir) = picked else { return Ok(None) };
     let system = system.filter(|s| emu::system(s).is_some());
     {
@@ -5606,13 +5614,13 @@ fn spawn_games_watcher(app: AppHandle) {
 /// installed stay where they are.
 #[tauri::command]
 async fn emu_set_root(app: AppHandle) -> Result<Option<String>, String> {
-    let picked = app.dialog().file().set_title("Onde o Black Flag guarda emuladores, BIOS e jogos").blocking_pick_folder().and_then(|p| p.into_path().ok());
+    let picked = app.dialog().file().set_title(crate::i18n::t("Onde o Shelfport guarda emuladores, BIOS e jogos")).blocking_pick_folder().and_then(|p| p.into_path().ok());
     let Some(dir) = picked else { return Ok(None) };
     let windows = std::env::var_os("SystemRoot").map(PathBuf::from);
     if windows.as_deref().map(|w| dir.starts_with(w)).unwrap_or(false) {
         return Err("Escolha outra pasta: essa é do Windows.".into());
     }
-    let root = if dir.file_name().map(|n| n.eq_ignore_ascii_case("Black Flag")).unwrap_or(false) { dir } else { dir.join("Black Flag") };
+    let root = if dir.file_name().map(|n| n.eq_ignore_ascii_case("Shelfport")).unwrap_or(false) { dir } else { dir.join("Shelfport") };
     emu::make_folders(&root)?;
     let state = app.state::<AppState>();
     let mut st = state.emu.lock().unwrap().clone();
@@ -5638,7 +5646,7 @@ pub fn run() {
         return;
     }
     tauri::Builder::default()
-        // A shortcut opened while Black Flag is running goes to the open window.
+        // A shortcut opened while Shelfport is running goes to the open window.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             tray::show_window(app);
             handle_args(app, &args);
@@ -5646,7 +5654,7 @@ pub fn run() {
         // Closing the main window quits for good: the tray icon and the controller thread go with
         // it (until 0.32 it hid in the tray, and the controller kept moving the hidden page). Only
         // the main one: the achievement notice and the FPS counter close by themselves over a
-        // game, and until 0.40.1 that took Black Flag down with them.
+        // game, and until 0.40.1 that took Shelfport down with them.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { .. } = event {
                 if window.label() == "main" {
@@ -5711,6 +5719,19 @@ pub fn run() {
                     }
                 }
             });
+            // After the new name: game shortcuts and Steam entries made by Black Flag open
+            // Shelfport. A flag file per part; Steam is tried again while it is open.
+            let flags = dir.clone();
+            std::thread::spawn(move || {
+                let lnk = flags.join("nome-shelfport-atalhos");
+                if !lnk.exists() && shortcut::retarget_old().is_ok() {
+                    let _ = std::fs::write(&lnk, "");
+                }
+                let steam_flag = flags.join("nome-shelfport-steam");
+                if !steam_flag.exists() && steam::retarget_old().is_ok() {
+                    let _ = std::fs::write(&steam_flag, "");
+                }
+            });
             tray::build(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
             handle_args(app.handle(), &args);
@@ -5727,6 +5748,7 @@ pub fn run() {
             community_watch,
             set_gamer_profile,
             open_gamer_profile,
+            set_ui_language,
             port_support,
             pick_input,
             clear_input,
@@ -5885,7 +5907,7 @@ pub fn run() {
             open_folder
         ])
         .build(tauri::generate_context!())
-        .expect("error while starting Black Flag")
+        .expect("error while starting Shelfport")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 play::flush(app);
@@ -5928,7 +5950,7 @@ mod tests {
 
     #[test]
     fn help_pages_open() {
-        assert!(super::help_page("https://github.com/settings/tokens/new?description=Black%20Flag"));
+        assert!(super::help_page("https://github.com/settings/tokens/new?description=Shelfport"));
         assert!(super::help_page("https://www.nvidia.com/pt-br/drivers/"));
         assert!(super::help_page(super::pcinfo::VC_PAGE));
         assert!(!super::help_page("https://github.com/settings/tokens"));

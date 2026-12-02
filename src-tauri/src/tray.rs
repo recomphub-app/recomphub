@@ -1,6 +1,6 @@
-//! The tray icon, as Ports Launcher's: left click shows Black Flag; right click lists the
-//! five most recently played games (straight to Play), "Abrir Black Flag" and "Sair".
-//! Closing the window keeps Black Flag here, so play time is still counted.
+//! The tray icon, as Ports Launcher's: left click shows Shelfport; right click lists the
+//! five most recently played games (straight to Play), "Abrir Shelfport" and "Sair".
+//! Closing the window keeps Shelfport here, so play time is still counted.
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -41,20 +41,20 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::new(app)?;
     let games = recent(app);
     if games.is_empty() {
-        menu.append(&MenuItem::with_id(app, "none", "Nenhum jogo recente", false, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(app, "none", crate::i18n::t("Nenhum jogo recente"), false, None::<&str>)?)?;
     }
     for (id, title) in games {
-        menu.append(&MenuItem::with_id(app, format!("play:{id}"), format!("Jogar {title}"), true, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(app, format!("play:{id}"), crate::i18n::t(&format!("Jogar {title}")), true, None::<&str>)?)?;
     }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
-    menu.append(&MenuItem::with_id(app, "open", "Abrir Black Flag", true, None::<&str>)?)?;
-    menu.append(&MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "open", crate::i18n::t("Abrir Shelfport"), true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "quit", crate::i18n::t("Sair"), true, None::<&str>)?)?;
     Ok(menu)
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Black Flag")
+        .tooltip("Shelfport")
         .menu(&menu(app)?)
         .menu_on_left_click(false)
         .on_menu_event(|app, event| {

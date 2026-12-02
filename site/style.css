@@ -1,4 +1,4 @@
-/* Black Flag, the site. The same world as the program: deep black, one gold, the sections on top
+/* Shelfport, the site. The same world as the program: deep black, one gold, the sections on top
    as on a console, one typeface (Archivo) used wide for titles and normal for reading. */
 @font-face {
   font-family: "Archivo";
@@ -70,6 +70,7 @@ a { color: var(--gold); text-underline-offset: 3px; }
   color: var(--text); text-decoration: none;
 }
 .brand span { color: var(--gold); }
+.brand .brand-word { color: inherit; }
 .logo { width: 34px; height: 34px; flex: none; }
 .bar-link { justify-self: end; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14.5px; transition: color .18s var(--ease); }
 .bar-link:hover { color: var(--text); }

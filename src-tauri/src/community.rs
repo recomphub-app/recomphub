@@ -1,4 +1,4 @@
-//! Aba Comunidade: ports listed live from GitHub, outside Black Flag's verified catalog.
+//! Aba Comunidade: ports listed live from GitHub, outside Shelfport's verified catalog.
 //!
 //! Two sources, merged by repository:
 //! - the curated list Sebastrion/awesome-unofficial-pc-ports (MIT), read from its README;
@@ -9,7 +9,7 @@
 //! search sees them all at once: the list keeps what earlier searches found and drops a port
 //! only after 90 days unseen. GitHub allows 10 searches a minute without a token, so without
 //! one a refresh does one of the two kinds; with a token, both. Nothing here is checked by
-//! Black Flag: installing one of these ports is experimental, and the page says so.
+//! Shelfport: installing one of these ports is experimental, and the page says so.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -675,10 +675,10 @@ pub struct CommunityRelease {
     pub tag: String,
     pub published: u64,
     pub prerelease: bool,
-    /// Files Black Flag can install (.zip, .7z, a portable .exe) that look like a Windows
+    /// Files Shelfport can install (.zip, .7z, a portable .exe) that look like a Windows
     /// build, the most likely first.
     pub assets: Vec<Asset>,
-    /// Windows installers (Setup .exe, .msi): Black Flag does not run them; the player installs
+    /// Windows installers (Setup .exe, .msi): Shelfport does not run them; the player installs
     /// from the project's page and adds the game as a PC game.
     #[serde(default)]
     pub installers: Vec<Asset>,
@@ -714,14 +714,14 @@ fn other_platform(n: &str) -> bool {
     OTHER.iter().any(|o| n.contains(o))
 }
 
-/// A Windows installer: Black Flag never runs one.
+/// A Windows installer: Shelfport never runs one.
 pub fn is_installer(name: &str) -> bool {
     let n = name.to_lowercase();
     !other_platform(&n) && (n.ends_with(".msi") || (n.ends_with(".exe") && (n.contains("setup") || n.contains("install"))))
 }
 
 /// 0 = clearly Windows, 1 = archive with no platform named, 2 = a portable .exe, None = another
-/// platform, an installer or a file Black Flag cannot install.
+/// platform, an installer or a file Shelfport cannot install.
 pub fn windows_rank(name: &str) -> Option<u8> {
     let n = name.to_lowercase();
     if is_installer(&n) {

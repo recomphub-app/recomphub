@@ -1,9 +1,9 @@
-//! Emuladores: the consoles Black Flag knows, the emulators that play them, where each one is
+//! Emuladores: the consoles Shelfport knows, the emulators that play them, where each one is
 //! downloaded from (only the project's own pages), how it opens a game, and what the player
-//! must bring (BIOS, firmware, keys), which Black Flag only looks for and never downloads.
+//! must bring (BIOS, firmware, keys), which Shelfport only looks for and never downloads.
 //!
 //! Two levels, decided with Codex (Desktop\calude\emuladores-consenso.md): a "completo"
-//! emulator is installed by Black Flag in a folder of its own, in the emulator's documented
+//! emulator is installed by Shelfport in a folder of its own, in the emulator's documented
 //! portable mode, and prepared before its first use (BIOS folder, controller on player 1, the
 //! first-run assistant marked done with the key the assistant itself writes); a "básico" one
 //! is installed or found and opened, and its needs are explained. An emulator the player
@@ -86,14 +86,14 @@ pub enum Source {
     GitHub { repo: &'static str, must: &'static [&'static str], not: &'static [&'static str] },
     /// Dolphin's own update service (dolphin-emu.org), which lists the Windows x64 build.
     Dolphin,
-    /// Not downloaded by Black Flag: the player installs it from the official page.
+    /// Not downloaded by Shelfport: the player installs it from the official page.
     Manual,
 }
 
 pub struct Emulator {
     pub id: &'static str,
     pub name: &'static str,
-    /// Prepared by Black Flag before its first use (nível completo).
+    /// Prepared by Shelfport before its first use (nível completo).
     pub full: bool,
     pub source: Source,
     /// Its program; a name ending in '*' is a prefix (DuckStation's name carries the build).
@@ -221,12 +221,12 @@ pub fn known_page(url: &str) -> bool {
 
 pub const RYUJINX_DOWNLOAD: &str = "https://ryujinx.app/download";
 
-// ---- What Black Flag remembers (emulators.json) ----
+// ---- What Shelfport remembers (emulators.json) ----
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Installed {
     pub version: String,
-    /// The emulator's folder (kept where it is if the player moves Black Flag's folder).
+    /// The emulator's folder (kept where it is if the player moves Shelfport's folder).
     pub dir: String,
     /// The program, relative to `dir`.
     pub exe: String,
@@ -242,10 +242,10 @@ pub struct GameFolder {
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct State {
-    /// Folder holding Emuladores, BIOS and Jogos; None: %USERPROFILE%\Black Flag.
+    /// Folder holding Emuladores, BIOS and Jogos; None: %USERPROFILE%\Shelfport.
     #[serde(default)]
     pub root: Option<String>,
-    /// Emulators Black Flag installed, by id.
+    /// Emulators Shelfport installed, by id.
     #[serde(default)]
     pub installed: BTreeMap<String, Installed>,
     /// Emulators the player pointed at ("Já tenho"), by id: the program's full path.
@@ -285,9 +285,16 @@ impl State {
     }
 }
 
-/// Outside Documentos, which OneDrive may keep only in the cloud.
+/// Outside Documentos, which OneDrive may keep only in the cloud. A player from before the new
+/// name keeps the "Black Flag" folder: emulators, BIOS and games are already there.
 pub fn default_root() -> PathBuf {
-    std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\")).join("Black Flag")
+    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\"));
+    let old = home.join("Black Flag");
+    if old.is_dir() {
+        old
+    } else {
+        home.join("Shelfport")
+    }
 }
 
 pub fn emulators_dir(root: &Path) -> PathBuf {
@@ -325,10 +332,10 @@ pub fn make_folders(root: &Path) -> Result<(), String> {
 
 fn bios_note(needs: Needs) -> &'static str {
     match needs {
-        Needs::Ps1Bios => "Coloque aqui a BIOS do PlayStation tirada do seu console (um arquivo de 512 KB, como SCPH-1001.bin ou scph5501.bin).\nO Black Flag nunca baixa BIOS: ela precisa vir do seu console.\n",
-        Needs::Ps2Bios => "Coloque aqui a BIOS do PlayStation 2 tirada do seu console (um arquivo de 4 MB, como SCPH-70012.bin).\nO Black Flag nunca baixa BIOS: ela precisa vir do seu console.\n",
-        Needs::Ps3Firmware => "Coloque aqui o PS3UPDAT.PUP, o arquivo oficial de atualização do sistema do PS3 (no site da PlayStation).\nO Black Flag mostra um botão para instalar no RPCS3.\n",
-        Needs::XboxFiles => "Coloque aqui os arquivos do seu Xbox:\n- a boot ROM do MCPX (512 bytes, como mcpx_1.0.bin);\n- a BIOS (flash) de 256 KB ou 1 MB;\n- a imagem do disco rígido (.qcow2).\nO Black Flag nunca baixa esses arquivos.\n",
+        Needs::Ps1Bios => "Coloque aqui a BIOS do PlayStation tirada do seu console (um arquivo de 512 KB, como SCPH-1001.bin ou scph5501.bin).\nO Shelfport nunca baixa BIOS: ela precisa vir do seu console.\n",
+        Needs::Ps2Bios => "Coloque aqui a BIOS do PlayStation 2 tirada do seu console (um arquivo de 4 MB, como SCPH-70012.bin).\nO Shelfport nunca baixa BIOS: ela precisa vir do seu console.\n",
+        Needs::Ps3Firmware => "Coloque aqui o PS3UPDAT.PUP, o arquivo oficial de atualização do sistema do PS3 (no site da PlayStation).\nO Shelfport mostra um botão para instalar no RPCS3.\n",
+        Needs::XboxFiles => "Coloque aqui os arquivos do seu Xbox:\n- a boot ROM do MCPX (512 bytes, como mcpx_1.0.bin);\n- a BIOS (flash) de 256 KB ou 1 MB;\n- a imagem do disco rígido (.qcow2).\nO Shelfport nunca baixa esses arquivos.\n",
         Needs::WiiUKeys => "Só para discos criptografados (.wud ou .wux): coloque aqui o keys.txt com as chaves do seu console.\nJogos em .wua ou já descriptografados não precisam de nada.\n",
         Needs::Nothing | Needs::SwitchKeys => "",
     }
@@ -336,11 +343,11 @@ fn bios_note(needs: Needs) -> &'static str {
 
 // ---- Finding an emulator ----
 
-/// An emulator on this PC and how Black Flag knows of it.
+/// An emulator on this PC and how Shelfport knows of it.
 #[derive(Clone, Serialize, Debug)]
 pub struct Found {
     pub exe: PathBuf,
-    /// Installed by Black Flag (its folder is Black Flag's, and may be prepared).
+    /// Installed by Shelfport (its folder is Shelfport's, and may be prepared).
     pub managed: bool,
     /// "pointed": chosen by the player; "detected": found in a usual place.
     pub how: &'static str,
@@ -429,7 +436,7 @@ fn usual_places(emu: &Emulator, programs: &[(String, PathBuf)]) -> Vec<PathBuf> 
     bases
 }
 
-/// Where the emulator is: installed by Black Flag, pointed at by the player, or found.
+/// Where the emulator is: installed by Shelfport, pointed at by the player, or found.
 pub fn locate(state: &State, emu: &Emulator, programs: &[(String, PathBuf)]) -> Option<Found> {
     if let Some(i) = state.installed.get(emu.id) {
         let exe = Path::new(&i.dir).join(&i.exe);
@@ -457,7 +464,7 @@ pub fn locate(state: &State, emu: &Emulator, programs: &[(String, PathBuf)]) -> 
 }
 
 /// The emulator a console uses: the one the player chose, else the first one on this PC,
-/// else the first one Black Flag can install.
+/// else the first one Shelfport can install.
 pub fn pick(state: &State, system: &System, programs: &[(String, PathBuf)]) -> (&'static Emulator, Option<Found>) {
     let options: Vec<&'static Emulator> = system.emulators.iter().filter_map(|id| emulator(id)).collect();
     if let Some(chosen) = state.chosen.get(system.id).and_then(|id| options.iter().find(|e| e.id == id)) {
@@ -550,7 +557,7 @@ pub async fn latest(emu: &Emulator) -> Result<Release, String> {
                 .ok_or("O site do Dolphin não listou a versão para Windows.")?;
             Ok(Release { tag: d.shortrev, published: 0, asset_url: a.url.clone(), asset_size: 0, sha256_url: None, sha256: None })
         }
-        Source::Manual => Err(format!("O Black Flag não baixa o {}: instale pela página oficial e use \"Já tenho\".", emu.name)),
+        Source::Manual => Err(format!("O Shelfport não baixa o {}: instale pela página oficial e use \"Já tenho\".", emu.name)),
     }
 }
 
@@ -566,7 +573,7 @@ pub fn make_portable(dir: &Path, emu: &Emulator) -> Result<(), String> {
     Ok(())
 }
 
-// ---- Preparing an emulator Black Flag installed ----
+// ---- Preparing an emulator Shelfport installed ----
 
 /// Sets `key = value` in `[section]` of an INI text, keeping everything else (comments,
 /// other keys, order). Keys and sections compare without case, as the emulators read them.
@@ -635,7 +642,7 @@ pub fn pcsx2_ini(exe: &Path) -> Option<PathBuf> {
 }
 
 /// RetroAchievements in PCSX2: switched on, and the account it is logged in with (the login
-/// itself is PCSX2's; its token stays with it, Black Flag never reads it).
+/// itself is PCSX2's; its token stays with it, Shelfport never reads it).
 #[derive(Serialize, Clone, Debug, Default)]
 pub struct Pcsx2Ra {
     pub enabled: bool,
@@ -650,7 +657,7 @@ pub fn pcsx2_ra(exe: &Path) -> Pcsx2Ra {
     }
 }
 
-/// "Ligar as conquistas": only in a PCSX2 Black Flag installed (decision 73).
+/// "Ligar as conquistas": only in a PCSX2 Shelfport installed (decision 73).
 pub fn pcsx2_ra_enable(exe: &Path) -> Result<(), String> {
     let ini = pcsx2_ini(exe).ok_or("Não achei as configurações do PCSX2.")?;
     write_keys(&ini, &[("Achievements", "Enabled", "true".to_string())])
@@ -659,7 +666,7 @@ pub fn pcsx2_ra_enable(exe: &Path) -> Result<(), String> {
 fn write_keys(path: &Path, keys: &[(&str, &str, String)]) -> Result<(), String> {
     let mut text = std::fs::read_to_string(path).unwrap_or_default();
     if path.exists() {
-        // One copy of how it was before Black Flag first touched it.
+        // One copy of how it was before Shelfport first touched it.
         let backup = path.with_extension("antes-do-black-flag");
         if !backup.exists() {
             let _ = std::fs::copy(path, &backup);
@@ -700,8 +707,8 @@ fn base_of(exe: &Path) -> PathBuf {
     exe.parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
-/// Gets an emulator Black Flag installed ready before a game: the BIOS folder every time
-/// (the player may move Black Flag's folder), and on the first run the controller and the
+/// Gets an emulator Shelfport installed ready before a game: the BIOS folder every time
+/// (the player may move Shelfport's folder), and on the first run the controller and the
 /// first-run assistant. Only when the emulator's portable switch is on, so the settings
 /// written are the ones it reads, inside its own folder.
 pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
@@ -905,7 +912,7 @@ pub struct NeedStatus {
     /// Something is asked of the player at all.
     pub asks: bool,
     pub ok: bool,
-    /// Without it the game does not open (a "completo" emulator Black Flag prepared).
+    /// Without it the game does not open (a "completo" emulator Shelfport prepared).
     pub blocks: bool,
     pub text: String,
     /// The folder where the player puts the files.

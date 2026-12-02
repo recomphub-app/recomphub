@@ -1,5 +1,5 @@
 /* The game showcase (made by tools/site-games.mjs): covers standing in rows, as on a console's
-   store, in the site's own black and gold. Written here for Black Flag; no other site's code. */
+   store, in the site's own black and gold. Written here for Shelfport; no other site's code. */
 
 .games-site .bar { grid-template-columns: auto 1fr auto; }
 .games-site .crumbs { justify-self: center; }

@@ -1,4 +1,4 @@
-/* Black Flag. A console home screen: deep black, one gold, rounded tiles that light up and grow
+/* Shelfport. A console home screen: deep black, one gold, rounded tiles that light up and grow
    when chosen, the sections on top as on the Xbox and PlayStation dashboards. */
 @font-face {
   font-family: "Archivo";
@@ -87,6 +87,7 @@ button.play {
 .sysbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px 4px; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--wide); font-stretch: 125%; font-weight: 900; font-size: 19px; letter-spacing: .02em; text-transform: uppercase; }
 .brand span { color: var(--red); }
+.brand .brand-word { color: inherit; }
 .brand .brand-mark {
   width: 14px; height: 18px; background: var(--red);
   clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);

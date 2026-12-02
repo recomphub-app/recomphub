@@ -2,7 +2,7 @@
 //! has its own play time, last session, favorites, hidden games, completion, play count,
 //! notes, history and (later) achievements.
 //!
-//! The active profile's progress always lives in library.json, so the rest of Black Flag
+//! The active profile's progress always lives in library.json, so the rest of Shelfport
 //! needs no change: switching profiles stores the current progress in
 //! `profiles/<id>.json` and loads the other one's. Switching is refused while a game runs.
 
@@ -171,7 +171,7 @@ pub fn valid_color(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit())
 }
 
-/// A file name Black Flag itself gave to a picture ("avatar.png", "capa-banjo-3.jpg").
+/// A file name Shelfport itself gave to a picture ("avatar.png", "capa-banjo-3.jpg").
 pub fn safe_file(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 120
@@ -184,7 +184,7 @@ pub fn safe_file(name: &str) -> bool {
 pub struct Profiles {
     pub active: String,
     pub list: Vec<Profile>,
-    /// Show "Quem vai jogar?" when Black Flag opens (with more than one profile).
+    /// Show "Quem vai jogar?" when Shelfport opens (with more than one profile).
     #[serde(default = "yes")]
     pub ask_on_start: bool,
     /// Games whose saves are kept apart for each profile (swapped when the profile changes).

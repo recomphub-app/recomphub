@@ -3,7 +3,7 @@
 //! Many recomps ship a `recomplauncher.json` at the top of their release: a public format, with a
 //! schema at recomplauncher.com, written for launchers. It says which program to start and with
 //! what, what copy of the game the player has to give, where the game keeps its saves and what its
-//! exit codes mean. Black Flag reads the parts it can use. This is our own reader of that file
+//! exit codes mean. Shelfport reads the parts it can use. This is our own reader of that file
 //! (no code of RecompLauncher, which is GPL); a file that does not fit is ignored as a whole.
 //!
 //! What is read: `inputs` (and the older `game`), `start`, `saves`, `exit_codes`. The rest
@@ -101,7 +101,7 @@ enum OneOrMany {
     None,
 }
 
-// ---- What Black Flag uses ----
+// ---- What Shelfport uses ----
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Input {
@@ -114,7 +114,7 @@ pub struct Input {
     pub extensions: Vec<String>,
     /// A file that must be inside a folder copy.
     pub must_have: Option<String>,
-    /// The file also says how to tell the right game (disc serials, title IDs) and Black Flag does
+    /// The file also says how to tell the right game (disc serials, title IDs) and Shelfport does
     /// not check that.
     pub unchecked: bool,
 }
@@ -142,7 +142,7 @@ pub struct Support {
     pub inputs: Vec<Input>,
     pub saves: usize,
     pub exit_codes: usize,
-    /// Parts of the file Black Flag does not use yet.
+    /// Parts of the file Shelfport does not use yet.
     pub unused: Vec<&'static str>,
 }
 
@@ -424,7 +424,7 @@ pub fn protocol_env(places: &Places, tv: bool) -> Vec<(String, String)> {
         ("RECOMPLAUNCHER".to_string(), "1".to_string()),
         ("RECOMPLAUNCHER_MODE".to_string(), if tv { "bigpicture" } else { "desktop" }.to_string()),
         ("RECOMPLAUNCHER_DATA".to_string(), places.data().display().to_string()),
-        ("BLACKFLAG_VERSION".to_string(), env!("CARGO_PKG_VERSION").to_string()),
+        ("SHELFPORT_VERSION".to_string(), env!("CARGO_PKG_VERSION").to_string()),
     ];
     if places.pad == "xbox" || places.pad == "playstation" {
         v.push(("RECOMPLAUNCHER_PAD".to_string(), places.pad.to_string()));

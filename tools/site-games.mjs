@@ -1,6 +1,6 @@
 // Builds the site's game pages: ports.html (the showcase: a featured banner, rows of covers),
 // todos.html (every game, with search and filters) and one page per game (port-<id>.html for
-// the ports Black Flag verifies, jogo-<slug>.html for the community ones). Run when the site is
+// the ports Shelfport verifies, jogo-<slug>.html for the community ones). Run when the site is
 // published and once a day:
 //
 //   node tools/site-games.mjs site       (GITHUB_TOKEN raises GitHub's limits; SGDB_KEY adds art)
@@ -71,7 +71,7 @@ const pretty = (name) => name.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
 const trending = (g) => ((g.stars || 0) + 1) / (1 + (g.pushed ? Math.max(0, (now - g.pushed) / DAY) : 3650) / 30);
 
 async function api(path) {
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'BlackFlag-site' };
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'Shelfport-site' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const r = await fetch(path.startsWith('http') ? path : `https://api.github.com/${path}`, { headers });
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
@@ -354,7 +354,7 @@ function cover(g, { big = false } = {}) {
 }
 
 function card(g, { rank = 0 } = {}) {
-  const flags = [g.verified ? '<span class="gc-flag ok" title="Verificado pelo Black Flag">Verificado</span>' : '',
+  const flags = [g.verified ? '<span class="gc-flag ok" title="Verificado pelo Shelfport">Verificado</span>' : '',
     g.recommended && !g.verified ? '<span class="gc-flag" title="O mais fácil de jogar, segundo a lista da comunidade">Recomendado</span>' : ''].join('');
   return `<a class="gcard" href="${esc(g.page)}" data-name="${esc(plain(`${g.name} ${g.game} ${g.console} ${g.owner || ''}`))}" data-console="${esc(g.console)}" data-stars="${g.stars || 0}" data-pushed="${g.pushed || 0}" data-created="${g.created || 0}" data-trend="${trending(g).toFixed(3)}" data-verified="${g.verified ? 1 : 0}">
     <div class="gc-cover">${cover(g)}${rank ? `<span class="gc-rank">${rank}</span>` : ''}${flags ? `<span class="gc-flags">${flags}</span>` : ''}
@@ -403,7 +403,7 @@ function head(title, description, path, image, current) {
 <body class="games-site">
   <div class="glow" aria-hidden="true"></div>
   <header class="bar">
-    <a class="brand" href="./"><img class="logo" src="img/logo.svg" alt="" width="34" height="34">Black <span>Flag</span></a>
+    <a class="brand" href="./"><img class="logo" src="img/logo.svg" alt="" width="34" height="34"><span class="brand-word">Shelf<span>port</span></span></a>
     <nav class="crumbs" aria-label="Seções do site">
       ${link('./', 'Visão geral', 'home')}${link('ports.html', 'Descobrir', 'discover')}${link('todos.html', 'Todos os jogos', 'all')}${link('todos.html?ordem=novos', 'Novidades', 'new')}
     </nav>
@@ -413,13 +413,13 @@ function head(title, description, path, image, current) {
 
 const foot = (built) => `
   <footer>
-    <p><b>Nenhum arquivo de jogo aqui.</b> O Black Flag e os projetos listados trazem só os ports e as ferramentas. Todo jogo
+    <p><b>Nenhum arquivo de jogo aqui.</b> O Shelfport e os projetos listados trazem só os ports e as ferramentas. Todo jogo
       precisa da sua própria cópia, obtida legalmente. Os ports pertencem aos seus autores; marcas e jogos pertencem aos seus
-      donos. O Black Flag não tem ligação com Nintendo, Sony, Microsoft ou outras empresas.</p>
+      donos. O Shelfport não tem ligação com Nintendo, Sony, Microsoft ou outras empresas.</p>
     <p class="muted">Números lidos do GitHub de cada projeto em ${esc(built)}. Os ports da Comunidade vêm da lista
       <a href="https://github.com/Sebastrion/awesome-unofficial-pc-ports">awesome-unofficial-pc-ports</a> e de buscas no GitHub, e
-      não são verificados pelo Black Flag. Capas e banners da SteamGridDB, enviados pela comunidade dela, com o crédito em cada
-      página. Se uma imagem é sua e você quer que ela saia, <a href="${APP}/issues">abra um pedido no GitHub do Black Flag</a>.</p>
+      não são verificados pelo Shelfport. Capas e banners da SteamGridDB, enviados pela comunidade dela, com o crédito em cada
+      página. Se uma imagem é sua e você quer que ela saia, <a href="${APP}/issues">abra um pedido no GitHub do Shelfport</a>.</p>
     <p><a href="${APP}">Código no GitHub</a><a href="${APP}/issues">Relatar um problema</a><a href="${APP}/releases">Todas as versões</a></p>
   </footer>
 </body>
@@ -440,7 +440,7 @@ function hero(list) {
       <a class="slide${i === 0 ? ' on' : ''}" href="${esc(g.page)}" data-i="${i}"${i ? ' aria-hidden="true" tabindex="-1"' : ''}>
         <img class="slide-bg" src="${esc(g.art.banner.src)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
         <div class="slide-text">
-          <span class="slide-pill">${g.verified ? 'Verificado pelo Black Flag' : g.created && now - g.created < 45 * DAY ? 'Novo no GitHub' : 'Em alta'}</span>
+          <span class="slide-pill">${g.verified ? 'Verificado pelo Shelfport' : g.created && now - g.created < 45 * DAY ? 'Novo no GitHub' : 'Em alta'}</span>
           <span class="slide-sys"><i style="background:${g.color}"></i>${esc(g.console || 'Port')}${g.game && plain(g.game) !== plain(g.name) ? ` · ${esc(g.game)}` : ''}</span>
           <strong class="slide-title">${esc(g.name)}</strong>
           ${g.description ? `<span class="slide-desc">${esc(g.description.length > 180 ? `${g.description.slice(0, 177).trimEnd()}…` : g.description)}</span>` : ''}
@@ -459,19 +459,19 @@ function discoverPage(all, built) {
   const consoles = Object.entries(all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {}))
     .filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c);
   const recent = all.filter((g) => g.created && now - g.created < 90 * DAY && (g.verified || (g.stars || 0) >= 3)).sort((a, b) => b.created - a.created);
-  return `${head('Jogos de console nativos no PC | Black Flag', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Black Flag e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && featured[0].art.banner.src, 'discover')}
+  return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && featured[0].art.banner.src, 'discover')}
   <main class="discover">
     <div class="disc-head">
       <div>
-        <p class="eyebrow">Black Flag</p>
+        <p class="eyebrow">Shelfport</p>
         <h1>Jogos de console, nativos no PC.</h1>
-        <p class="lead">Ports e recomps feitos a partir do jogo original. Instale e atualize pelo Black Flag; a cópia do jogo é sempre a sua.</p>
+        <p class="lead">Ports e recomps feitos a partir do jogo original. Instale e atualize pelo Shelfport; a cópia do jogo é sempre a sua.</p>
       </div>
-      <div class="disc-actions"><a class="button ghost" href="todos.html">Ver os ${all.length} jogos</a><a class="button" href="${APP}/releases/latest">Baixar o Black Flag</a></div>
+      <div class="disc-actions"><a class="button ghost" href="todos.html">Ver os ${all.length} jogos</a><a class="button" href="${APP}/releases/latest">Baixar o Shelfport</a></div>
     </div>
     ${hero(featured)}
     ${row('Em alta esta semana', byTrend.slice(0, 12), { more: 'todos.html?ordem=alta', ranks: true })}
-    ${row('Verificados pelo Black Flag', all.filter((g) => g.verified), { note: 'Instalam com um clique e o Black Flag confere os arquivos da sua cópia.' })}
+    ${row('Verificados pelo Shelfport', all.filter((g) => g.verified), { note: 'Instalam com um clique e o Shelfport confere os arquivos da sua cópia.' })}
     ${row('Atualizados agora', [...all].filter((g) => g.pushed).sort((a, b) => b.pushed - a.pushed).slice(0, 14), { more: 'todos.html?ordem=atualizados' })}
     ${row('Recém-chegados', recent.slice(0, 14), { more: 'todos.html?ordem=novos' })}
     ${row('Os mais estrelados', [...all].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 14), { more: 'todos.html?ordem=estrelas' })}
@@ -483,9 +483,9 @@ function allPage(all, built) {
   const counts = all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {});
   const consoles = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const list = [...all].sort((a, b) => trending(b) - trending(a));
-  return `${head('Todos os jogos | Black Flag', `Os ${all.length} ports e recomps de jogos de console para PC que o Black Flag conhece, com busca e filtro por console.`, 'todos.html', null, 'all')}
+  return `${head('Todos os jogos | Shelfport', `Os ${all.length} ports e recomps de jogos de console para PC que o Shelfport conhece, com busca e filtro por console.`, 'todos.html', null, 'all')}
   <main class="all-games">
-    <p class="eyebrow">Black Flag</p>
+    <p class="eyebrow">Shelfport</p>
     <h1>Todos os jogos</h1>
     <p class="count-pill"><span id="shown">${all.length}</span> de ${all.length} jogos</p>
     <div class="filters">
@@ -514,9 +514,9 @@ function side(g) {
   return `
     <aside class="game-side" aria-label="Ficha">
       <div class="side-top">${cover(g)}<div><b>${esc(g.name)}</b><span class="muted">${esc(g.console || 'Port')}</span></div></div>
-      <a class="button wide" href="${APP}/releases/latest">Baixar o Black Flag</a>
-      <p class="muted side-how">${g.verified ? `No Black Flag, em <b>Instalar ports</b>, o ${esc(g.name)} instala com um clique e o programa confere os arquivos da sua cópia.`
-        : `No Black Flag, abra <b>Comunidade</b> e procure ${esc(g.name)}. A instalação é experimental: o Black Flag não verificou este port.`}</p>
+      <a class="button wide" href="${APP}/releases/latest">Baixar o Shelfport</a>
+      <p class="muted side-how">${g.verified ? `No Shelfport, em <b>Instalar ports</b>, o ${esc(g.name)} instala com um clique e o programa confere os arquivos da sua cópia.`
+        : `No Shelfport, abra <b>Comunidade</b> e procure ${esc(g.name)}. A instalação é experimental: o Shelfport não verificou este port.`}</p>
       <div class="side-links">
         <a href="https://github.com/${esc(g.repo)}">Ver no GitHub</a>
         <a href="https://github.com/${esc(g.repo)}/releases">Todas as versões</a>
@@ -542,26 +542,26 @@ function gamePage(g, all, built) {
   const p = g.port;
   const f = g.facts;
   const chips = [`<span><i style="background:${g.color}"></i>${esc(g.console || 'Console não informado')}</span>`,
-    g.verified ? '<span class="ok">Verificado pelo Black Flag</span>' : '<span class="warn">Comunidade: não verificado</span>',
+    g.verified ? '<span class="ok">Verificado pelo Shelfport</span>' : '<span class="warn">Comunidade: não verificado</span>',
     g.recommended ? '<span>Recomendado pela lista</span>' : '',
     ...(p ? (p.tags || []).filter((t) => t.toLowerCase() !== p.family.toLowerCase()).map((t) => `<span>${esc(t)}</span>`) : [])].join('');
   const verifiedBody = p ? `
-        <section class="block needs"><h2>Você fornece</h2><p>${esc(p.needs)}</p><p class="muted">O Black Flag nunca baixa arquivos de jogos. ${esc(p.files_help || '')}</p></section>
+        <section class="block needs"><h2>Você fornece</h2><p>${esc(p.needs)}</p><p class="muted">O Shelfport nunca baixa arquivos de jogos. ${esc(p.files_help || '')}</p></section>
         <section class="block"><h2>Como jogar</h2><ol class="steps">
-          <li><b>Baixe o Black Flag</b> e abra a seção Instalar ports.</li>
+          <li><b>Baixe o Shelfport</b> e abra a seção Instalar ports.</li>
           <li><b>Escolha ${esc(p.title)}</b> e clique em Instalar: ele baixa o ${esc(p.port_name)} da página oficial do projeto.</li>
-          <li><b>Aponte a sua cópia.</b> O Black Flag confere os arquivos e diz o que falta. Depois é só jogar.</li></ol>
+          <li><b>Aponte a sua cópia.</b> O Shelfport confere os arquivos e diz o que falta. Depois é só jogar.</li></ol>
           <p class="muted">Requisitos: ${esc(p.requirements)}</p></section>
         ${(p.guide || []).length ? `<section class="block"><h2>Bom saber</h2><ul class="guide">${p.guide.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
         ${f && f.notes.length ? `<section class="block"><h2>O que mudou</h2>${f.notes.map((n, i) => `
           <details ${i === 0 ? 'open' : ''}><summary><b>${esc(version(n.tag))}</b><span class="muted">${datePt(n.when)}</span></summary>
           <div class="note-body">${n.body ? notesText(n.body) : '<span class="muted">Sem notas nesta versão.</span>'}</div></details>`).join('')}</section>` : ''}` : `
         <section class="block"><h2>Como jogar</h2><ol class="steps">
-          <li><b>Baixe o Black Flag</b> e abra a aba Comunidade.</li>
+          <li><b>Baixe o Shelfport</b> e abra a aba Comunidade.</li>
           <li><b>Procure ${esc(g.name)}</b> e clique em Instalar: ele baixa a versão para Windows da página do projeto no GitHub.</li>
-          <li><b>Leia o README do projeto</b> para saber que cópia do jogo ele pede. Se o port trouxer instruções para launchers, o Black Flag já pede a cópia certa.</li></ol>
-          <p class="muted">Este port não foi verificado pelo Black Flag. Só instale se confiar no projeto.</p></section>`;
-  const title = g.verified ? `${g.game} no PC: ${g.name} | Black Flag` : `${g.name}${g.game ? `: ${g.game} no PC` : ''} | Black Flag`;
+          <li><b>Leia o README do projeto</b> para saber que cópia do jogo ele pede. Se o port trouxer instruções para launchers, o Shelfport já pede a cópia certa.</li></ol>
+          <p class="muted">Este port não foi verificado pelo Shelfport. Só instale se confiar no projeto.</p></section>`;
+  const title = g.verified ? `${g.game} no PC: ${g.name} | Shelfport` : `${g.name}${g.game ? `: ${g.game} no PC` : ''} | Shelfport`;
   const desc = `${g.name}${g.game && plain(g.game) !== plain(g.name) ? `, ${g.game}` : ''} rodando nativo no PC. ${g.description ? g.description.slice(0, 140) : 'Você fornece a sua própria cópia do jogo.'}`;
   return `${head(title, desc, g.page, g.art && (g.art.banner || g.art.cover) && (g.art.banner || g.art.cover).src)}
   ${g.art && g.art.banner ? `<div class="port-banner" aria-hidden="true"><img src="${esc(g.art.banner.src)}" alt=""></div>` : ''}

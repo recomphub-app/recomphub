@@ -767,3 +767,22 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     escrito e não achamos API pública. O caminho do plugin do Playnite (rotas internas e cookie da
     conta em texto puro) foi recusado. Se o site autorizar ou abrir uma API, a sincronização das horas
     de ports, emulados e jogos de PC avulsos volta à mesa.
+100. **Shelfport, inglês e assinatura.** Pedido do Gustavo em 01/12/2026, depois do relatório de divulgação
+    (docs/IDEIAS_E_DIVULGACAO.md). O nome Black Flag colidia com o Assassin's Creed Black Flag Resynced da Ubisoft
+    e a bandeira pirata sugeria pirataria. Portshelf foi a primeira ideia, mas dois projetos de ports no GitHub já
+    usavam esse nome; Shelfport não tinha nenhum resultado. O id do app (io.github.recomphub) e o nome do
+    programa (recomphub.exe) ficam, então biblioteca, saves, perfis e ports instalados continuam onde estão. O
+    instalador remove o Black Flag (e o RecompHUB) em silêncio antes de instalar (src-tauri/windows/hooks.nsh;
+    o desinstalador antigo só apaga dados com a caixa marcada, o que não acontece em modo silencioso). Na
+    primeira abertura, os atalhos de jogos na área de trabalho e no menu Iniciar e os atalhos da Steam que
+    apontavam para o programa antigo passam a abrir o Shelfport (a Steam é tentada de novo enquanto estiver
+    aberta). A pasta %USERPROFILE%Black Flag dos emuladores continua sendo usada se existir.
+    Interface em inglês: o código continua escrevendo em português e ui/i18n.js troca o texto quando ele chega
+    na página, por um dicionário (ui/i18n-en.js, 1.790 entradas tiradas do próprio código, com partes que
+    mudam e plurais). Assim não foi preciso mexer nas 7 mil linhas do app.js, e um texto que faltar aparece em
+    português em vez de quebrar. O Rust usa o mesmo dicionário para as janelas de escolher arquivo e o menu da
+    bandeja (src-tauri/src/i18n.rs). Idioma em Configurações > Geral e no Ctrl+K; o padrão segue o Windows.
+    Assinatura: a SignPath Foundation assina grátis projetos de código aberto. A página CODE_SIGNING_POLICY.md
+    (papéis e privacidade) já está no repositório; o pedido é do Gustavo (docs/SIGNPATH_PEDIDO.md) e precisa
+    da 0.64 publicada e de 2FA no GitHub.
+

@@ -1,6 +1,6 @@
 //! RetroAchievements, read only: with the player's own username and Web API key, the game
 //! page shows what they earned in the ORIGINAL game, played in emulators RetroAchievements
-//! approves. Black Flag never unlocks anything there (decision 32).
+//! approves. Shelfport never unlocks anything there (decision 32).
 //!
 //! The game is found by the ROM itself: RetroAchievements identifies N64 games by the MD5 of
 //! the ROM in .z64 byte order, which is exactly how the ports store the player's ROM. The
@@ -46,7 +46,7 @@ pub struct Progress {
 
 fn http() -> reqwest::blocking::Client {
     reqwest::blocking::Client::builder()
-        .user_agent(concat!("BlackFlag/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Shelfport/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(30))
         .build()
         .expect("http client")
@@ -192,7 +192,7 @@ pub fn date_text(secs: u64) -> String {
     format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
-/// What PCSX2 writes in its log (pcsx2/Achievements.cpp) that Black Flag acts on.
+/// What PCSX2 writes in its log (pcsx2/Achievements.cpp) that Shelfport acts on.
 #[derive(Debug, PartialEq)]
 pub enum LogLine {
     /// "Hash for 'SLUS_212.42' (… bytes, … bytes hashed): <md5>", when a game starts.

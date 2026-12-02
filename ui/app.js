@@ -585,7 +585,7 @@ function filesBox(g) {
       <h3>${esc(files ? files.summary : 'Faltam os arquivos do jogo')}</h3>
       ${details.length ? `<ul>${details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       <p><b>O que você precisa:</b> ${esc(g.needs)}</p>
-      <p class="muted">${esc(g.files_help)} O Black Flag nunca baixa arquivos de jogos: eles vêm da sua cópia.</p>
+      <p class="muted">${esc(g.files_help)} O Shelfport nunca baixa arquivos de jogos: eles vêm da sua cópia.</p>
       ${dropZone(g)}
       <div class="row"><button class="primary" data-act="files">${label}</button>${searchBtn}</div>
       ${downloadsBox(g)}
@@ -723,7 +723,7 @@ async function uninstallGame(g) {
       <p>Todos os arquivos do port vão ser <b>apagados deste PC</b>:</p>
       <code class="ask-path">${esc(info.path)}</code>
       <p class="ask-size">${info.files.toLocaleString('pt-BR')} arquivo${info.files === 1 ? '' : 's'} · ${size}</p>
-      ${info.own_folder ? '<p class="bad-text"><b>Esta pasta foi escolhida por você</b>, não foi instalada pelo Black Flag. Tudo o que estiver dentro dela vai junto.</p>' : ''}
+      ${info.own_folder ? '<p class="bad-text"><b>Esta pasta foi escolhida por você</b>, não foi instalada pelo Shelfport. Tudo o que estiver dentro dela vai junto.</p>' : ''}
       ${info.saves.length ? `<label class="check"><input type="checkbox" id="ask-keep" checked>
         Guardar os saves e configurações (${info.saves.map(esc).join(', ')}) para quando instalar de novo.</label>` : ''}
       <p class="muted">Isto não pode ser desfeito. Os arquivos do seu jogo (ROM, dump) que estiverem fora desta pasta não são tocados.</p>`,
@@ -758,7 +758,7 @@ function playRow(g, what) {
 // After "Pular esta versão": which one was skipped, and the way back.
 function skippedNote(g) {
   if (!g.skipped_version || g.update_available) return '';
-  return `<p class="muted">Você pulou a versão ${esc(g.skipped_version)}. O Black Flag avisa de novo quando sair uma mais nova.
+  return `<p class="muted">Você pulou a versão ${esc(g.skipped_version)}. O Shelfport avisa de novo quando sair uma mais nova.
     <button class="link" data-act="unskip-update">Avisar desta também</button></p>`;
 }
 
@@ -772,7 +772,7 @@ function shortcutsRow(g) {
         <button data-act="steam-add">Na Steam</button>
         ${g.kind === 'port' ? '<button class="ghost" data-act="saves">Abrir pasta de saves</button>' : ''}
       </div>
-      <p class="muted">Os atalhos abrem o jogo pelo Black Flag, então o tempo de jogo continua contando. Na Steam ele aparece
+      <p class="muted">Os atalhos abrem o jogo pelo Shelfport, então o tempo de jogo continua contando. Na Steam ele aparece
         como "jogo não Steam" e funciona no Big Picture; feche a Steam antes.</p>
     </div>`;
 }
@@ -781,7 +781,7 @@ function renderPcDetail(g) {
   const missing = g.status === 'missing' ? `
     <div class="box bad">
       <h3>${g.kind === 'emulated' ? 'Arquivo do jogo não encontrado' : 'Programa não encontrado'}</h3>
-      <p>O Black Flag não achou mais ${esc(g.install_dir)}. Se você moveu o jogo, ${g.kind === 'emulated' ? 'use Procurar jogos em Emuladores' : 'remova-o da biblioteca e adicione de novo'}.</p>
+      <p>O Shelfport não achou mais ${esc(g.install_dir)}. Se você moveu o jogo, ${g.kind === 'emulated' ? 'use Procurar jogos em Emuladores' : 'remova-o da biblioteca e adicione de novo'}.</p>
     </div>` : '';
   $('#detail').innerHTML = `
     <button class="ghost back" data-act="back">${emuReturn === g.id ? `← ${esc(emuShort(emuById(emuTab) || { name: "Emuladores" }))}` : "← Biblioteca"}</button>
@@ -1032,8 +1032,8 @@ function backupsBoxHtml(g) {
       return `
         <div class="box">
           <h3>Backups dos saves</h3>
-          <p class="muted">O Black Flag não sabe onde este jogo guarda os saves. Com o <b>Ludusavi</b> (gratuito, conhece mais de
-            19 mil jogos) instalado neste PC, o Black Flag pede o backup a ele.</p>
+          <p class="muted">O Shelfport não sabe onde este jogo guarda os saves. Com o <b>Ludusavi</b> (gratuito, conhece mais de
+            19 mil jogos) instalado neste PC, o Shelfport pede o backup a ele.</p>
           <div class="row">
             <button class="link" data-act="link" data-url="https://github.com/mtkennerly/ludusavi">Página do Ludusavi</button>
             <button class="ghost" data-act="open-settings">Configurar em Configurações</button>
@@ -1043,7 +1043,7 @@ function backupsBoxHtml(g) {
     return `
       <div class="box">
         <h3>Backups dos saves (pelo Ludusavi)</h3>
-        <p class="muted">Nome do jogo no Ludusavi (deixe vazio para o Black Flag procurar pelo nome da biblioteca):</p>
+        <p class="muted">Nome do jogo no Ludusavi (deixe vazio para o Shelfport procurar pelo nome da biblioteca):</p>
         <div class="tags-edit">
           <input type="text" id="ludusavi-name" value="${esc(b.ludusavi_name || '')}" placeholder="${esc(g.title)}">
           <button data-act="ludusavi-name">Salvar nome</button>
@@ -1134,14 +1134,14 @@ function copyBoxHtml(g, s) {
       <h3>Sua cópia do jogo</h3>
       <p class="muted">O port diz o que precisa: escolha uma vez e o Jogar já abre com ela.</p>
       <ul class="copy-list">${rows}</ul>
-      ${unchecked ? '<p class="muted small-text">O Black Flag confere o tipo do arquivo, mas não lê o disco para saber se é a versão certa. Se o jogo reclamar, confira a região pedida acima.</p>' : ''}
+      ${unchecked ? '<p class="muted small-text">O Shelfport confere o tipo do arquivo, mas não lê o disco para saber se é a versão certa. Se o jogo reclamar, confira a região pedida acima.</p>' : ''}
     </div>`;
 }
 
 function portBoxHtml(g, s) {
   if (!s.file) return '';
   if (s.broken) {
-    return `<div class="box"><h3>Instruções do port</h3><p class="muted">O port traz um recomplauncher.json, mas o arquivo não está num formato que o Black Flag entende. O jogo abre do jeito comum.</p></div>`;
+    return `<div class="box"><h3>Instruções do port</h3><p class="muted">O port traz um recomplauncher.json, mas o arquivo não está num formato que o Shelfport entende. O jogo abre do jeito comum.</p></div>`;
   }
   const yes = [];
   if (s.used) yes.push('como abrir o jogo, com a sua cópia');
@@ -1152,8 +1152,8 @@ function portBoxHtml(g, s) {
     <div class="box port-box">
       <h3>Instruções do port</h3>
       <p>Este port traz um <b>recomplauncher.json</b>, um arquivo em que o próprio autor explica o jogo para os launchers.
-        O Black Flag usa:</p>
-      <ul>${yes.map((x) => `<li>${x}</li>`).join('') || '<li>nada ainda: o arquivo não diz nada que o Black Flag use</li>'}</ul>
+        O Shelfport usa:</p>
+      <ul>${yes.map((x) => `<li>${x}</li>`).join('') || '<li>nada ainda: o arquivo não diz nada que o Shelfport use</li>'}</ul>
       ${s.unused.length ? `<p class="muted">Ainda não usa: ${s.unused.join(' e ')}.${s.unused.includes('passo de preparo') ? ' Se o jogo não abrir, rode o preparo pelo próprio programa do port, como o README explica.' : ''}</p>` : ''}
       ${s.save_folders.length ? `<p class="muted small-text">${s.save_folders.map(esc).join(' · ')}</p>` : ''}
     </div>`;
@@ -1229,7 +1229,7 @@ function syncBoxHtml(g) {
       <div class="box sync-box">
         <h3>Saves em outros PCs</h3>
         <p class="muted">Jogue num PC e continue em outro. Escolha uma pasta que você já sincroniza entre os seus PCs
-          (OneDrive, Google Drive, Dropbox ou um pendrive). Ao fechar um jogo, o Black Flag põe o save lá; no outro PC,
+          (OneDrive, Google Drive, Dropbox ou um pendrive). Ao fechar um jogo, o Shelfport põe o save lá; no outro PC,
           ele avisa que há um save mais novo e pergunta se você quer trazer. Não há conta nem servidor: a nuvem é a sua.</p>
         <p class="muted">Vale para ports e ports da comunidade. Nada é trocado sem perguntar.</p>
         <div class="row"><button class="primary" data-act="sync-choose">Escolher pasta</button></div>
@@ -1238,7 +1238,7 @@ function syncBoxHtml(g) {
   const s = syncCache[g.id];
   const line = !i.reachable ? '<span class="bad-text">A pasta não está disponível agora (pendrive fora ou unidade desligada).</span>'
     : s === 'loading' || s === undefined ? 'Conferindo…'
-    : !s ? 'O Black Flag não sabe onde este jogo guarda os saves.'
+    : !s ? 'O Shelfport não sabe onde este jogo guarda os saves.'
     : s.state === 'none' ? (s.mine ? 'O save deste PC está na pasta. Nenhum outro PC enviou ainda.' : 'Nenhum PC enviou saves deste jogo ainda. O deste PC vai quando você fechar o jogo.')
     : s.state === 'synced' ? `Igual ao de ${esc(s.other.pc)}. Tudo em dia.`
     : s.state === 'ahead' ? `O save deste PC é o mais novo. ${esc(s.other.pc)} vai oferecer este.`
@@ -1610,7 +1610,7 @@ function gamerProfileBox() {
     <div class="box">
       <h3>Your Gamer Profile</h3>
       <p class="muted">Guarde o seu nome no yourgamerprofile.com para abrir a sua página daqui. É só um atalho para o navegador:
-        o Black Flag não entra na sua conta, não lê nada do site e não envia as suas horas.</p>
+        o Shelfport não entra na sua conta, não lê nada do site e não envia as suas horas.</p>
       <div class="tags-edit">
         <input type="text" id="gamer-profile" maxlength="120" value="${esc(name)}" placeholder="Seu nome ou o endereço do perfil" aria-label="Seu nome no Your Gamer Profile">
       </div>
@@ -1654,7 +1654,7 @@ function renderProfiles() {
       ${gamerProfileBox()}
       <div class="box">
         <label class="check"><input type="checkbox" id="profile-ask" ${p.ask_on_start ? 'checked' : ''}>
-          Perguntar "Quem vai jogar?" ao abrir o Black Flag (quando houver mais de um perfil).</label>
+          Perguntar "Quem vai jogar?" ao abrir o Shelfport (quando houver mais de um perfil).</label>
         <div class="row"><button data-act="profile-options">Salvar</button></div>
       </div>
       <p class="muted">Saves separados por perfil: ligue na caixa "Backups dos saves" da página de cada jogo.
@@ -1827,7 +1827,7 @@ function achievementsBoxHtml(g) {
       <summary><h3>Conquistas: ${c.unlocked} de ${c.total} · ${c.points} de ${c.total_points} pontos</h3></summary>
       <div class="progress"><div style="width:${c.total ? Math.round((c.unlocked / c.total) * 100) : 0}%"></div></div>
       <ul class="achs">${c.list.map(achItem).join('')}</ul>
-      <p class="muted">Conquistas do Black Flag, do perfil ${esc(profiles ? profiles.active.name : '')}: tempo de jogo e sessões${c.source ? `, além do progresso lido do seu save (só leitura; o save nunca é alterado). ${c.save_read ? '' : '<b>O save deste jogo ainda não foi encontrado.</b>'}` : '.'}
+      <p class="muted">Conquistas do Shelfport, do perfil ${esc(profiles ? profiles.active.name : '')}: tempo de jogo e sessões${c.source ? `, além do progresso lido do seu save (só leitura; o save nunca é alterado). ${c.save_read ? '' : '<b>O save deste jogo ainda não foi encontrado.</b>'}` : '.'}
         Não são conquistas do RetroAchievements.</p>
       ${own.length && c.source ? `<p class="muted small-text">${esc(c.source)}</p>` : ''}
     </details>`;
@@ -1918,8 +1918,8 @@ function raBoxHtml(g) {
           <span class="ach-pts">${a.points}</span>
         </li>`).join('')}</ul>
       <p class="muted">${emulated ? `Conquistas do RetroAchievements neste jogo. Quem desbloqueia é o PCSX2, com o login feito
-        nele; o Black Flag mostra cada uma por cima do jogo na hora e atualiza esta lista.`
-        : 'Conquistas que você ganhou no RetroAchievements jogando o jogo original em emuladores aprovados por ele. O Black Flag só mostra; jogar o port não desbloqueia nada lá.'}
+        nele; o Shelfport mostra cada uma por cima do jogo na hora e atualiza esta lista.`
+        : 'Conquistas que você ganhou no RetroAchievements jogando o jogo original em emuladores aprovados por ele. O Shelfport só mostra; jogar o port não desbloqueia nada lá.'}
         Atualizado em ${sessionDate(r.fetched_at)} (no máximo a cada 6 horas). ${earnedCount ? '' : 'Ainda nenhuma ganha.'}</p>
       <div class="row">
         <button class="ghost" data-act="ra-refresh">Atualizar agora</button>
@@ -1995,7 +1995,7 @@ function steamAchHtml(g) {
       <div class="progress"><div style="width:${r.total ? Math.round((r.unlocked / r.total) * 100) : 0}%"></div></div>
       <ul class="achs">${done.map(item).join('')}${steamAchShowLocked ? rest.map(item).join('') : ''}</ul>
       ${rest.length ? `<div class="row"><button class="ghost" data-act="steam-ach-locked">${steamAchShowLocked ? 'Esconder as que faltam' : `Ver as ${rest.length} que faltam`}</button></div>` : ''}
-      <p class="muted">Lidas dos arquivos que a própria Steam guarda neste PC; o Black Flag só mostra. Durante o jogo, cada
+      <p class="muted">Lidas dos arquivos que a própria Steam guarda neste PC; o Shelfport só mostra. Durante o jogo, cada
         conquista nova também aparece no aviso por cima do jogo.</p>
     </details>`;
 }
@@ -2159,7 +2159,7 @@ function renderModsPage(id) {
             <button class="ghost small danger" data-act="collection-delete" data-name="${esc(c.name)}">Apagar</button></li>`).join('')}</ul>` : ''}
       </div>
       ${v.gone.length ? `<p class="muted">Instalados mas fora da Thunderstore agora: ${v.gone.map(esc).join(', ')}.</p>` : ''}
-      <p class="muted">Mods são programas feitos pela comunidade: o Black Flag só baixa da Thunderstore e confere se cada mod é
+      <p class="muted">Mods são programas feitos pela comunidade: o Shelfport só baixa da Thunderstore e confere se cada mod é
         deste jogo, mas não garante o que eles fazem. Antes de instalar ou ligar um mod, ele faz backup dos seus saves.
         Mods nunca trazem arquivos do jogo original. Pasta dos mods: <code>${esc(v.mods_folder)}</code>
         <button class="link small-text" data-act="mods-folder">abrir</button></p>`;
@@ -2319,7 +2319,7 @@ function renderStats() {
             <span class="name">${esc(title(g.id))}</span>
             <span class="track"><span style="width:${Math.round((g.seconds / topMax) * 100)}%"></span></span>
             <span class="muted">${shortTime(g.seconds)} · ${g.sessions} sessão(ões)</span>
-          </li>`).join('')}</ul>` : '<p class="muted">Ainda não há sessões registradas. Jogue algo pelo Black Flag!</p>'}
+          </li>`).join('')}</ul>` : '<p class="muted">Ainda não há sessões registradas. Jogue algo pelo Shelfport!</p>'}
         ${s.longest ? `<p class="muted">Maior sessão: ${shortTime(s.longest.seconds)} de ${esc(title(s.longest.id))}, em ${sessionDate(s.longest.start)}.</p>` : ''}
       </div>
       ${recapHtml(title)}
@@ -2439,14 +2439,14 @@ function renderCovers() {
     <button class="ghost back" data-act="back">← Biblioteca</button>
     <div class="covers-page">
       <h2>Capas</h2>
-      <p>Funciona como o baixador de capas do PCSX2: para cada jogo da biblioteca sem capa, o Black Flag
+      <p>Funciona como o baixador de capas do PCSX2: para cada jogo da biblioteca sem capa, o Shelfport
         tenta os endereços abaixo e guarda a primeira imagem que encontrar. Cada capa é baixada uma vez só.</p>
       <div class="box">
         <h3>Ordem das capas</h3>
         <ol>
           <li>A imagem que você escolheu na página do jogo.</li>
           <li>A imagem dos seus próprios arquivos do jogo (por exemplo, o ícone do dump de PS4).</li>
-          <li>Uma capa baixada: primeiro das fontes do catálogo do Black Flag, depois dos seus endereços.</li>
+          <li>Uma capa baixada: primeiro das fontes do catálogo do Shelfport, depois dos seus endereços.</li>
           <li>Uma capa da SteamGridDB ou da IGDB, se você colocou sua chave em Configurações.</li>
           <li>Para jogos de PC sem capa, o ícone do programa.</li>
         </ol>
@@ -2467,7 +2467,7 @@ function renderCovers() {
           (como <code>CUSA01715</code>) e <code>\${title}</code> para o nome do jogo.</p>
         <textarea id="templates" spellcheck="false" placeholder="https://exemplo.com/capas/\${serial}.jpg">${esc((coverTemplates || []).join('\n'))}</textarea>
         <div class="row"><button data-act="covers-save">Salvar endereços</button></div>
-        <p class="muted">As capas ficam só no seu PC. Os endereços são escolhidos por você; o Black Flag só aceita imagens (PNG, JPG ou WEBP) de até 10 MB.</p>
+        <p class="muted">As capas ficam só no seu PC. Os endereços são escolhidos por você; o Shelfport só aceita imagens (PNG, JPG ou WEBP) de até 10 MB.</p>
       </div>
     </div>`;
   document.querySelectorAll('#detail [data-act]').forEach((el) =>
@@ -2541,8 +2541,8 @@ function pcCheckBox(g, which = 'bad') {
     .map((x) => `<li class="${x.level === 'bad' ? 'bad-text' : ''}">${esc(x.text)}${findingLink(x)}</li>`).join('');
   const fixable = list.some((x) => x.level === 'bad' && x.fix);
   const checked = g.kind === 'pc_game'
-    ? 'O Black Flag conferiu os arquivos que o jogo usa (DLLs, OneDrive, caminhos longos).'
-    : 'O Black Flag conferiu processador, placa de vídeo, driver, Windows, o Visual C++ e os arquivos que o jogo usa. Detalhes em Configurações > Seu PC.';
+    ? 'O Shelfport conferiu os arquivos que o jogo usa (DLLs, OneDrive, caminhos longos).'
+    : 'O Shelfport conferiu processador, placa de vídeo, driver, Windows, o Visual C++ e os arquivos que o jogo usa. Detalhes em Configurações > Seu PC.';
   return `
     <div class="box ${bad ? 'bad' : 'warn'}">
       <h3>${!bad ? 'Antes de jogar: pode dar problema' : fixable ? 'Antes de jogar: falta uma coisa' : 'Este jogo não deve abrir assim'}</h3>
@@ -2559,7 +2559,7 @@ function lostFilesBox(g) {
       <p>A pasta continua lá, mas o programa do jogo não. Quase sempre é o antivírus. Com programas novos e sem
         assinatura pode ser alarme falso, mas nem sempre é.</p>
       <p>Veja o arquivo em Segurança do Windows > Proteção contra vírus e ameaças > Histórico de proteção. Só restaure se o
-        port veio da página oficial do projeto pelo Black Flag; na dúvida, pergunte no GitHub do projeto antes. Depois
+        port veio da página oficial do projeto pelo Shelfport; na dúvida, pergunte no GitHub do projeto antes. Depois
         clique em Reinstalar. Seus saves são mantidos.</p>
       <div class="row">
         <button data-act="win-security">Abrir Segurança do Windows</button>
@@ -2770,9 +2770,9 @@ function launchBox(g) {
     <details class="box" ${g.launch_args || g.env.length || g.run_as_admin ? 'open' : ''}>
       <summary><h3>Opções de inicialização</h3></summary>
       <label class="check"><input type="checkbox" data-act="run-admin" ${g.run_as_admin ? 'checked' : ''}>
-        Abrir como administrador: o Windows pede a sua permissão toda vez que o jogo abrir. O Black Flag liga isto
+        Abrir como administrador: o Windows pede a sua permissão toda vez que o jogo abrir. O Shelfport liga isto
         sozinho quando o jogo exige administrador. Nesse modo as variáveis de ambiente abaixo não são usadas.</label>
-      <p class="muted">Para usuários avançados. Valem quando o jogo é aberto pelo Black Flag (botão Jogar, atalhos e bandeja).</p>
+      <p class="muted">Para usuários avançados. Valem quando o jogo é aberto pelo Shelfport (botão Jogar, atalhos e bandeja).</p>
       <p><b>Argumentos</b></p>
       <input type="text" id="launch-args" class="wide" value="${esc(g.launch_args)}" placeholder='Ex.: --fullscreen  ou  --rom "C:\\Meus jogos\\rom.z64"'>
       <p><b>Variáveis de ambiente</b> (uma por linha, NOME=valor)</p>
@@ -2823,7 +2823,7 @@ function crashScan(g) {
   return `
     <div class="box">
       <h3>O jogo fecha sozinho?</h3>
-      <p class="muted">O Black Flag procura o erro nos registros do Windows dos últimos 7 dias, explica o que encontrou e monta
+      <p class="muted">O Shelfport procura o erro nos registros do Windows dos últimos 7 dias, explica o que encontrou e monta
         um relatório para pedir ajuda no GitHub do port.</p>
       <div class="row"><button data-act="crash-scan">Procurar o erro</button></div>
     </div>`;
@@ -2839,7 +2839,7 @@ function keysBox() {
   return `
     <div class="box">
       <h3>Capa, banner e descrição dos jogos</h3>
-      <p>Com uma chave gratuita sua, o Black Flag busca na <b>SteamGridDB</b> (capas e banners feitos pela comunidade)
+      <p>Com uma chave gratuita sua, o Shelfport busca na <b>SteamGridDB</b> (capas e banners feitos pela comunidade)
         e na <b>IGDB</b> (descrição, ano, gêneros, capa e arte) as informações dos jogos da sua biblioteca.
         Cada jogo é buscado uma vez e fica guardado no seu PC.</p>
       <p><b>SteamGridDB</b> ${saved(settings.has_steamgriddb)}
@@ -2860,7 +2860,7 @@ function keysBox() {
         <summary>Como pegar a chave da IGDB (5 minutos)</summary>
         <ol>
           <li>A IGDB é da Twitch. Entre no console da Twitch com a sua conta; ela precisa ter a verificação em duas etapas ligada.</li>
-          <li>Clique em "Register Your Application". Nome: qualquer um (ex.: Black Flag do Fulano). OAuth Redirect URL:
+          <li>Clique em "Register Your Application". Nome: qualquer um (ex.: Shelfport do Fulano). OAuth Redirect URL:
             <code>http://localhost</code>. Categoria: Application Integration. Tipo: Confidential.</li>
           <li>Depois de criar, clique em "Manage": copie o Client ID e clique em "New Secret" para gerar o Client Secret.</li>
           <li>Cole os dois abaixo e clique em "Salvar e testar".</li>
@@ -2873,7 +2873,7 @@ function keysBox() {
         ${settings.has_steamgriddb || settings.has_igdb ? '<button class="ghost danger" data-act="keys-clear">Apagar as chaves</button>' : ''}
       </div>
       ${results}
-      <p class="muted">As chaves ficam só neste PC (no arquivo de configurações do Black Flag) e só são enviadas para os próprios sites.
+      <p class="muted">As chaves ficam só neste PC (no arquivo de configurações do Shelfport) e só são enviadas para os próprios sites.
         Basta uma das duas; com as duas, a capa e o banner vêm primeiro da SteamGridDB e a descrição da IGDB.</p>
     </div>`;
 }
@@ -2890,7 +2890,7 @@ function githubTokenBox() {
       <p>${settings.has_github_token ? '<span class="chip ready">token guardado</span>' : '<span class="chip">sem token</span>'}
         <button class="link" data-act="link" data-url="https://github.com/settings/tokens/new?description=Black%20Flag">criar um token no GitHub</button></p>
       <p class="muted">Na página do GitHub, escolha a validade e clique em Generate token sem marcar nenhuma permissão:
-        o Black Flag só lê páginas públicas.</p>
+        o Shelfport só lê páginas públicas.</p>
       <input type="password" id="gh-token" class="wide" autocomplete="off" placeholder="${settings.has_github_token ? 'Deixe vazio para manter o token guardado' : 'ghp_… ou github_pat_…'}">
       <div class="row">
         <button data-act="gh-token-save">Salvar e testar</button>
@@ -2926,7 +2926,7 @@ function backupSettingsBox() {
         <button class="ghost" data-act="choose-ludusavi">Escolher o ludusavi.exe</button>
         <button class="link" data-act="link" data-url="${esc(b.ludusavi_page)}">Página do Ludusavi</button>
       </div>
-      <p class="muted">O Black Flag não baixa nem instala o Ludusavi: instale pela página dele (ou pelo winget) e ele é encontrado sozinho.</p>
+      <p class="muted">O Shelfport não baixa nem instala o Ludusavi: instale pela página dele (ou pelo winget) e ele é encontrado sozinho.</p>
     </div>`;
 }
 
@@ -2941,16 +2941,24 @@ function renderSettings() {
             <label class="check"><input type="checkbox" id="set-hidden" ${settings.show_hidden ? 'checked' : ''}>
               Mostrar jogos ocultos na biblioteca.</label>
             <label class="check"><input type="checkbox" id="set-stores" ${settings.store_import ? 'checked' : ''}>
-              Procurar jogos da Steam, da Epic e da GOG sempre que o Black Flag abrir. Ele só lê os arquivos das lojas neste PC, sem login.</label>
+              Procurar jogos da Steam, da Epic e da GOG sempre que o Shelfport abrir. Ele só lê os arquivos das lojas neste PC, sem login.</label>
             <div class="row"><button data-act="settings-save">Salvar</button>
               <button class="ghost" data-act="stores-unexclude">Trazer de volta os jogos das lojas que removi</button></div>
+          </div>
+          <div class="box">
+            <h3 translate="no">Idioma · Language</h3>
+            <p class="muted">Idioma da interface. O programa recarrega para trocar.</p>
+            <div class="row" translate="no">
+              <button data-act="lang-pt" class="${i18n.lang === 'pt' ? 'primary' : 'ghost'}" aria-pressed="${i18n.lang === 'pt'}">Português (Brasil)</button>
+              <button data-act="lang-en" class="${i18n.lang === 'en' ? 'primary' : 'ghost'}" aria-pressed="${i18n.lang === 'en'}">English</button>
+            </div>
           </div>
           <div class="box">
             <h3>Tutorial</h3>
             <p class="muted">Um passo a passo curto: como instalar um port, onde fica cada coisa e como ligar as capas.</p>
             <div class="row"><button data-act="tour">Ver o tutorial</button></div>
           </div>
-          <p class="muted">Black Flag versão ${esc(settings.version)}.</p>`],
+          <p class="muted">Shelfport versão ${esc(settings.version)}.</p>`],
         ['pc', 'Seu PC', pcInfoBox()],
         ['jogo', 'Durante o jogo', fpsBox() + achievementSettingsBox()],
         ['saves', 'Saves', backupSettingsBox()],
@@ -3033,7 +3041,7 @@ function renderPortDetail(g) {
     main = lostFilesBox(g) + pcCheckBox(g, 'bad') + `
       <div class="box">
         <h3>Instalar</h3>
-        <p>O Black Flag baixa a versão mais recente do port na página oficial do projeto${latest ? ` (${esc(latest)})` : ''} e depois pede os arquivos da sua cópia.</p>
+        <p>O Shelfport baixa a versão mais recente do port na página oficial do projeto${latest ? ` (${esc(latest)})` : ''} e depois pede os arquivos da sua cópia.</p>
         <p class="muted">Requisitos: ${esc(g.requirements)}</p>
         ${g.pending_saves ? '<p><b>Seus saves da instalação anterior estão guardados</b> e voltam para o lugar quando você instalar.</p>' : ''}
         <div class="row">
@@ -3073,7 +3081,7 @@ function renderPortDetail(g) {
         + shortcutsRow(g) + launchBox(g) + tagsBox(g) + crashScan(g)
         + manageBox(g, 'Abrir pasta do port', g.installed_by_hub
           ? 'Desinstalar apaga a pasta do port, mas guarda seus saves e configurações para a próxima instalação. Remover da biblioteca não apaga nada.'
-          : 'Este port foi adicionado de uma pasta sua: o Black Flag nunca apaga esses arquivos. Remover da biblioteca não apaga nada.')],
+          : 'Este port foi adicionado de uma pasta sua: o Shelfport nunca apaga esses arquivos. Remover da biblioteca não apaga nada.')],
     ]);
   }
 
@@ -3506,7 +3514,7 @@ async function act(action, g, el) {
     case 'shortcut-start': {
       const location = action === 'shortcut-desktop' ? 'desktop' : 'start_menu';
       await call('create_shortcut', { id: g.id, location });
-      toast(location === 'desktop' ? 'Atalho criado na área de trabalho.' : 'Atalho criado no menu Iniciar (pasta Black Flag).');
+      toast(location === 'desktop' ? 'Atalho criado na área de trabalho.' : 'Atalho criado no menu Iniciar (pasta Shelfport).');
       break;
     }
     case 'remove':
@@ -3838,7 +3846,7 @@ async function act(action, g, el) {
       const big = r.file_size > 500 * 1048576 ? '\n\nÉ um pacote grande: o download pode demorar.' : '';
       const msg = r.installed
         ? `Atualizar ${r.name} para a versão ${r.version}?`
-        : `Instalar ${r.name}, de ${r.owner} (${sizeLabel(r.file_size)})?${deps.length ? `\n\nTambém serão instalados: ${deps.join(', ')}.` : ''}${big}\n\nMods são feitos pela comunidade. Antes, o Black Flag faz backup dos seus saves.`;
+        : `Instalar ${r.name}, de ${r.owner} (${sizeLabel(r.file_size)})?${deps.length ? `\n\nTambém serão instalados: ${deps.join(', ')}.` : ''}${big}\n\nMods são feitos pela comunidade. Antes, o Shelfport faz backup dos seus saves.`;
       if (!confirm(msg)) break;
       m.busy = r.full_name;
       m.progress = null;
@@ -4006,6 +4014,10 @@ async function act(action, g, el) {
       pageTab[el.dataset.k] = el.dataset.v;
       render();
       break;
+    case 'lang-pt':
+    case 'lang-en':
+      i18n.set(action === 'lang-en' ? 'en' : 'pt');
+      break;
     case 'tour':
       openTour();
       break;
@@ -4130,8 +4142,8 @@ async function addExisting() {
 
 function storeCredit(g) {
   return g.store === 'GOG'
-    ? 'Jogo da GOG, achado pelo Black Flag no seu PC. O Black Flag abre o jogo direto e conta o tempo.'
-    : `Jogo da ${esc(g.store)}, achado pelo Black Flag no seu PC. A ${esc(g.store)} abre o jogo (com as atualizações e os saves na nuvem dela) e o Black Flag conta o tempo.`;
+    ? 'Jogo da GOG, achado pelo Shelfport no seu PC. O Shelfport abre o jogo direto e conta o tempo.'
+    : `Jogo da ${esc(g.store)}, achado pelo Shelfport no seu PC. A ${esc(g.store)} abre o jogo (com as atualizações e os saves na nuvem dela) e o Shelfport conta o tempo.`;
 }
 
 function storeReport(r) {
@@ -4392,8 +4404,8 @@ function renderCommunityGrid() {
     <div class="trust-warn" role="note">
       <span class="trust-icon" aria-hidden="true">!</span>
       <div>
-        <b>Estes ports não foram verificados pelo Black Flag</b>
-        <p>São projetos da comunidade achados no GitHub. Qualquer pessoa pode publicar um, e o Black Flag não confere o que
+        <b>Estes ports não foram verificados pelo Shelfport</b>
+        <p>São projetos da comunidade achados no GitHub. Qualquer pessoa pode publicar um, e o Shelfport não confere o que
           vem dentro. Instale só de projetos em que você confia e leia o README de cada um antes.</p>
         <p class="muted">Os marcados <span class="chip ready">No catálogo</span> têm uma versão conferida na seção Instalar ports.</p>
       </div>
@@ -4408,7 +4420,7 @@ function renderCommunityGrid() {
           estrelas ou mais; rastreadores, arquivos e launchers ficam de fora) e dos projetos com os tópicos <code>pc-port</code>, <code>native-port</code>, <code>game-port</code>,
           <code>pc-ports</code>, <code>unofficial-port</code>, <code>n64recomp</code>, <code>xenonrecomp</code>, <code>rexglue</code>,
           <code>ps3recomp</code> e <code>ps2recomp</code>. Forks entram quando têm 20 estrelas ou mais. A cada 6 horas o
-          Black Flag procura os projetos novos e os que mudaram, e a cada 3 dias os mais populares. Um port sai da lista
+          Shelfport procura os projetos novos e os que mudaram, e a cada 3 dias os mais populares. Um port sai da lista
           depois de 90 dias sem aparecer em nenhuma busca. Com um token do GitHub em Configurações, as duas buscas rodam juntas.</p>
       </details>
     </div>
@@ -4458,9 +4470,9 @@ function communityWarning() {
     <div class="box warn">
       <h3>Instalação experimental: port não verificado</h3>
       <ul>
-        <li>O Black Flag baixa o .zip para Windows da página de releases deste projeto, mas não conferiu o port nem os arquivos que ele pede.</li>
+        <li>O Shelfport baixa o .zip para Windows da página de releases deste projeto, mas não conferiu o port nem os arquivos que ele pede.</li>
         <li>É um programa feito pela comunidade: só instale se confiar no projeto.</li>
-        <li>Siga o README do projeto para colocar os arquivos da sua própria cópia do jogo. O Black Flag nunca baixa arquivos de jogos.</li>
+        <li>Siga o README do projeto para colocar os arquivos da sua própria cópia do jogo. O Shelfport nunca baixa arquivos de jogos.</li>
       </ul>
     </div>`;
 }
@@ -4475,7 +4487,7 @@ function renderCommunityItem(repo) {
     install = `
       <div class="box ok">
         <h3>Este port está no catálogo verificado</h3>
-        <p>Use a versão do catálogo: o Black Flag confere os arquivos do jogo e explica o que falta.</p>
+        <p>Use a versão do catálogo: o Shelfport confere os arquivos do jogo e explica o que falta.</p>
         <div class="row"><button class="primary" data-cact="catalog">Abrir no catálogo</button></div>
       </div>`;
   } else if (i.installed_id) {
@@ -4490,13 +4502,13 @@ function renderCommunityItem(repo) {
     if (rel === 'loading') files = '<p class="muted">Procurando a versão para Windows no GitHub…</p>';
     else if (rel === null) {
       files = `<p><b>Em andamento.</b> Este projeto ainda não publicou nenhuma versão para baixar: por enquanto existe só o código.
-        Com "Avisar quando sair", o Black Flag confere de 6 em 6 horas e avisa quando sair a primeira versão.</p>
+        Com "Avisar quando sair", o Shelfport confere de 6 em 6 horas e avisa quando sair a primeira versão.</p>
         <div class="row">${watch}<button class="ghost" data-cact="page">Abrir a página do projeto</button></div>`;
     } else if (rel && !rel.assets.length && rel.installers && rel.installers.length) {
       files = `
         <p>A versão <b>${esc(rel.tag)}</b> vem com instalador próprio:</p>
         <ul class="versions">${rel.installers.map((a) => `<li><span>${esc(a.name)} · ${(a.size / 1048576).toFixed(0)} MB</span></li>`).join('')}</ul>
-        <p class="muted">O Black Flag não roda instaladores de outros projetos. Baixe e instale pela página de versões; depois use
+        <p class="muted">O Shelfport não roda instaladores de outros projetos. Baixe e instale pela página de versões; depois use
           "Adicionar jogo de PC" na biblioteca para ter tempo de jogo, atalhos e backup dos saves.</p>
         <div class="row"><button data-cact="releases">Abrir a página de versões</button>${watch}</div>`;
     } else if (rel && !rel.assets.length) {
@@ -4562,7 +4574,7 @@ function renderCommunityItem(repo) {
   on('watch', async () => {
     const w = await call('community_watch', { repo, on: true });
     if (communityData) communityData.watching = w;
-    toast(communityRelease[repo] === null ? 'Pronto: o Black Flag avisa quando sair a primeira versão.' : 'Pronto: o Black Flag avisa das versões novas.');
+    toast(communityRelease[repo] === null ? 'Pronto: o Shelfport avisa quando sair a primeira versão.' : 'Pronto: o Shelfport avisa das versões novas.');
     render();
   });
   on('unwatch', async () => {
@@ -4571,7 +4583,7 @@ function renderCommunityItem(repo) {
     render();
   });
   on('install', async (el) => {
-    const ok = confirm(`Instalar ${i.name} em modo experimental?\n\nEste port não foi verificado pelo Black Flag. Ele será baixado da página de releases de ${repo} no GitHub. Só continue se confiar no projeto.`);
+    const ok = confirm(`Instalar ${i.name} em modo experimental?\n\nEste port não foi verificado pelo Shelfport. Ele será baixado da página de releases de ${repo} no GitHub. Só continue se confiar no projeto.`);
     if (!ok) return;
     progress[id] = { id, stage: 'download', done: 0, total: 0 };
     render();
@@ -4636,7 +4648,7 @@ function renderCommunityDetail(g) {
         ${pcCheckBox(g, 'bad')}
         ${exeBox}
         ${pageTabs(g.id, [
-          ['geral', 'Visão geral', '<p class="muted">Port não verificado pelo Black Flag: os arquivos do jogo seguem o README do projeto.</p>'],
+          ['geral', 'Visão geral', '<p class="muted">Port não verificado pelo Shelfport: os arquivos do jogo seguem o README do projeto.</p>'],
           ['saves', 'Saves', ''],
           ['conquistas', 'Conquistas', ''],
           ['capturas', 'Capturas', capturesBox(g)],
@@ -4682,7 +4694,7 @@ function padName(which) {
 
 // The first connected controller, its family remembered; `changed` when the family is new.
 function readPad() {
-  // Only while Black Flag is the window in front: with a game on top, the controller is the game's.
+  // Only while Shelfport is the window in front: with a game on top, the controller is the game's.
   if (!document.hasFocus()) return null;
   const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
   if (!pad) return null;
@@ -4951,7 +4963,7 @@ document.addEventListener('keydown', (e) => {
 
 // A row of games (the chosen one grows, its art fills the screen), sections switched with LB/RB,
 // a bar saying what each button does now, and a Guide panel on Menu/Options. Ideas from the PS4
-// home screen and the Xbox 360 dashboard, drawn in Black Flag's own look.
+// home screen and the Xbox 360 dashboard, drawn in Shelfport's own look.
 
 let tvOn = false;
 let tvPad = { held: {}, nextAt: 0 };
@@ -5161,7 +5173,7 @@ function renderTv() {
     <div class="tv-art"${art ? ` style="background-image:url('${art.replace(/'/g, '%27')}')${p && art === p.banner ? `;background-position:${bannerPos(p)}` : ''}"` : ''}></div>
     <div class="tv-scrim"></div>
     <header class="tv-top">
-      <div class="brand">Black <span>Flag</span></div>
+      <div class="brand"><span class="brand-word">Shelf<span>port</span></span></div>
       <nav class="tv-sections">${shoulder('lb', 'Q')}${TV_SECTIONS.map(([k, label], i) =>
         `<span class="tv-sec${i === tvSection ? ' on' : ''}" data-sec="${i}">${label}</span>`).join('')}${shoulder('rb', 'E')}</nav>
       <div class="tv-me">${p ? `${avatar(p)}<span>${esc(p.name)}</span>` : ''}${ach}</div>
@@ -5476,7 +5488,7 @@ $('#lib-back').addEventListener('click', () => {
 
 // ---- Emuladores: every console, its emulator (installed from the official page, or the
 // player's own), what it needs (BIOS, firmware) and its games. Decided with Codex: install only
-// official builds, prepare only what Black Flag installed, never download games or BIOS. ----
+// official builds, prepare only what Shelfport installed, never download games or BIOS. ----
 
 let emuData = null;        // emu_overview, or null while loading
 let emuBusy = false;       // a search or an install answer pending
@@ -5515,7 +5527,7 @@ function emuStatusLine(e) {
     return `<p class="emu-line">${label}${p.total ? ` · ${pct}%` : '…'}</p><div class="progress"><div style="width:${pct}%"></div></div>`;
   }
   if (!e.found) return `<p class="emu-line off">${esc(e.name)} não está neste PC.</p>`;
-  const how = e.found.managed ? `instalado pelo Black Flag${e.found.version ? ` · versão ${esc(e.found.version)}` : ''}`
+  const how = e.found.managed ? `instalado pelo Shelfport${e.found.version ? ` · versão ${esc(e.found.version)}` : ''}`
     : e.found.how === 'pointed' ? 'o seu, escolhido por você' : 'o seu, encontrado neste PC';
   return `<p class="emu-line on">${esc(e.name)}: ${how}</p>`;
 }
@@ -5539,7 +5551,7 @@ function emuButtons(e, s) {
 }
 
 // RetroAchievements in PCSX2: the login is made in PCSX2 (the password never passes through
-// Black Flag); Black Flag reads its log while you play and shows each unlock over the game.
+// Shelfport); Shelfport reads its log while you play and shows each unlock over the game.
 function pcsx2RaLine(e) {
   if (!e || e.id !== 'pcsx2' || !e.found || !e.ra) return '';
   const r = e.ra;
@@ -5548,7 +5560,7 @@ function pcsx2RaLine(e) {
     const other = mine && mine.toLowerCase() !== r.user.toLowerCase();
     return `<p class="emu-need ok-text">✓ RetroAchievements ligado no PCSX2, conta ${esc(r.user)}. As conquistas aparecem
         por cima do jogo e na página dele.</p>
-      ${other ? `<p class="emu-need muted">O perfil ${esc(profiles.active.name)} usa a conta ${esc(mine)} no Black Flag: a lista da página
+      ${other ? `<p class="emu-need muted">O perfil ${esc(profiles.active.name)} usa a conta ${esc(mine)} no Shelfport: a lista da página
         do jogo é dessa conta.</p>` : ''}
       ${mine ? '' : '<p class="emu-need muted">Para ver a lista de conquistas na página do jogo, ponha o seu usuário e a chave de API em Gerenciar perfis.</p>'}`;
   }
@@ -5595,7 +5607,7 @@ function unknownBox(d) {
   return `
     <div class="box warn">
       <h3>${d.unknown.length} arquivo${d.unknown.length === 1 ? '' : 's'} sem console certo</h3>
-      <p>O Black Flag não teve certeza de qual console ${d.unknown.length === 1 ? 'é este jogo' : 'são estes jogos'}. Escolha e confirme; nada é movido.</p>
+      <p>O Shelfport não teve certeza de qual console ${d.unknown.length === 1 ? 'é este jogo' : 'são estes jogos'}. Escolha e confirme; nada é movido.</p>
       <ul class="emu-unknown">${d.unknown.slice(0, 60).map((u, i) => `
         <li><span class="path" title="${esc(u.path)}">${esc(u.path.split(/[\\/]/).pop())}</span>
           <select data-unknown="${i}">${opts(u)}</select>
@@ -5771,9 +5783,9 @@ function renderEmulators() {
       <div class="box">
         <h3>Seus jogos</h3>
         <p>Coloque cada jogo na pasta do console dele (por exemplo <code>Jogos\\ps2</code> para PlayStation 2) ou
-          aponte uma pasta que você já tem. O Black Flag reconhece o console pelo arquivo e nunca move nada. As pastas ficam
+          aponte uma pasta que você já tem. O Shelfport reconhece o console pelo arquivo e nunca move nada. As pastas ficam
           vigiadas: um jogo colocado nelas aparece sozinho na biblioteca, em alguns segundos.</p>
-        <div class="folder-line"><span class="k">Pasta do Black Flag</span><code class="path" title="${esc(d.root)}">${esc(d.root)}</code>
+        <div class="folder-line"><span class="k">Pasta do Shelfport</span><code class="path" title="${esc(d.root)}">${esc(d.root)}</code>
           <button class="small" data-emu="open" data-what="root">Abrir</button>
           <button class="ghost small" data-emu="root">Mudar</button></div>
         <div class="row">
@@ -5791,7 +5803,7 @@ function renderEmulators() {
       <h3 class="emu-title">Consoles</h3>
       <div class="emu-grid">${d.systems.map(consoleCard).join('')}</div>
       <div class="row"><button class="ghost" data-emu="updates">Procurar atualizações dos emuladores</button></div>
-      <p class="muted small-text">Os emuladores vêm só das páginas oficiais de cada projeto. O Black Flag nunca baixa jogos, BIOS, firmware
+      <p class="muted small-text">Os emuladores vêm só das páginas oficiais de cada projeto. O Shelfport nunca baixa jogos, BIOS, firmware
         ou chaves: esses arquivos precisam vir dos seus consoles e discos. Nos emuladores que ele instala, ele já deixa o controle
         no jogador 1 e a pasta da BIOS apontada; nos que você já tinha, ele não muda nada.</p>`;
   }
@@ -5799,7 +5811,7 @@ function renderEmulators() {
     <button class="ghost back" data-act="back">← Biblioteca</button>
     <div class="emu-page${open ? ' themed' : ''}" ${open ? `style="${emuVars(open.id)}"` : ''}>
       ${open ? '' : `<h2>Emuladores</h2>
-      <p class="muted">Jogos de console no PC: o Black Flag instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p>`}
+      <p class="muted">Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p>`}
       ${d ? emuTabsHtml(d) : ''}
       <div class="emu-body" data-for="${emuTab}">${body}</div>
     </div>`;
@@ -5992,9 +6004,9 @@ function tourSteps() {
   const sgdb = settings.has_steamgriddb;
   return [
     {
-      title: 'Bem-vindo ao Black Flag',
+      title: 'Bem-vindo ao Shelfport',
       html: `<p class="tour-lead">Os seus jogos num lugar só: os da Steam, da Epic e da GOG, os ports e qualquer outro jogo de PC.</p>
-        <p>Antes de abrir um jogo, o Black Flag confere se falta alguma coisa no PC, como o Visual C++, e resolve com um
+        <p>Antes de abrir um jogo, o Shelfport confere se falta alguma coisa no PC, como o Visual C++, e resolve com um
           clique. Ele também conta o tempo jogado e guarda backup dos saves.</p>
         <p class="muted">Ele nunca baixa jogos. Os arquivos vêm da sua própria cópia.</p>`,
     },
@@ -6007,7 +6019,7 @@ function tourSteps() {
         <ul>
           <li><b>Biblioteca</b>: os seus jogos. As abas logo abaixo separam Ports, Emulados, Steam, Epic, GOG e Jogos de PC.</li>
           <li><b>Emuladores</b>: os jogos de console (PlayStation, Nintendo, Xbox) e os emuladores para rodá-los.</li>
-          <li><b>Instalar ports</b>: a lista de ports conferidos pelo Black Flag.</li>
+          <li><b>Instalar ports</b>: a lista de ports conferidos pelo Shelfport.</li>
           <li><b>Comunidade</b>: outros ports achados no GitHub, que ninguém conferiu.</li>
           <li><b>Estatísticas</b>: quanto você jogou, por jogo e por dia.</li>
         </ul>
@@ -6017,7 +6029,7 @@ function tourSteps() {
       title: 'Trazer os seus jogos',
       html: `<p>Tudo começa no botão dourado <b>+ Adicionar</b>, no alto à direita:</p>
         <ul>
-          <li><b>Jogos da Steam, Epic e GOG</b>: o Black Flag acha os que já estão instalados, e procura de novo sempre que abre.</li>
+          <li><b>Jogos da Steam, Epic e GOG</b>: o Shelfport acha os que já estão instalados, e procura de novo sempre que abre.</li>
           <li><b>Instalar um port</b>: a lista de ports conferidos. Escolha um, clique em Instalar e arraste o arquivo da sua
             cópia (a ROM ou a pasta do dump) para a página do jogo.</li>
           <li><b>Port que já está no PC</b> e <b>Jogo de PC</b>: para o que você já tem numa pasta.</li>
@@ -6029,7 +6041,7 @@ function tourSteps() {
       title: 'Jogos de console',
       html: `<p>Na seção <b>Emuladores</b> cada console tem um cartão com o emulador dele:</p>
         <ol>
-          <li>Clique em <b>Instalar</b> no cartão do console: o Black Flag baixa o emulador da página oficial e já deixa ele configurado para o
+          <li>Clique em <b>Instalar</b> no cartão do console: o Shelfport baixa o emulador da página oficial e já deixa ele configurado para o
             controle. Se você já tem um emulador, clique em <b>Já tenho</b>.</li>
           <li>Coloque os seus jogos na pasta <b>Jogos</b> do console (o botão <b>Pasta de jogos</b> leva até ela), ou aponte
             uma pasta que você já tem.</li>
@@ -6037,7 +6049,7 @@ function tourSteps() {
             qualquer outro.</li>
         </ol>
         <p class="muted">Alguns consoles pedem a BIOS ou o firmware do seu aparelho. O cartão diz o que falta e onde colocar.
-          O Black Flag nunca baixa jogos, BIOS ou firmware.</p>`,
+          O Shelfport nunca baixa jogos, BIOS ou firmware.</p>`,
     },
     {
       title: 'A página do jogo',
@@ -6046,17 +6058,17 @@ function tourSteps() {
         <ul>
           <li><b>Visão geral</b>: descrição, tempo de jogo e anotações.</li>
           <li><b>Saves</b>: backups automáticos, restaurar e travar.</li>
-          <li><b>Conquistas</b>: as do Black Flag e as do RetroAchievements.</li>
+          <li><b>Conquistas</b>: as do Shelfport e as do RetroAchievements.</li>
           <li><b>Ajustes</b>: vídeo, versão, atalhos, as suas capas e desinstalar.</li>
         </ul>
-        <p class="muted">Se o jogo fechar com erro, o Black Flag mostra o motivo provável e o que tentar.</p>`,
+        <p class="muted">Se o jogo fechar com erro, o Shelfport mostra o motivo provável e o que tentar.</p>`,
     },
     {
       title: 'Um perfil para cada um',
       html: `<p>Cada pessoa da casa pode ter o seu perfil, com tempo de jogo, saves e conquistas separados. Na tela
           <b>Quem vai jogar?</b> você escolhe quem está jogando. Para trocar depois, clique no seu nome, no canto direito do alto.</p>
         <p>Em <b>Gerenciar perfis</b> dá para pôr foto, capa, cor e mudar a aparência da biblioteca.</p>
-        <p>Quando você fecha um jogo, o Black Flag pergunta <b>onde você parou</b>. O recado aparece na próxima vez que
+        <p>Quando você fecha um jogo, o Shelfport pergunta <b>onde você parou</b>. O recado aparece na próxima vez que
           você abrir o jogo.</p>`,
     },
     {
@@ -6064,7 +6076,7 @@ function tourSteps() {
       html: `<p>O programa inteiro funciona com controle de Xbox ou PlayStation: o direcional anda, A ou ✕ escolhe, B ou ○
           volta, LB e RB trocam de aba ou de seção. A barra no rodapé mostra os botões do seu controle.</p>
         <p>O botão <b>Modo TV</b>, no alto, mostra a biblioteca em tela cheia, para jogar do sofá.</p>
-        <p class="muted">No meio de um jogo, segure o botão Guide (ou Back + Start) para trazer o Black Flag de volta.</p>`,
+        <p class="muted">No meio de um jogo, segure o botão Guide (ou Back + Start) para trazer o Shelfport de volta.</p>`,
     },
     {
       title: 'Pronto',
@@ -6197,10 +6209,10 @@ function renderSetup() {
   $('#setup').innerHTML = `
     <div class="tour-card tour-feature setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title" tabindex="-1">
       <h2 id="setup-title">Capas e conquistas</h2>
-      <p class="tour-lead">Duas chaves grátis deixam o Black Flag completo. Leva uns minutos e é feito uma vez só.</p>
+      <p class="tour-lead">Duas chaves grátis deixam o Shelfport completo. Leva uns minutos e é feito uma vez só.</p>
       <section class="setup-part${sgdb ? ' done' : ''}">
         <h3>Capas de todos os jogos <span class="chip family">SteamGridDB</span>${sgdb ? '<span class="ok-text">✓ Pronta</span>' : ''}</h3>
-        <p>Sem capa, cada jogo aparece só com o nome. Com a chave, o Black Flag busca capas e banners para a biblioteca inteira,
+        <p>Sem capa, cada jogo aparece só com o nome. Com a chave, o Shelfport busca capas e banners para a biblioteca inteira,
           na hora.</p>
         ${tourCoverSample()}
         <ol class="tour-big">
@@ -6296,6 +6308,7 @@ async function setupAct(what, el) {
       try {
         setupResult.sgdb = await invoke('set_api_keys', { steamgriddb: key, igdbClientId: '', igdbClientSecret: '', clear: false });
         settings = await invoke('get_settings');
+        invoke('set_ui_language', { lang: i18n.lang }).catch(() => {});
         if (settings.has_steamgriddb) {
           refreshAllCovers();
           toast('Chave guardada. Buscando as capas de todos os jogos…');
@@ -6374,15 +6387,15 @@ $('#btn-settings').addEventListener('click', async () => {
 
 let appUpdating = false;
 
-// The bar on top when GitHub has a newer Black Flag. "Atualizar agora" downloads it here,
-// closes Black Flag, installs and opens it again; "Ver novidades" opens the release page.
+// The bar on top when GitHub has a newer Shelfport. "Atualizar agora" downloads it here,
+// closes Shelfport, installs and opens it again; "Ver novidades" opens the release page.
 async function checkAppUpdate() {
   if (appUpdating) return;
   try {
     const u = await invoke('check_app_update');
     if (!u) return;
     const bar = $('#app-update');
-    bar.innerHTML = `<span id="app-update-text">O Black Flag <b>${esc(u.version.replace(/^v/, ''))}</b> chegou.</span>
+    bar.innerHTML = `<span id="app-update-text">O Shelfport <b>${esc(u.version.replace(/^v/, ''))}</b> chegou.</span>
       ${u.can_install ? '<button class="primary small" data-up="install">Atualizar agora</button>' : ''}
       <button class="${u.can_install ? 'ghost' : 'primary'} small" data-up="page">${u.can_install ? 'Ver novidades' : 'Baixar'}</button>`;
     bar.hidden = false;
@@ -6398,7 +6411,7 @@ async function installAppUpdate(btn) {
   $('#app-update-text').textContent = 'Baixando a versão nova…';
   try {
     await invoke('install_app_update');
-    $('#app-update-text').textContent = 'Instalando. O Black Flag fecha e abre de novo sozinho.';
+    $('#app-update-text').textContent = 'Instalando. O Shelfport fecha e abre de novo sozinho.';
   } catch (e) {
     appUpdating = false;
     btn.disabled = false;
@@ -6413,7 +6426,7 @@ listen('app-update-progress', (e) => {
   if (el && total) el.textContent = `Baixando a versão nova… ${Math.min(100, Math.round((got / total) * 100))}%`;
 });
 
-// Black Flag stays open for days in Modo TV: GitHub is asked again every 6 hours.
+// Shelfport stays open for days in Modo TV: GitHub is asked again every 6 hours.
 setInterval(() => { if ($('#app-update').hidden) checkAppUpdate(); }, 6 * 3600 * 1000);
 
 // Keeps "Jogando há …" current.
@@ -6644,7 +6657,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && padtestOn) closePadtest();
 });
 
-// A controller that dropped or is low, told while Black Flag is on screen too.
+// A controller that dropped or is low, told while Shelfport is on screen too.
 listen('pad-alert', (e) => {
   toast(`${e.payload.title}. ${e.payload.description}`, e.payload.kind === 'pad');
   if (padtestOn) padtestRefresh();
@@ -6709,7 +6722,7 @@ function showcaseHero(list) {
     <section class="sc-hero" aria-roledescription="carrossel" aria-label="Ports verificados">
       <div class="sc-hero-art">${art ? `<img src="${art}" alt="">` : `<span class="sc-hero-blank" aria-hidden="true">${esc(g.title)}</span>`}</div>
       <div class="sc-hero-card">
-        <span class="sc-kicker">Verificado pelo Black Flag</span>
+        <span class="sc-kicker">Verificado pelo Shelfport</span>
         <h2>${esc(g.title)}</h2>
         <p>Port <b>${esc(g.port_name)}</b>, de ${esc(g.port_authors)}. Instala com um clique e confere os arquivos da sua cópia.</p>
         <div class="sc-hero-meta"><span class="chip family">${esc(g.family)}</span>${stats ? `<span class="muted">${stats}</span>` : ''}</div>
@@ -6779,9 +6792,9 @@ function renderShowcase() {
     ${showcaseHero(ports)}
     ${consoleChips.length ? `<nav class="sc-consoles" aria-label="Consoles na Comunidade">${consoleChips.map(([c, n]) =>
       `<button data-sc="console" data-console="${esc(c)}"><span>${esc(c)}</span><span class="count">${n}</span></button>`).join('')}</nav>` : ''}
-    ${shelf('Verificados pelo Black Flag', 'Instalação com um clique: o Black Flag baixa da página oficial e confere os arquivos da sua cópia.',
+    ${shelf('Verificados pelo Shelfport', 'Instalação com um clique: o Shelfport baixa da página oficial e confere os arquivos da sua cópia.',
       ports.map((g) => shelfCard({ game: g })))}
-    ${shelf('Mais populares na Comunidade', 'Pelas estrelas no GitHub. Ports da Comunidade não são verificados pelo Black Flag.',
+    ${shelf('Mais populares na Comunidade', 'Pelas estrelas no GitHub. Ports da Comunidade não são verificados pelo Shelfport.',
       popular.map((i, n) => shelfCard({ item: i }, n + 1)), all)}
     ${shelf('Recomendados pela lista', 'Os mais fáceis de usar, segundo a lista awesome-unofficial-pc-ports.', picked.map((i) => shelfCard({ item: i })))}
     ${shelf('Novos na Comunidade', 'Criados no GitHub nas últimas duas semanas. Muitos ainda estão no começo.', born.map((i) => shelfCard({ item: i })))}
@@ -7235,7 +7248,7 @@ function capturesBox(g) {
       .finally(() => { if (openId === g.id) render(); });
   }
   const intro = `<p class="muted">Os prints e vídeos que já estão no PC: da Steam, do Xbox Game Bar (Win + Alt + PrtScn) e do app
-    da NVIDIA. O Black Flag só lê, não grava nada.</p>`;
+    da NVIDIA. O Shelfport só lê, não grava nada.</p>`;
   if (!Array.isArray(list)) return `<div class="box"><h3>Capturas</h3>${intro}<p class="muted">Procurando…</p></div>`;
   if (!list.length) {
     return `<div class="box"><h3>Capturas</h3>${intro}
@@ -7342,6 +7355,7 @@ function palPlaces() {
     ...(profiles && profiles.active && profiles.active.gamer_profile ? [['Your Gamer Profile', 'Abrir no navegador', () => call('open_gamer_profile')]] : []),
     ['Modo TV', 'Abrir', () => tvOpen()],
     ['Trocar de perfil', 'Abrir', () => openProfiles()],
+    i18n.lang === 'en' ? ['Português (Brasil)', 'Idioma · Language', () => i18n.set('pt')] : ['English', 'Idioma · Language', () => i18n.set('en')],
     ['Salvar relatório de problema em .zip', 'Ajuda', async () => {
       const where = await call('problem_report', { id: null });
       if (where) toast(`Relatório salvo em ${where}. Confira o conteúdo antes de enviar.`);
@@ -7360,7 +7374,7 @@ function palFind(q) {
     .map((g) => ({ title: g.title, note: g.kind === 'port' ? `Port de ${g.family}` : g.family || 'PC', cover: g.cover && !g.cover.startsWith('data:image/svg') ? g.cover : null, run: () => openGame(g.id) }));
   const ports = words.length ? games.filter((g) => !g.in_library && g.kind === 'port' && hit(`${g.title} ${g.port_name}`)).slice(0, 3)
     .map((g) => ({ title: g.title, note: 'Port para instalar', cover: null, run: () => openGame(g.id) })) : [];
-  const places = palPlaces().filter(([t]) => !words.length || hit(t)).map(([title, note, run]) => ({ title, note, cover: null, run }));
+  const places = palPlaces().filter(([t]) => !words.length || hit(t) || hit(i18n.t(t))).map(([title, note, run]) => ({ title, note, cover: null, run }));
   return [...found, ...ports, ...places];
 }
 

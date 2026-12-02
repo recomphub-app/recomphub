@@ -89,7 +89,7 @@ fn read_manifest(zip_path: &Path) -> Option<Manifest> {
     serde_json::from_str(&text).ok()
 }
 
-/// What a backup says about itself (None: not a Black Flag backup, or still being written).
+/// What a backup says about itself (None: not a Shelfport backup, or still being written).
 pub fn manifest_of(zip_path: &Path) -> Option<Manifest> {
     read_manifest(zip_path)
 }
@@ -276,7 +276,7 @@ pub fn restore(root: &Path, id: &str, file: &str, targets: &[(String, PathBuf)])
         return Err("Backup não encontrado.".into());
     }
     let path = game_dir(root, id).join(file);
-    let manifest = read_manifest(&path).ok_or("Este backup está danificado ou não é do Black Flag.")?;
+    let manifest = read_manifest(&path).ok_or("Este backup está danificado ou não é do Shelfport.")?;
     if manifest.game != id {
         return Err("Este backup é de outro jogo.".into());
     }
@@ -309,7 +309,7 @@ pub fn restore(root: &Path, id: &str, file: &str, targets: &[(String, PathBuf)])
     for (label, _) in &by_label {
         let Some((_, target)) = targets.iter().find(|(l, _)| l == label) else { continue };
         if let Some(big) = too_big_inside(target) {
-            return Err(format!("A pasta de saves tem um arquivo grande demais para o backup ({}). Para não perdê-lo, o Black Flag não troca esta pasta: copie os saves à mão.", big.display()));
+            return Err(format!("A pasta de saves tem um arquivo grande demais para o backup ({}). Para não perdê-lo, o Shelfport não troca esta pasta: copie os saves à mão.", big.display()));
         }
     }
     let mut restored = 0;

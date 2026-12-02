@@ -1,4 +1,4 @@
-# Black Flag
+# Shelfport
 
 [Português](README.pt-BR.md) · [Website](https://recomphub-app.github.io/recomphub/) · [Download](https://github.com/recomphub-app/recomphub/releases/latest)
 
@@ -6,7 +6,8 @@ A free Windows launcher for native PC ports of console games (recompilations and
 installs each port from its official GitHub release, checks the files from your own copy of the game,
 and keeps your saves backed up. Your Steam, Epic, GOG and emulator games go in the same library.
 
-> **The interface is in Brazilian Portuguese for now.** An English version is being worked on.
+> The interface is in English and Brazilian Portuguese (Settings > General > Language). Shelfport was called
+> Black Flag until version 0.63; installing it replaces the old program and keeps your library, saves and profiles.
 
 ![The library: game boxes standing on a shelf](site/img/biblioteca.jpg)
 
@@ -39,11 +40,11 @@ and keeps your saves backed up. Your Steam, Epic, GOG and emulator games go in t
 
 - Download, host or link to games, ROMs, BIOS files or repacks. You use your own copy.
 - Run third-party installers, or log in to any account on your behalf.
-- Change a port's code. Black Flag only installs the official build.
+- Change a port's code. Shelfport only installs the official build.
 
 ## Install
 
-Download `Black Flag_x.y.z_x64-setup.exe` from [Releases](https://github.com/recomphub-app/recomphub/releases/latest).
+Download `Shelfport_x.y.z_x64-setup.exe` from [Releases](https://github.com/recomphub-app/recomphub/releases/latest).
 Windows 10 or 11, 64-bit.
 
 The installer isn't digitally signed yet, so Windows SmartScreen may show a warning. Click
@@ -64,10 +65,10 @@ Ports in the Community tab aren't checked by us. The app says so before you inst
 
 ## How it's made
 
-Black Flag is built by Gustavo, from Brazil. **Most of the code is written with AI** (Claude, with
+Shelfport is built by Gustavo, from Brazil. **Most of the code is written with AI** (Claude, with
 Codex as a second reviewer). Every build runs 144 automated tests on GitHub Actions before the
 installer is made. We're saying this up front because the recomp community has
-good reasons to be wary of AI-made projects. Black Flag contains none of the ports' code and changes
+good reasons to be wary of AI-made projects. Shelfport contains none of the ports' code and changes
 none of it.
 
 Tauri 2, Rust and plain HTML/CSS/JS. To build it you need Node 22 and stable Rust:
@@ -84,9 +85,14 @@ is in [docs/STATUS.md](docs/STATUS.md).
 ## Where your data lives
 
 - Library, play time and profiles: `%APPDATA%\io.github.recomphub\`
-- Ports installed by Black Flag: `%LOCALAPPDATA%\io.github.recomphub\games\`
+- Ports installed by Shelfport: `%LOCALAPPDATA%\io.github.recomphub\games\`
+
+## Code signing policy
+
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md): what gets signed, who approves it, and which services
+Shelfport talks to.
 
 ## License
 
-MIT (see `LICENSE`). Each port belongs to its authors and has its own license. Black Flag is not
+MIT (see `LICENSE`). Each port belongs to its authors and has its own license. Shelfport is not
 affiliated with Nintendo, Sony, Ubisoft or any port project.

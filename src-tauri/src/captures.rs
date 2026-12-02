@@ -1,5 +1,5 @@
 //! Captures by game: the screenshots and clips already on this PC, found where Steam, the Xbox
-//! Game Bar and the NVIDIA app keep them. Black Flag captures nothing itself; it only reads.
+//! Game Bar and the NVIDIA app keep them. Shelfport captures nothing itself; it only reads.
 //!
 //! - Steam: `userdata\<account>\760\remote\<app>\screenshots\*.jpg`, for the Steam game `app`.
 //! - Xbox Game Bar: `Videos\Captures`, files named after the game's window and the date.

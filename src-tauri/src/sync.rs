@@ -1,8 +1,8 @@
 //! Saves that follow the player from one PC to another.
 //!
-//! The player points Black Flag at a folder they already keep in sync (OneDrive, Google Drive,
+//! The player points Shelfport at a folder they already keep in sync (OneDrive, Google Drive,
 //! Dropbox, a pen drive). When a game closes, this PC's newest backup of its saves (autosave.rs)
-//! is copied there as `Black Flag saves/<game>/<this pc>.zip`. Another PC that sees a newer copy
+//! is copied there as `Shelfport saves/<game>/<this pc>.zip`. Another PC that sees a newer copy
 //! from someone else offers to bring it in. There is no server and no account: the cloud is the
 //! player's own.
 //!
@@ -12,7 +12,7 @@ use crate::autosave;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-const FOLDER: &str = "Black Flag saves";
+const FOLDER: &str = "Shelfport saves";
 
 /// Where the shared folder is (sync.json beside the settings).
 #[derive(Serialize, Deserialize, Default, Clone)]
@@ -171,7 +171,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("blackflag-sync-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("shelfport-sync-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

@@ -15,14 +15,14 @@ pub struct Found {
     pub system: &'static str,
     /// The folder holding the game's file (or the game's own folder, for PS3, PS4, Wii U).
     pub dir: PathBuf,
-    /// The file Black Flag hands to the emulator, relative to `dir`.
+    /// The file Shelfport hands to the emulator, relative to `dir`.
     pub file: String,
     pub title: String,
     /// PS1/PS2 disc serial ("SLUS-20946"), for covers.
     pub serial: Option<String>,
 }
 
-/// A file that looks like a game of more than one console (or of none Black Flag can tell).
+/// A file that looks like a game of more than one console (or of none Shelfport can tell).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Unknown {
     pub path: String,

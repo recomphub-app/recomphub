@@ -1,6 +1,6 @@
 # Capturas do site
 
-O site novo (`site/`) usa prints e clipes do próprio Black Flag. Todos seguem as regras de
+O site novo (`site/`) usa prints e clipes do próprio Shelfport. Todos seguem as regras de
 `SITE.md`: nada de capa de jogo, logo ou arte de outras empresas.
 
 ## O que já está gravado
@@ -24,12 +24,12 @@ em 1600×1000.
 
 ## O que só dá para gravar com o programa de verdade
 
-Estas mostram o Black Flag junto do mundo real (um jogo rodando, o controle na mão). Têm lugar
+Estas mostram o Shelfport junto do mundo real (um jogo rodando, o controle na mão). Têm lugar
 reservado na Galeria (comentário no fim dela em `index.html`).
 
 1. **`video/jogo-com-conquista.webm`**: um jogo rodando e o aviso dourado de conquista subindo
    no canto. Use um jogo grátis e de código aberto (por exemplo SuperTuxKart, adicionado como Jogo
-   de PC) ou um port com as conquistas do próprio Black Flag. Evite jogos de grandes empresas,
+   de PC) ou um port com as conquistas do próprio Shelfport. Evite jogos de grandes empresas,
    porque a imagem do jogo é deles. Para forçar o aviso sem jogar até a conquista: Configurações >
    Conquistas > Testar aviso.
 2. **`video/controle-na-mao.webm`**: filmado com o celular, de lado e um pouco por cima, a TV ou o
@@ -38,11 +38,11 @@ reservado na Galeria (comentário no fim dela em `index.html`).
 3. **`video/instalar-emulador.webm`**: em Emuladores, clicar em "Instalar o DuckStation" e ver a
    barra até "pronto". Corte a espera do meio se passar de 10 segundos.
 4. **`video/voltar-do-jogo.webm`** (opcional): dentro de um jogo, segurar o botão Xbox/PS e o
-   Black Flag voltar para a frente.
+   Shelfport voltar para a frente.
 
 ## Como gravar
 
-- **Janela:** o Black Flag maximizado numa tela de 1920×1080, com a escala do Windows em 100%. Para
+- **Janela:** o Shelfport maximizado numa tela de 1920×1080, com a escala do Windows em 100%. Para
   os prints, 1600×1000 também serve. Feche o resto, esconda os ícones da área de trabalho.
 - **Programa:** OBS Studio (grátis) em 60 quadros por segundo, ou a Xbox Game Bar (Win + Alt + R).
   O site aceita WebM (melhor) ou MP4. Sem som.

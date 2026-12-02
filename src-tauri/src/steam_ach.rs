@@ -173,7 +173,7 @@ pub fn icon(dir: &Path, app: u32, name: &str) -> Option<PathBuf> {
         return Some(path);
     }
     let resp = reqwest::blocking::Client::builder()
-        .user_agent(concat!("BlackFlag/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Shelfport/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(20))
         .build()
         .ok()?
