@@ -1608,3 +1608,69 @@ body.no-motion .palette, body.no-motion .pal-card { animation: none; }
 .chip.watching { color: var(--gold-hi); border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 .watch-inline { margin-left: 10px; }
 .watch-inline button { padding: 4px 12px; font-size: 13px; }
+
+/* ---- Each emulator's own library (decisão 102): layout, a drawn background, the focus ---- */
+.emu-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--emu);
+  fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .2;
+  -webkit-mask-image: radial-gradient(130% 100% at 50% 0%, #000 45%, transparent 95%);
+  mask-image: radial-gradient(130% 100% at 50% 0%, #000 45%, transparent 95%);
+  animation: emu-glow .6s ease-out; }
+.emu-bg .fill { fill: currentColor; stroke: none; }
+.emu-sub { margin: 18px 0 6px; font-size: 15px; color: var(--muted); font-weight: 600; }
+
+/* grade: three densities */
+.emu-games[data-density="compact"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 18px; }
+.emu-games[data-density="wide"] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 34px; }
+
+/* fileira: one row that scrolls sideways, the box in focus bigger and the others a step back */
+.emu-row { display: flex; gap: 30px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity;
+  padding: 34px max(24px, 4%) 22px; margin: 0 -12px; scrollbar-width: thin; }
+.emu-row .card { flex: 0 0 210px; scroll-snap-align: center; transform-origin: 50% 100%;
+  transition: transform .26s var(--ease-out), opacity .26s var(--ease-out); }
+.emu-row.short .card { flex-basis: 160px; }
+.emu-row:hover .card:not(:hover), .emu-row:focus-within .card:not(:focus) { opacity: .62; }
+.emu-row .card:hover, .emu-row .card:focus { transform: scale(1.1); opacity: 1; }
+
+/* vitrine and duas áreas: the game in focus big, the grid beside or below */
+.emu-feature-wrap.feature { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 30px; align-items: start; }
+.emu-feature-wrap.feature .emu-feature { position: sticky; top: 110px; }
+.emu-feature-wrap.feature .emu-games { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.emu-feature { padding: 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--emu) 30%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--emu) 14%, var(--panel)), var(--panel) 70%); }
+.emu-feature-box { width: 72%; margin: 4px auto 16px; perspective: 700px; animation: emu-in .3s var(--ease-out); }
+.emu-feature-title { display: block; font: 800 22px var(--wide); font-stretch: 112%; line-height: 1.15; }
+.emu-feature-text .muted { margin: 4px 0 0; }
+.emu-feature-wrap.dual .emu-feature { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 26px; align-items: center;
+  margin-bottom: 22px; border-bottom: 3px solid color-mix(in srgb, var(--emu) 45%, transparent); }
+.emu-feature-wrap.dual .emu-feature-box { width: 100%; margin: 0; }
+
+/* the box in focus, in the way of each emulator */
+.emu-lib[data-focus="lift"] .card.boxed:hover .gbox, .emu-lib[data-focus="lift"] .card.boxed:focus-visible .gbox,
+body.pad-on .emu-lib[data-focus="lift"] .card.boxed:focus .gbox { transform: translateY(-12px) rotateY(18deg); }
+.emu-lib[data-focus="tilt"] .card.boxed:hover .gbox, .emu-lib[data-focus="tilt"] .card.boxed:focus-visible .gbox,
+body.pad-on .emu-lib[data-focus="tilt"] .card.boxed:focus .gbox { transform: translateY(-4px) rotateY(-22deg) rotateX(4deg); }
+.emu-lib[data-focus="edge"] .card.boxed:hover .gbox, .emu-lib[data-focus="edge"] .card.boxed:focus-visible .gbox,
+body.pad-on .emu-lib[data-focus="edge"] .card.boxed:focus .gbox { transform: none; }
+.emu-lib[data-focus="edge"] .card.boxed:hover .gbox-front, .emu-lib[data-focus="edge"] .card.boxed:focus-visible .gbox-front,
+body.pad-on .emu-lib[data-focus="edge"] .card.boxed:focus .gbox-front {
+  box-shadow: 0 0 0 3px var(--emu), 0 0 0 7px color-mix(in srgb, var(--emu) 25%, transparent), 0 18px 38px rgba(0, 0, 0, .6); }
+.emu-lib[data-focus="rise"] .card.boxed:hover .gbox, .emu-lib[data-focus="rise"] .card.boxed:focus-visible .gbox,
+body.pad-on .emu-lib[data-focus="rise"] .card.boxed:focus .gbox { transform: translateY(-18px) scale(1.04) rotateY(12deg); }
+.emu-page.themed .shelf-slot::after { border-top-color: color-mix(in srgb, var(--emu) 40%, transparent); }
+
+@media (max-width: 900px) {
+  .emu-feature-wrap.feature { grid-template-columns: 1fr; }
+  .emu-feature-wrap.feature .emu-feature { position: static; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center; }
+  .emu-feature-wrap.feature .emu-feature-box { width: 100%; margin: 0; }
+}
+@media (max-width: 600px) {
+  .emu-feature-wrap.dual .emu-feature, .emu-feature-wrap.feature .emu-feature { grid-template-columns: 1fr; }
+  .emu-row .card { flex-basis: 160px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emu-bg, .emu-feature-box { animation: none; }
+  .emu-row .card { transition: none; }
+  .emu-row .card:hover, .emu-row .card:focus { transform: none; }
+  .emu-lib .card.boxed:hover .gbox, .emu-lib .card.boxed:focus .gbox { transform: none !important; }
+}
+body.no-motion .emu-row .card:hover, body.no-motion .emu-row .card:focus { transform: none; }

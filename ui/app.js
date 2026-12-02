@@ -143,7 +143,7 @@ function boxHtml(g, { back = '', flipped = false } = {}) {
   const band = c.band && !(art && PRINTED.includes(g.cover_source)) ? c.band : null;
   const sys = g.kind === 'emulated' ? g.family : g.kind === 'port' ? `Port de ${g.family}` : g.kind === 'community' ? 'Port da comunidade' : g.family || 'PC';
   const inner = art
-    ? `<img class="gbox-img" src="${esc(g.cover)}" alt="" decoding="async">`
+    ? `<img class="gbox-img" src="${esc(g.cover)}" alt="" decoding="async" loading="lazy">`
     : genCover(g, sys, svg ? g.cover : g.icon);
   return `
     <div class="gbox pack-${c.pack}${c.ratio >= 1 ? ' wide' : ''}${c.ratio < .62 ? ' tall' : ''}${back ? ' two-sided' : ''}${back && flipped ? ' flipped' : ''}" style="--ratio:${c.ratio};--side:${c.side}${band ? `;--bb:${band[0]};--bf:${band[1]}` : ''}">
@@ -5619,25 +5619,53 @@ function unknownBox(d) {
 // ---- Each emulator's look: its project's colour and a drawing of ours that recalls it ----
 // Drawn here, no logos: a duck for DuckStation, a disc for PCSX2, waves for Dolphin...
 
+// layout: how its games are shown (grade, fileira, vitrine, duas áreas, trilho); bg: the drawn
+// pattern behind the page; focus: how the box in focus moves; density: the grid's size.
 const EMU_LOOK = {
-  duckstation: { color: '#f2b544', motif: 'duck' },
-  pcsx2: { color: '#4f86ff', motif: 'disc' },
-  rpcs3: { color: '#5bb6ea', motif: 'chip' },
-  shadps4: { color: '#8b93ff', motif: 'layers' },
-  ppsspp: { color: '#ff8a3d', motif: 'handheld' },
-  dolphin: { color: '#2ec4b6', motif: 'waves' },
-  cemu: { color: '#6cb8ff', motif: 'tablet' },
-  ryujinx: { color: '#ff5a6e', motif: 'split' },
-  xemu: { color: '#8fdc5a', motif: 'orb' },
-  xenia: { color: '#ffd84d', motif: 'bird' },
-  rmg: { color: '#f2625c', motif: 'cart' },
-  ares: { color: '#c3c8d9', motif: 'cart' },
-  mgba: { color: '#b07cff', motif: 'pixels' },
-  melonds: { color: '#ff7eb3', motif: 'melon' },
-  azahar: { color: '#ffc58a', motif: 'blossom' },
-  flycast: { color: '#4fd1a5', motif: 'wind' },
+  duckstation: { color: '#f2b544', motif: 'duck', layout: 'grid', density: 'compact', bg: 'arcs', focus: 'lift' },
+  pcsx2: { color: '#4f86ff', motif: 'disc', layout: 'row', bg: 'bands', focus: 'rise' },
+  rpcs3: { color: '#5bb6ea', motif: 'chip', layout: 'feature', bg: 'facets', focus: 'edge' },
+  shadps4: { color: '#8b93ff', motif: 'layers', layout: 'row', bg: 'slants', focus: 'lift' },
+  ppsspp: { color: '#ff8a3d', motif: 'handheld', layout: 'grid', density: 'compact', bg: 'diag', focus: 'edge' },
+  dolphin: { color: '#2ec4b6', motif: 'waves', layout: 'grid', density: 'wide', bg: 'ripples', focus: 'tilt' },
+  cemu: { color: '#6cb8ff', motif: 'tablet', layout: 'feature', bg: 'panels', focus: 'lift' },
+  ryujinx: { color: '#ff5a6e', motif: 'split', layout: 'row', bg: 'pills', focus: 'lift' },
+  xemu: { color: '#8fdc5a', motif: 'orb', layout: 'grid', density: 'wide', bg: 'ellipses', focus: 'edge' },
+  xenia: { color: '#ffd84d', motif: 'bird', layout: 'rail', bg: 'lines', focus: 'edge' },
+  rmg: { color: '#f2625c', motif: 'cart', layout: 'grid', bg: 'squares', focus: 'rise' },
+  ares: { color: '#c3c8d9', motif: 'cart', layout: 'grid', density: 'compact', bg: 'editorial', focus: 'edge' },
+  mgba: { color: '#b07cff', motif: 'pixels', layout: 'grid', density: 'compact', bg: 'pixelgrid', focus: 'lift' },
+  melonds: { color: '#ff7eb3', motif: 'melon', layout: 'dual', bg: 'split', focus: 'lift' },
+  azahar: { color: '#ffc58a', motif: 'blossom', layout: 'feature', bg: 'triangles', focus: 'lift' },
+  flycast: { color: '#4fd1a5', motif: 'wind', layout: 'row', bg: 'curves', focus: 'rise' },
 };
-const emuLook = (id) => EMU_LOOK[id] || { color: '#d9b45a', motif: 'disc' };
+const emuLook = (id) => EMU_LOOK[id] || { color: '#d9b45a', motif: 'disc', layout: 'grid', bg: 'arcs', focus: 'lift' };
+
+// The patterns behind an emulator's tab: [tile width, tile height, drawing]. All ours, in the
+// emulator's colour, faint and still.
+const EMU_BG = {
+  arcs: [220, 220, '<circle cx="0" cy="220" r="70"/><circle cx="0" cy="220" r="120"/><circle cx="0" cy="220" r="170"/><circle cx="160" cy="50" r="2.5" class="fill"/><circle cx="190" cy="90" r="1.6" class="fill"/>'],
+  bands: [240, 240, '<path d="M0 60h240M0 66h240M0 180h240"/><path d="M40 0v240M46 0v240M150 0v240" stroke-dasharray="2 10"/>'],
+  facets: [240, 240, '<path d="M0 0l120 80 120-80M120 80v160M0 160l120-80 120 80M0 240l60-40M240 240l-60-40"/>'],
+  slants: [160, 160, '<path d="M-40 160L120 0M20 160L180 0M80 160L240 0"/>'],
+  diag: [44, 44, '<path d="M0 44L44 0" stroke-dasharray="3 7"/><rect x="14" y="14" width="16" height="16" rx="2"/>'],
+  ripples: [180, 70, '<path d="M0 35q45-30 90 0t90 0"/><path d="M0 60q45-30 90 0t90 0" opacity=".5"/>'],
+  panels: [260, 220, '<rect x="20" y="20" width="140" height="90" rx="14"/><rect x="90" y="70" width="140" height="90" rx="14"/><rect x="30" y="170" width="60" height="38" rx="8"/>'],
+  pills: [200, 200, '<rect x="16" y="20" width="44" height="120" rx="22"/><rect x="72" y="60" width="44" height="120" rx="22"/><rect x="140" y="10" width="44" height="80" rx="22"/>'],
+  ellipses: [320, 320, '<ellipse cx="160" cy="160" rx="150" ry="60"/><ellipse cx="160" cy="160" rx="60" ry="150"/><ellipse cx="0" cy="0" rx="80" ry="80"/>'],
+  lines: [200, 200, '<path d="M0 30h200M0 46h200M0 62h200"/><path d="M20 200c40-60 120-60 160 0" /><path d="M40 200c30-40 90-40 120 0"/>'],
+  squares: [180, 180, '<rect x="18" y="22" width="54" height="54" transform="rotate(8 45 49)"/><rect x="100" y="90" width="48" height="48" transform="rotate(-12 124 114)"/><rect x="40" y="120" width="26" height="26"/>'],
+  editorial: [260, 260, '<path d="M0 20h260M0 130h120"/><path d="M200 220a60 60 0 1 1 40-104"/><circle cx="60" cy="200" r="24" stroke-dasharray="40 200"/>'],
+  pixelgrid: [24, 24, '<path d="M0 0h24v24" /><rect x="6" y="6" width="5" height="5" class="fill" opacity=".35"/>'],
+  split: [400, 260, '<rect x="30" y="20" width="340" height="100" rx="8"/><rect x="30" y="140" width="340" height="100" rx="8"/><path d="M0 130h400" stroke-dasharray="6 8"/>'],
+  triangles: [160, 140, '<path d="M0 140L80 0l80 140zM40 70h80"/><circle cx="80" cy="96" r="2" class="fill"/>'],
+  curves: [360, 300, '<path d="M-20 260C60 120 220 80 380 140"/><path d="M-20 300C80 180 240 150 380 200"/>'],
+};
+
+function emuBackdrop(id) {
+  const [w, h, draw] = EMU_BG[emuLook(id).bg] || EMU_BG.arcs;
+  return `<svg class="emu-bg" aria-hidden="true"><defs><pattern id="emu-pat-${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${draw}</pattern></defs><rect width="100%" height="100%" fill="url(#emu-pat-${id})"/></svg>`;
+}
 
 const EMU_MOTIFS = {
   duck: '<circle cx="76" cy="36" r="15"/><path d="M90 38h16l-9 7h-9"/><circle cx="80" cy="32" r="1.6" class="fill"/><path d="M64 50C36 44 14 56 14 78c0 18 18 28 44 28 28 0 44-10 46-34-12 7-26 6-34-2"/><path d="M34 78c8 6 22 7 32 2"/>',
@@ -5765,10 +5793,76 @@ function emuTabHtml(e, d) {
       </div>` : '')).join('')}
     ${pcsx2RaLine(e) ? `<div class="box emu-sys"><h3>Conquistas</h3>${pcsx2RaLine(e)}</div>` : ''}
     <h3 class="emu-title">Jogos no ${esc(emuShort(e))}</h3>
-    ${list.length ? `<div class="grid emu-games">${list.map(gameCardHtml).join('')}</div>`
+    ${list.length ? emuLibraryHtml(e, list)
       : `<p class="muted">Nenhum jogo ainda. Coloque os jogos na pasta do console e clique em Procurar jogos na Visão geral.</p>
          <div class="row">${systems.map((s) => `<button class="ghost small" data-emu="open" data-what="games" data-id="${s.id}">Pasta de jogos: ${esc(s.name)}</button>`).join('')}</div>`}`;
 }
+
+// The game shown big in the vitrine and duas áreas layouts: the last one played, then the one
+// the mouse or the controller is on. It follows the grid's focus; it has no focus of its own.
+let emuFeatured = null;
+function emuFeatureHtml(g) {
+  if (!g) return '';
+  const ready = g.status === 'ready' || g.status === 'running';
+  return `
+    <div class="emu-feature-box">${boxHtml(g)}</div>
+    <div class="emu-feature-text">
+      <b class="emu-feature-title">${esc(g.title)}</b>
+      <p class="muted">${esc(g.family || '')}</p>
+      <dl class="emu-facts">
+        <div><dt>Tempo de jogo</dt><dd>${playTime(g.total_seconds)}</dd></div>
+        ${g.last_played ? `<div><dt>Última vez</dt><dd>${lastPlayed(g.last_played)}</dd></div>` : ''}
+      </dl>
+      <div class="row">
+        <button class="primary" data-feature="play" data-id="${g.id}" ${ready ? '' : 'disabled'}>${g.status === 'running' ? 'Mostrar o jogo' : 'Jogar'}</button>
+        <button class="ghost" data-feature="open" data-id="${g.id}">Ver o jogo</button>
+      </div>
+    </div>`;
+}
+
+function emuLibraryHtml(e, list) {
+  const look = emuLook(e.id);
+  const cards = (l) => l.map(gameCardHtml).join('');
+  const grid = (l, extra = '') => `<div class="grid emu-games${extra}" data-density="${look.density || 'normal'}">${cards(l)}</div>`;
+  const recent = list.filter((g) => g.last_played).sort((a, b) => b.last_played - a.last_played);
+  if (!emuFeatured || !list.some((g) => g.id === emuFeatured)) emuFeatured = (recent[0] || list[0]).id;
+  const featured = list.find((g) => g.id === emuFeatured);
+  let body;
+  switch (look.layout) {
+    case 'row':
+      body = `<div class="emu-row" role="list">${cards(list)}</div>`;
+      break;
+    case 'feature':
+    case 'dual':
+      body = `<div class="emu-feature-wrap ${look.layout}">
+        <aside class="emu-feature" aria-live="polite">${emuFeatureHtml(featured)}</aside>
+        ${grid(list)}</div>`;
+      break;
+    case 'rail':
+      body = (recent.length ? `<h4 class="emu-sub">Jogados há pouco</h4><div class="emu-row short" role="list">${cards(recent.slice(0, 12))}</div>
+        <h4 class="emu-sub">Todos os jogos</h4>` : '') + grid(list);
+      break;
+    default:
+      body = grid(list);
+  }
+  return `<div class="emu-lib layout-${look.layout}" data-focus="${look.focus}">${body}</div>`;
+}
+
+function bindFeature() {
+  document.querySelectorAll('#detail .emu-feature [data-feature]').forEach((b) => b.addEventListener('click', async () => {
+    const id = b.dataset.id;
+    if (b.dataset.feature === 'open') {
+      emuReturn = id;
+      openGame(id);
+      return;
+    }
+    await call('play', { id, tv: false, pad: padForPort() });
+    setGame(await call('get_game', { id }));
+  }));
+}
+
+// Animations on, as the profile and Windows ask.
+const motionOn = () => !document.body.classList.contains('no-motion') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function renderEmulators() {
   const d = emuData;
@@ -5809,7 +5903,8 @@ function renderEmulators() {
   }
   $('#detail').innerHTML = `
     <button class="ghost back" data-act="back">← Biblioteca</button>
-    <div class="emu-page${open ? ' themed' : ''}" ${open ? `style="${emuVars(open.id)}"` : ''}>
+    <div class="emu-page${open ? ' themed' : ''}" ${open ? `style="${emuVars(open.id)}" data-emu="${open.id}"` : ''}>
+      ${open ? emuBackdrop(open.id) : ''}
       ${open ? '' : `<h2>Emuladores</h2>
       <p class="muted">Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p>`}
       ${d ? emuTabsHtml(d) : ''}
@@ -5821,10 +5916,33 @@ function renderEmulators() {
     renderEmulators();
     $('#detail').scrollIntoView({ block: 'start', behavior: 'instant' });
   }));
-  document.querySelectorAll('#detail .emu-games .card').forEach((el) => el.addEventListener('click', () => {
-    emuReturn = el.dataset.id;
-    openGame(el.dataset.id);
-  }));
+  document.querySelectorAll('#detail .emu-lib .card').forEach((el) => {
+    el.addEventListener('click', () => {
+      emuReturn = el.dataset.id;
+      openGame(el.dataset.id);
+    });
+    // The vitrine follows the game in focus; a row brings it to the middle.
+    const follow = () => {
+      const aside = document.querySelector('#detail .emu-feature');
+      if (aside && emuFeatured !== el.dataset.id) {
+        emuFeatured = el.dataset.id;
+        aside.innerHTML = emuFeatureHtml(games.find((g) => g.id === emuFeatured));
+        bindFeature();
+      }
+      if (el.parentElement.classList.contains('emu-row')) {
+        el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: motionOn() ? 'smooth' : 'instant' });
+      }
+    };
+    el.addEventListener('mouseenter', follow);
+    el.addEventListener('focus', follow);
+  });
+  // A mouse wheel moves a row sideways.
+  document.querySelectorAll('#detail .emu-row').forEach((row) => row.addEventListener('wheel', (ev) => {
+    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
+    ev.preventDefault();
+  }, { passive: false }));
+  bindFeature();
   document.querySelectorAll('#detail [data-emu]').forEach((el) => el.addEventListener('click', () => emuAct(el.dataset.emu, el)));
   document.querySelectorAll('#detail [data-emu-choose]').forEach((el) => el.addEventListener('change', async () => {
     await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });

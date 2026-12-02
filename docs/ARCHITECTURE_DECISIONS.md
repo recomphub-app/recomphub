@@ -794,3 +794,14 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Space Invaders (Taito) e foi trocada. Dourado chapado, legível em 16 px. Feito por docs/logo/logo-gen.js; o PNG do ícone (app-icon.png,
     1024 px) e o do site (site/img/icone.png) saem do mesmo SVG, e no topo do programa a marca é uma máscara
     CSS na cor do perfil.
+102. **Uma biblioteca com cara própria para cada emulador.** Pedido do Gustavo em 02/12/2026. Pesquisa do
+    Codex (com busca na web) em frontends de código aberto (ES-DE, Pegasus, RetroArch, Batocera, RetroBat,
+    Playnite, Lakka, Kodi) e crítica do Gemini; tudo em docs/EMULADORES_VISUAL.md. Em vez de 16 telas feitas à
+    mão, cada aba de emulador combina um de cinco formatos (grade em três densidades, fileira que rola de
+    lado, vitrine com o jogo em foco ao lado da grade, duas áreas para o DS e trilho com os jogados há pouco
+    acima da grade), um fundo desenhado por nós em SVG na cor do emulador e um jeito de destacar a caixa em
+    foco (subir, inclinar, borda acesa ou erguer). A vitrine segue o foco da grade e não tem foco próprio,
+    para o controle não navegar em dois eixos (crítica do Gemini). Nada de logo, ícone ou interface de
+    console: a ideia de copiar a estética do PS3 para o RPCS3 foi recusada pelo risco de marca. Nenhum
+    código dos projetos pesquisados foi usado.
+

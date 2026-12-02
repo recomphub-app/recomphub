@@ -1793,5 +1793,7 @@ window.SHELFPORT_EN = {
 "escolher": "select",
 "abrir": "open",
 "fechar": "close",
-"voltar": "back"
+"voltar": "back",
+"Jogados há pouco": "Played recently",
+"Todos os jogos": "All games"
 };
