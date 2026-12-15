@@ -806,3 +806,29 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     código dos projetos pesquisados foi usado. A pedido dele, o mesmo visual vale na Biblioteca, na aba
     Emulados filtrada por um console (os jogos de um emulador só), e as cores e os fundos ficaram mais fortes.
 
+103. **A Biblioteca abre como a tela inicial de um console.** Pedido do Gustavo em 14/12/2026 ("o modo
+    janela mais parecido com videogame, PS4, Xbox", "requinte"). O agente designer (.claude/agents/designer.md)
+    pesquisou telas de console e front-ends abertos e escreveu as medidas em docs/DESIGN_CONSOLE.md. No alto
+    da aba Todos, a tela Início ocupa a janela: a arte do jogo em foco, nítida e sob sombras, passa por baixo
+    da barra (que fica transparente até a página rolar); à esquerda, o nome grande, o tempo jogado e um botão
+    Jogar dourado; embaixo, os 10 jogados por último numa fileira, e o escolhido cresce 1,36x com anel e
+    brilho. Jogo sem arte larga entra como pôster (a capa nítida à direita, ela mesma desfocada no fundo).
+    Controle e teclado: setas andam na fileira, A/Enter joga; com o mouse, um clique escolhe e o segundo abre a
+    página. A estante continua logo abaixo, com o título "Sua estante". A opção do perfil que escondia a capa
+    do alto da biblioteca agora esconde a tela Início. Nada de interface, ícone ou som de console: o padrão é
+    comum a todos, o desenho é nosso. Fica para depois: logo do jogo (pede campo novo no backend).
+104. **Comunidade sempre em dia: as buscas rodam no GitHub, e as iscas ficam escondidas.** Pedido do Gustavo
+    em 14/12/2026 ("a aba comunidade não atualiza quando vem algum recomp novo"). Causa: sem token, cada PC só
+    fazia parte das buscas a cada 6 horas, e só com o programa aberto; os novos ficavam no meio de 1.400. Agora
+    o workflow community-feed.yml (tools/community-feed.mjs) faz a cada 2 horas, com o token do repositório,
+    61 buscas (tópicos novos: xbox360-recomp, switch-recomp, ps1-recomp, native-pc-port, recompiled, recomp,
+    static-recompilation; palavras recompiled e "native pc port") e confere até 450 releases, e publica um
+    arquivo na branch "feed". O programa lê esse arquivo a cada hora (um pedido, fora do limite de buscas do
+    jogador), passa cada projeto pelos mesmos filtros de antes e só busca sozinho se o feed falhar ou tiver mais
+    de 12 horas. A aba pede a lista de novo ao abrir se ela tiver mais de 1 hora, avisa "N ports novos chegaram"
+    e mostra a fileira "Chegaram esta semana" (cada port guarda quando entrou, `found`). O radar do agente
+    pesquisador-recomp achou ondas de iscas ("GTA 6 PC port", dezenas de forks de KytyPS5 com o mesmo texto):
+    community::suspects esconde nomes com palavras de download (palavra inteira: Crackdown fica), descrições
+    com repack/keygen/dlc unlocker, projetos de GTA 6/Leonida com menos de 90 dias e sem release, e grupos de 4
+    contas ou mais com descrições 70% iguais. Ficam em Situação > "Escondidos, parecem isca", com aviso
+    vermelho; os da lista awesome, os instalados e os do catálogo nunca são escondidos.

@@ -10,14 +10,26 @@
 //! only after 90 days unseen. GitHub allows 10 searches a minute without a token, so without
 //! one a refresh does one of the two kinds; with a token, both. Nothing here is checked by
 //! Shelfport: installing one of these ports is experimental, and the page says so.
+//!
+//! Since 0.66 the searches run first on GitHub Actions (tools/community-feed.mjs, every 2 hours,
+//! with the repository's token): the app reads that one file, which costs no search from the
+//! player's GitHub limit, and runs the searches itself only when the feed cannot be read.
 
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use crate::github;
 
 const LIST_URL: &str = "https://raw.githubusercontent.com/Sebastrion/awesome-unofficial-pc-ports/main/README.md";
 pub const LIST_PAGE: &str = "https://github.com/Sebastrion/awesome-unofficial-pc-ports";
+/// The searches made by GitHub Actions (tools/community-feed.mjs), published on the "feed" branch.
+const FEED_URL: &str = "https://raw.githubusercontent.com/recomphub-app/recomphub/feed/community-feed.json";
+const FEED_MAX_BYTES: usize = 8 * 1024 * 1024;
+/// A feed older than this is not trusted to have the new ports: the app searches by itself.
+const FEED_MAX_AGE_SECS: u64 = 12 * 3600;
+/// With the feed working, the list is read again after an hour (one file, no searches).
+const FEED_REFRESH_SECS: u64 = 3600;
 /// GitHub topics searched and how many pages of 100 each: general PC ports, native ports, game
 /// ports, and the games of the N64, Xbox 360, PS3 and PS2 recompilers. Eleven searches: without a
 /// token GitHub allows ten a minute, so the last one can fail and keep its old entries.
@@ -103,6 +115,9 @@ pub struct Item {
     /// When the releases were last looked at.
     #[serde(default)]
     pub release_checked: u64,
+    /// Unix time it first came into the list (0: before 0.66, when this was not kept).
+    #[serde(default)]
+    pub found: u64,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]
@@ -124,6 +139,12 @@ pub struct Cache {
     /// What changed for those on the last refresh, said once (not saved).
     #[serde(skip)]
     pub news: Vec<String>,
+    /// When the feed used on the last refresh was made (0: the app searched by itself).
+    #[serde(default)]
+    pub feed_at: u64,
+    /// Ports that came in on this refresh (not saved).
+    #[serde(skip)]
+    pub fresh: Vec<String>,
 }
 
 /// Bumped when SEARCHES changes (2: forks and more topics, in 0.33; 3: searches by last update).
@@ -189,6 +210,7 @@ fn console_from_topics(topics: &[String]) -> String {
     const MAP: &[(&str, &str)] = &[
         ("n64", "Nintendo 64"),
         ("nintendo-64", "Nintendo 64"),
+        ("n64recomp", "Nintendo 64"),
         ("gamecube", "GameCube"),
         ("wii", "Wii"),
         ("snes", "Super Nintendo"),
@@ -384,26 +406,210 @@ async fn search(q: &str, sort: &str, page: u32, source: &str) -> Result<(Vec<Ite
     }
     let r: SearchResult = resp.json().await.map_err(|e| SearchError { text: e.to_string(), limit: false })?;
     let full = r.items.len() >= 100;
-    let items = r.items
-        .into_iter()
-        .filter(|i| !i.archived && (!i.fork || i.stargazers_count >= MIN_FORK_STARS) && valid_repo(&i.full_name))
-        // Lists and toolkits are not games.
-        .filter(|i| !i.topics.iter().any(|t| t.starts_with("awesome")) && !i.name.to_lowercase().contains("awesome"))
-        .filter(|i| !not_for_pc(i.description.as_deref().unwrap_or("")))
-        .map(|i| Item {
-            game: guess_game(i.description.as_deref().unwrap_or("")),
-            console: console_from_topics(&i.topics),
-            repo: i.full_name,
-            name: i.name,
-            description: i.description.unwrap_or_default(),
-            stars: Some(i.stargazers_count),
-            pushed: i.pushed_at.as_deref().and_then(github::parse_time),
-            created: i.created_at.as_deref().and_then(github::parse_time),
-            sources: vec![source.into()],
-            ..Default::default()
-        })
-        .collect();
+    let items = r.items.into_iter().filter_map(|i| to_item(i, source)).collect();
     Ok((items, full))
+}
+
+/// A repository from a search (the app's or the feed's), when it can be a port for PC.
+fn to_item(i: SearchRepo, source: &str) -> Option<Item> {
+    let keep = !i.archived && (!i.fork || i.stargazers_count >= MIN_FORK_STARS) && valid_repo(&i.full_name)
+        // Lists and toolkits are not games.
+        && !i.topics.iter().any(|t| t.starts_with("awesome")) && !i.name.to_lowercase().contains("awesome")
+        && !not_for_pc(i.description.as_deref().unwrap_or(""));
+    keep.then(|| Item {
+        game: guess_game(i.description.as_deref().unwrap_or("")),
+        console: console_from_topics(&i.topics),
+        repo: i.full_name,
+        name: i.name,
+        description: i.description.unwrap_or_default(),
+        stars: Some(i.stargazers_count),
+        pushed: i.pushed_at.as_deref().and_then(github::parse_time),
+        created: i.created_at.as_deref().and_then(github::parse_time),
+        sources: vec![source.into()],
+        ..Default::default()
+    })
+}
+
+// ---- The feed made by GitHub Actions ----
+
+#[derive(Deserialize)]
+struct Feed {
+    generated_at: u64,
+    items: Vec<FeedEntry>,
+}
+
+#[derive(Deserialize)]
+struct FeedEntry {
+    #[serde(flatten)]
+    repo: SearchRepo,
+    /// "tópico" and/or "busca", as the app's own searches say.
+    #[serde(default)]
+    sources: Vec<String>,
+    /// Whether the project has a release, and its tag, when the feed looked.
+    #[serde(default)]
+    released: Option<bool>,
+    #[serde(default)]
+    latest_tag: Option<String>,
+}
+
+/// The feed's ports, through the same filters as the app's own searches.
+fn from_feed(feed: Feed) -> Vec<Item> {
+    let at = feed.generated_at;
+    feed.items
+        .into_iter()
+        .filter_map(|e| {
+            let by_topic = e.sources.iter().any(|s| s == "tópico");
+            let first = if by_topic { "tópico" } else { "busca" };
+            let mut item = to_item(e.repo, first)?;
+            // A word search also finds trackers and software ports; a topic says it is a port.
+            if !by_topic && (looks_like_a_tool(&item.name, &item.description) || !about_a_game(&item.name, &item.description, &item.console)) {
+                return None;
+            }
+            for s in e.sources {
+                if (s == "tópico" || s == "busca") && !item.sources.contains(&s) {
+                    item.sources.push(s);
+                }
+            }
+            if e.released.is_some() {
+                item.released = e.released;
+                item.latest_tag = e.latest_tag;
+                item.release_checked = at;
+            }
+            Some(item)
+        })
+        .collect()
+}
+
+pub fn parse_feed(text: &str, now: u64) -> Result<(u64, Vec<Item>), String> {
+    let feed: Feed = serde_json::from_str(text).map_err(|e| format!("feed inválido: {e}"))?;
+    if feed.generated_at > now + 3600 || now.saturating_sub(feed.generated_at) > FEED_MAX_AGE_SECS {
+        return Err("feed antigo".into());
+    }
+    let at = feed.generated_at;
+    let items = from_feed(feed);
+    if items.is_empty() {
+        return Err("feed vazio".into());
+    }
+    Ok((at, items))
+}
+
+async fn read_feed(now: u64) -> Result<(u64, Vec<Item>), String> {
+    let resp = github::client().get(FEED_URL).send().await.map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(resp.status().to_string());
+    }
+    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.len() > FEED_MAX_BYTES {
+        return Err("feed grande demais".into());
+    }
+    parse_feed(&String::from_utf8_lossy(&bytes), now)
+}
+
+/// Release states the feed looked at more recently than the app did. A watched port that got a
+/// release says so, as when the app looks by itself.
+fn take_feed_releases(cache: &mut Cache, fresh: &[Item]) {
+    for f in fresh.iter().filter(|f| f.released.is_some()) {
+        let watched = cache.watching.iter().any(|w| w.eq_ignore_ascii_case(&f.repo));
+        let Some(item) = cache.items.iter_mut().find(|i| i.repo.eq_ignore_ascii_case(&f.repo)) else { continue };
+        if f.release_checked <= item.release_checked {
+            continue;
+        }
+        if watched && f.released == Some(true) {
+            let name = if item.game.is_empty() { item.name.clone() } else { format!("{} ({})", item.name, item.game) };
+            if let Some(n) = release_news(&name, item.latest_tag.as_deref(), item.released, f.latest_tag.as_deref()) {
+                cache.news.push(n);
+            }
+        }
+        item.released = f.released;
+        item.latest_tag = f.latest_tag.clone();
+        item.release_checked = f.release_checked;
+    }
+}
+
+// ---- Lures ----
+
+/// Words in a repository name that a port never needs and a lure always wants (whole words:
+/// "Crackdown" is a game).
+const LURE_WORDS: &[&str] = &["updated", "download", "downloads", "crack", "cracked", "torrent", "keygen", "repack", "activated", "setup"];
+/// The same in a description. "cheat" and "trainer" are not here: real ports list cheat menus.
+const LURE_PHRASES: &[&str] = &[" repack", " keygen", "dlc unlocker", "free download", "full version"];
+/// A description copied (or barely reworded) by this many different accounts is a lure campaign.
+const COPIES: usize = 4;
+/// Games that lure waves use while no real port can exist yet: projects younger than LURE_AGE_SECS
+/// about them, with no release, stay hidden.
+const LURE_GAMES: &[&str] = &["gta 6", "gta6", "gta vi", "gta-6", "gta-vi", "gtavi", "leonida"];
+const LURE_AGE_SECS: u64 = 90 * 86400;
+/// Only projects this young are compared for copies (old ones settled long ago).
+const COPY_WINDOW_SECS: u64 = 180 * 86400;
+
+fn word_set(text: &str) -> HashSet<String> {
+    text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 1).map(String::from).collect()
+}
+
+fn jaccard(a: &HashSet<String>, b: &HashSet<String>) -> f32 {
+    let inter = a.intersection(b).count();
+    let union = a.len() + b.len() - inter;
+    if union == 0 { 0.0 } else { inter as f32 / union as f32 }
+}
+
+/// Repositories (lowercase) that look like lures: download words in the name or description, a
+/// young project about a game lure waves use, or one of many near-copies of the same text made
+/// by different accounts (the "GTA 6 PC port" waves). Ports from the curated list are never marked.
+pub fn suspects(items: &[Item], now: u64) -> HashSet<String> {
+    let mut out = HashSet::new();
+    let candidates: Vec<&Item> = items.iter().filter(|i| !(i.recommended || i.sources.iter().any(|s| s == "lista"))).collect();
+    for i in &candidates {
+        let name = i.name.to_lowercase();
+        let words: Vec<&str> = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
+        let desc = format!(" {} ", i.description.to_lowercase());
+        let young = i.created.is_some_and(|c| now.saturating_sub(c) < LURE_AGE_SECS);
+        let text = format!("{} {}", name, desc);
+        if words.iter().any(|w| LURE_WORDS.contains(w))
+            || name.replace(['-', '_', ' ', '.'], "").contains("fullversion")
+            || LURE_PHRASES.iter().any(|p| desc.contains(p))
+            || (young && i.released != Some(true) && LURE_GAMES.iter().any(|g| text.contains(g)))
+        {
+            out.insert(i.repo.to_lowercase());
+        }
+    }
+    // Near-copies: groups joined by descriptions that share 70% of their words.
+    let recent: Vec<&Item> = candidates
+        .iter()
+        .copied()
+        .filter(|i| i.created.is_some_and(|c| now.saturating_sub(c) < COPY_WINDOW_SECS))
+        .collect();
+    let sets: Vec<HashSet<String>> = recent.iter().map(|i| word_set(&i.description)).collect();
+    let mut parent: Vec<usize> = (0..recent.len()).collect();
+    fn root(p: &mut Vec<usize>, mut k: usize) -> usize {
+        while p[k] != k {
+            p[k] = p[p[k]];
+            k = p[k];
+        }
+        k
+    }
+    for a in 0..recent.len() {
+        if sets[a].len() < 4 {
+            continue;
+        }
+        for b in a + 1..recent.len() {
+            if sets[b].len() >= 4 && jaccard(&sets[a], &sets[b]) >= 0.7 {
+                let (ra, rb) = (root(&mut parent, a), root(&mut parent, b));
+                parent[ra] = rb;
+            }
+        }
+    }
+    let mut groups: HashMap<usize, Vec<&Item>> = HashMap::new();
+    for k in 0..recent.len() {
+        let r = root(&mut parent, k);
+        groups.entry(r).or_default().push(recent[k]);
+    }
+    for list in groups.values() {
+        let owners: HashSet<String> = list.iter().map(|i| i.repo.split('/').next().unwrap_or("").to_lowercase()).collect();
+        if owners.len() >= COPIES {
+            out.extend(list.iter().map(|i| i.repo.to_lowercase()));
+        }
+    }
+    out
 }
 
 /// Joins the list and the searches: one item per repository, the list's game names kept.
@@ -479,7 +685,7 @@ pub fn absorb(old: Vec<Item>, fresh: Vec<Item>, now: u64, list_read: bool) -> Ve
                 }
                 o.seen = now;
             }
-            None => out.push(Item { seen: now, ..f }),
+            None => out.push(Item { seen: now, found: now, ..f }),
         }
     }
     out.retain(|o| {
@@ -493,7 +699,8 @@ pub fn absorb(old: Vec<Item>, fresh: Vec<Item>, now: u64, list_read: bool) -> Ve
 pub async fn refresh(path: &Path, force: bool) -> Cache {
     let mut old = load(path);
     let now = crate::library::now();
-    if !force && !old.items.is_empty() && old.searches == SEARCHES_VERSION && now.saturating_sub(old.fetched_at) < MAX_AGE_SECS {
+    let max_age = if old.feed_at > 0 { FEED_REFRESH_SECS } else { MAX_AGE_SECS };
+    if !force && !old.items.is_empty() && old.searches == SEARCHES_VERSION && now.saturating_sub(old.fetched_at) < max_age {
         return old;
     }
     // Lists saved before 0.53 came from the searches by stars and had no dates of their own.
@@ -518,21 +725,41 @@ pub async fn refresh(path: &Path, force: bool) -> Cache {
         }
     };
     let list_read = !list.is_empty();
+    let mut found = Vec::new();
+    let mut popular_done = false;
+    // The feed has every search, made with the repository's token: when it is there and new,
+    // the app searches nothing by itself.
+    let feed = read_feed(now).await;
+    let feed_at = match &feed {
+        Ok((at, _)) => *at,
+        Err(e) => {
+            // Before the first feed is published the address answers 404: not worth a line.
+            if !e.starts_with("404") {
+                errors.push(format!("feed do Shelfport: {e}"));
+            }
+            0
+        }
+    };
+    let feed_items = feed.map(|(_, items)| items).unwrap_or_default();
+    let searching = feed_items.is_empty();
+    if !searching {
+        found.extend(feed_items.iter().cloned());
+        popular_done = true;
+    }
     // Without a token only one kind of search fits in GitHub's minute: the popular ones every
     // 3 days, the recent ones the rest of the time.
     let popular_due = old.items.is_empty() || now.saturating_sub(old.popular_at) >= POPULAR_AGE_SECS;
     let mut kinds: Vec<&str> = Vec::new();
-    if popular_due {
+    if searching && popular_due {
         kinds.push("stars");
     }
-    if !popular_due || github::has_token() {
+    if searching && (!popular_due || github::has_token()) {
         kinds.push("updated");
     }
-    let mut found = Vec::new();
-    let mut popular_done = false;
+    let queries: &[&str] = if searching { QUERIES } else { &[] };
     // The word searches first: they find the new ports, and without a token only about ten
     // searches fit in GitHub's minute.
-    'words: for q in QUERIES {
+    'words: for q in queries {
         match search_words(q, "updated").await {
             Ok(items) => found.extend(items),
             Err(e) => {
@@ -574,6 +801,8 @@ pub async fn refresh(path: &Path, force: bool) -> Cache {
         return Cache { errors, ..old };
     }
     let watching = old.watching.clone();
+    let known: HashSet<String> = old.items.iter().map(|i| i.repo.to_lowercase()).collect();
+    let had_list = !old.items.is_empty();
     let mut cache = Cache {
         fetched_at: now,
         items: absorb(old.items, fresh, now, list_read),
@@ -582,7 +811,13 @@ pub async fn refresh(path: &Path, force: bool) -> Cache {
         popular_at: if popular_done { now } else { old.popular_at },
         watching,
         news: Vec::new(),
+        feed_at,
+        fresh: Vec::new(),
     };
+    if had_list {
+        cache.fresh = cache.items.iter().filter(|i| !known.contains(&i.repo.to_lowercase())).map(|i| i.repo.clone()).collect();
+    }
+    take_feed_releases(&mut cache, &feed_items);
     check_releases(&mut cache, now).await;
     // A port watched or let go while GitHub was being asked stays as the player left it.
     cache.watching = load(path).watching;
@@ -963,6 +1198,80 @@ mod tests {
         assert!(about_a_game("cool_fox", "cool_fox: Leading CGBJ runtime continuation for GTA VI PC", ""));
         assert!(about_a_game("Hookshot", "Hookshot Is A Native PC Recompilation Of The Switch 2 Ocarina Of Time Remake", ""));
         assert!(!looks_like_a_tool("HeyListen", "A Native Recompilation for The Legend of Zelda Ocarina of Time Remake on Switch 2"));
+    }
+
+    #[test]
+    fn feed_items_go_through_the_same_filters() {
+        let now = 2_000_000_000;
+        let text = format!(
+            r#"{{"version":1,"generated_at":{g},"items":[
+            {{"full_name":"a/zelda-recomp","name":"zelda-recomp","description":"Static recompilation of Zelda","stargazers_count":50,"topics":["n64recomp"],"sources":["tópico"],"released":true,"latest_tag":"v1.0"}},
+            {{"full_name":"b/redis-port","name":"redis-port","description":"Native port of Redis to Windows","stargazers_count":90,"topics":[],"sources":["busca"]}},
+            {{"full_name":"c/awesome-ports","name":"awesome-ports","description":"A list","stargazers_count":900,"topics":[],"sources":["tópico"]}},
+            {{"full_name":"d/old","name":"old","description":"x","stargazers_count":9,"archived":true,"topics":[],"sources":["tópico"]}}
+            ]}}"#,
+            g = now - 600
+        );
+        let (at, items) = parse_feed(&text, now).unwrap();
+        assert_eq!(at, now - 600);
+        let repos: Vec<&str> = items.iter().map(|i| i.repo.as_str()).collect();
+        assert_eq!(repos, vec!["a/zelda-recomp"]);
+        assert_eq!(items[0].console, "Nintendo 64");
+        assert_eq!(items[0].released, Some(true));
+        assert_eq!(items[0].release_checked, now - 600);
+        // A feed from yesterday is not used: the app searches by itself.
+        let old = text.replace(&format!("{}", now - 600), &format!("{}", now - 13 * 3600));
+        assert!(parse_feed(&old, now).is_err());
+    }
+
+    #[test]
+    fn lure_waves_are_marked_and_real_ports_are_not() {
+        let now = 2_000_000_000;
+        let item = |repo: &str, desc: &str| Item {
+            repo: repo.into(),
+            name: repo.split('/').nth(1).unwrap().into(),
+            description: desc.into(),
+            sources: vec!["tópico".into()],
+            created: Some(now - 5 * 86400),
+            ..Default::default()
+        };
+        let mut items = vec![
+            item("neutron/gta6-pc-gta-6-updated", "GTA 6 PC"),
+            item("real/Free-Riders-Recompiled", "Native PC port of Free Riders"),
+            item("x/MarathonRecomp", "An unofficial PC port of the Xbox 360 version of Sonic"),
+            item("y/ShadowRecomp", "An unofficial PC port of the Xbox 360 version of Shadow"),
+            item("z/EdgeOfTimeRecomp", "An unofficial PC port of the Xbox 360 version of Sonic Edge"),
+            item("saulob/crackdown-xbox360-recompiled", "Crackdown native PC port via static recompilation"),
+            item("t/turok-evolution-recomp", "Turok Evolution recompiled for PC, with a cheat menu"),
+            item("u/steam-dlc-unlocker", "Steam DLC unlocker for every game"),
+            item("v/leonida-port", "Bringing Leonida to PC"),
+        ];
+        for owner in ["aa", "bb", "cc", "dd"] {
+            items.push(item(&format!("{owner}/Port-{owner}"), &format!("Fork of KytyPS5 focused on running the game on PC with Vulkan by {owner}")));
+        }
+        // The curated list is trusted even when a copy shares its text.
+        let mut listed = item("list/Port-list", "Fork of KytyPS5 focused on running the game on PC with Vulkan by list");
+        listed.sources = vec!["lista".into()];
+        items.push(listed);
+        let s = suspects(&items, now);
+        assert!(s.contains("neutron/gta6-pc-gta-6-updated"));
+        assert!(s.contains("aa/port-aa") && s.contains("dd/port-dd"), "four accounts with the same text");
+        assert!(s.contains("u/steam-dlc-unlocker") && s.contains("v/leonida-port"));
+        assert!(!s.contains("real/free-riders-recompiled"));
+        assert!(!s.contains("saulob/crackdown-xbox360-recompiled"), "Crackdown is a game, not a crack");
+        assert!(!s.contains("t/turok-evolution-recomp"), "a cheat menu is a feature");
+        assert!(!s.contains("x/marathonrecomp"), "three projects that start alike are not a wave");
+        assert!(!s.contains("list/port-list"));
+        assert_eq!(s.len(), 7);
+    }
+
+    #[test]
+    fn new_ports_remember_when_they_came_in() {
+        let fresh = vec![Item { repo: "a/new".into(), ..Default::default() }];
+        let old = vec![Item { repo: "b/old".into(), seen: 10, found: 0, ..Default::default() }];
+        let out = absorb(old, fresh, 1000, false);
+        assert_eq!(out.iter().find(|i| i.repo == "a/new").unwrap().found, 1000);
+        assert_eq!(out.iter().find(|i| i.repo == "b/old").unwrap().found, 0);
     }
 
     #[test]
