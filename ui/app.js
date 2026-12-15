@@ -5373,6 +5373,8 @@ function tvMeta(pairs) {
   return `<div class="tv-meta">${pairs.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>`;
 }
 
+const tvLong = (t) => (t.length > 34 ? ' class="longer"' : t.length > 20 ? ' class="long"' : '');
+
 // The text above the row: what is chosen and the facts that matter for it.
 function tvInfo(x) {
   if (!x && tvFilter && TV_PLAYABLE.includes(TV_SECTIONS[tvSection][0])) {
@@ -5392,7 +5394,7 @@ function tvInfo(x) {
   const fam = `<div class="tv-fam">${esc(g.family || '')}${g.port_name ? ` · ${esc(g.port_name)}` : ''}</div>`;
   const s = TV_SECTIONS[tvSection][0];
   if (s === 'conquistas') {
-    return `${fam}<h1>${esc(g.title)}</h1>${tvMeta([['Conquistas', `${x.done} de ${x.total}`], ['Completo', `${x.total ? Math.round((x.done / x.total) * 100) : 0}%`]])}`;
+    return `${fam}<h1${tvLong(g.title)}>${esc(g.title)}</h1>${tvMeta([['Conquistas', `${x.done} de ${x.total}`], ['Completo', `${x.total ? Math.round((x.done / x.total) * 100) : 0}%`]])}`;
   }
   const ach = achSummary && achSummary.games.find(([id]) => id === g.id);
   const pairs = [
@@ -5401,7 +5403,7 @@ function tvInfo(x) {
   ];
   if (ach && ach[3]) pairs.push(['Conquistas', `${ach[2]} de ${ach[3]}`]);
   const note = g.resume ? `<p class="tv-resume">“${esc(g.resume.text)}” · ${daysAgo(g.resume.at)}</p>` : '';
-  return `${fam}<h1>${esc(g.title)}</h1>${tvMeta(pairs)}${note}`;
+  return `${fam}<h1${tvLong(g.title)}>${esc(g.title)}</h1>${tvMeta(pairs)}${note}`;
 }
 
 // The art of the chosen game behind everything: its banner, else its cover.
@@ -5465,7 +5467,9 @@ function renderTv() {
   const p = profiles && profiles.active;
   const ach = achSummary ? `<span class="tv-trophy">${achSummary.unlocked} conquistas</span>` : '';
   const shoulder = (k, kb) => `<span class="tv-key">${padKind !== null ? padName(k) : kb}</span>`;
-  $('#tv').innerHTML = `
+  const overlay = tvOverlayHtml();
+  const key = [tvSection, tvFilter, tvGuide === null, overlay.trim() !== '', list.map((y) => (y.game ? y.game.id : y.item.title)).join(',')].join('|');
+  tvPaint(`
     <div class="tv-art${art ? '' : ' no-art'}"${art ? ` style="background-image:url('${art.replace(/'/g, '%27')}')${p && art === p.banner ? `;background-position:${bannerPos(p)}` : ''}"` : ''}></div>
     <div class="tv-scrim"></div>
     <header class="tv-top">
@@ -5487,19 +5491,89 @@ function renderTv() {
           <p class="muted">${achSummary ? `${achSummary.unlocked} conquistas · ${achSummary.points} pontos` : ''}</p></div></div>
         <ul>${tvGuideItems().map(([k, label], i) => `<li class="${i === tvGuide ? 'on' : ''}" data-g="${i}">${esc(label)}</li>`).join('')}</ul>
       </aside>`}
-    ${tvOverlayHtml()}`;
+    ${overlay}`, key);
   tvSlide = '';
   tvSearchPaint();
   tvSurprisePaint();
-  document.querySelectorAll('#tv [data-filter]').forEach((el) => el.addEventListener('click', () => tvFilterStep(Number(el.dataset.filter) - tvFilter)));
-  document.querySelectorAll('#tv .tv-tile').forEach((el) => el.addEventListener('click', () => {
-    const i = Number(el.dataset.i);
-    if (i === tvSel[TV_SECTIONS[tvSection][0]]) tvOk();
-    else tvMove(i - tvSel[TV_SECTIONS[tvSection][0]]);
-  }));
-  document.querySelectorAll('#tv [data-sec]').forEach((el) => el.addEventListener('click', () => tvGoSection(Number(el.dataset.sec) - tvSection)));
-  document.querySelectorAll('#tv [data-tv]').forEach((el) => el.addEventListener('click', () => tvAction(el.dataset.tv)));
-  document.querySelectorAll('#tv [data-g]').forEach((el) => el.addEventListener('click', () => { tvGuide = Number(el.dataset.g); tvGuideOk(); }));
+}
+
+// One click handler for the whole TV screen: its parts are kept between paints.
+$('#tv').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-g], [data-tv], [data-sec], [data-filter], .tv-tile');
+  if (!t || !tvOn) return;
+  const s = TV_SECTIONS[tvSection][0];
+  if (t.dataset.g !== undefined) { tvGuide = Number(t.dataset.g); tvGuideOk(); }
+  else if (t.dataset.tv) tvAction(t.dataset.tv);
+  else if (t.dataset.sec !== undefined) tvGoSection(Number(t.dataset.sec) - tvSection);
+  else if (t.dataset.filter !== undefined) tvFilterStep(Number(t.dataset.filter) - tvFilter);
+  else if (Number(t.dataset.i) === tvSel[s]) tvOk();
+  else tvMove(Number(t.dataset.i) - tvSel[s]);
+});
+
+// The same screen with another game chosen: only what changed is touched. The row keeps its
+// tiles (so it slides and the chosen one grows), the art fades into the next one and the text
+// swaps with a short rise. Anything else (another section, filter, the guide, an overlay) is
+// drawn anew.
+let tvPaintKey = '';
+function tvPaint(html, key) {
+  const root = $('#tv');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const fresh = [...tpl.content.children];
+  const old = [...root.children].filter((el) => !el.classList.contains('tv-art'));
+  const next = fresh.filter((el) => !el.classList.contains('tv-art'));
+  const stage = root.querySelector('.tv-stage');
+  const nstage = tpl.content.querySelector('.tv-stage');
+  const same = key === tvPaintKey && stage && nstage && !tvSlide && old.length === next.length
+    && old.every((el, i) => el.tagName === next[i].tagName && el.classList[0] === next[i].classList[0]);
+  tvPaintKey = key;
+  if (!same) {
+    root.innerHTML = html;
+    return;
+  }
+  // The art: the new picture fades in over the old one, which then goes.
+  const nart = tpl.content.querySelector('.tv-art');
+  const arts = root.querySelectorAll('.tv-art');
+  const top = arts[arts.length - 1];
+  if (nart && (!top || top.getAttribute('style') !== nart.getAttribute('style') || top.className.replace(' fade-in', '') !== nart.className)) {
+    arts.forEach((a, i) => { if (i < arts.length - 1) a.remove(); });
+    nart.classList.add('fade-in');
+    if (top) top.after(nart); else root.prepend(nart);
+    nart.addEventListener('animationend', (e) => {
+      if (e.animationName !== 'tv-art-in') return;
+      nart.classList.remove('fade-in');
+      root.querySelectorAll('.tv-art').forEach((a) => { if (a !== nart) a.remove(); });
+    });
+  }
+  old.forEach((el, i) => {
+    const n = next[i];
+    if (el === stage) return;
+    if (el.outerHTML !== n.outerHTML) el.replaceWith(n);
+  });
+  // The stage: filters as they are, the text swapped, the row moved tile by tile.
+  [...nstage.children].forEach((n) => {
+    const el = stage.querySelector(':scope > .' + n.classList[0]);
+    if (!el) return;
+    if (n.classList.contains('tv-info')) {
+      if (el.innerHTML !== n.innerHTML) {
+        el.innerHTML = n.innerHTML;
+        el.classList.remove('swap');
+        void el.offsetWidth;
+        el.classList.add('swap');
+      }
+    } else if (n.classList.contains('tv-row')) {
+      el.setAttribute('style', n.getAttribute('style') || '');
+      const tiles = el.children;
+      [...n.children].forEach((t, i) => {
+        const o = tiles[i];
+        if (!o) return;
+        if (o.className !== t.className) o.className = t.className;
+        if (o.innerHTML !== t.innerHTML) o.innerHTML = t.innerHTML;
+      });
+    } else if (el.outerHTML !== n.outerHTML) {
+      el.replaceWith(n);
+    }
+  });
 }
 
 function tvAction(what) {
@@ -5634,6 +5708,7 @@ async function tvOpen() {
 }
 
 async function tvClose() {
+  tvPaintKey = '';
   tvOn = false;
   tvGuide = null;
   clearInterval(tvClock);

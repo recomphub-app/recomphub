@@ -1915,3 +1915,36 @@ body.no-motion .tv-art { animation: none; }
   background: radial-gradient(60% 70% at 72% 28%, rgba(217, 180, 90, .2), transparent 70%),
               radial-gradient(40% 50% at 20% 90%, rgba(217, 180, 90, .08), transparent 70%), #0c0b0a;
 }
+
+/* ---- 0.67: moving through the TV row ---- */
+/* The row glides to the next game; the one chosen grows while the last one shrinks. */
+.tv { --tv-ease: cubic-bezier(.22, .8, .24, 1); }
+.tv-row { transition: transform .42s var(--tv-ease); }
+.tv-tile { transition: width .38s var(--tv-ease), height .38s var(--tv-ease), filter .3s, box-shadow .3s, opacity .3s, visibility 0s; }
+/* Games passed fade as they slide out to the left, instead of vanishing. */
+.tv-tile.past { visibility: hidden; opacity: 0; transition: width .38s var(--tv-ease), height .38s var(--tv-ease), opacity .22s, visibility 0s .22s; }
+.tv-tile.tv-boxed .gbox { transition: transform .42s var(--tv-ease); }
+.tv-tile.tv-boxed.near .gbox { transition: transform .42s var(--tv-ease); }
+/* The art of the next game fades in over the last one. */
+.tv-art.fade-in { animation: tv-art-in .55s ease-out both, tv-drift 40s ease-in-out infinite alternate; }
+@keyframes tv-art-in { from { opacity: 0; } }
+/* The name and its facts rise into place. */
+.tv-info.swap > * { animation: tv-info-in .36s var(--tv-ease) both; }
+.tv-info.swap > :nth-child(2) { animation-delay: .03s; }
+.tv-info.swap > :nth-child(3) { animation-delay: .06s; }
+.tv-info.swap > :nth-child(4) { animation-delay: .09s; }
+@keyframes tv-info-in { from { opacity: 0; transform: translateY(10px); } }
+/* Long names: smaller, two lines at most, so the facts stay clear of the row. */
+.tv-info h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em; }
+.tv-info h1.long { font-size: min(7.4vh, 5.6vw); }
+.tv-info h1.longer { font-size: min(6vh, 4.6vw); }
+body.no-motion .tv-row, body.no-motion .tv-tile, body.no-motion .tv-tile .gbox { transition: none; }
+body.no-motion .tv-art.fade-in, body.no-motion .tv-info.swap > * { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tv-row, .tv-tile, .tv-tile .gbox { transition: none; }
+  .tv-art.fade-in, .tv-info.swap > * { animation: none; }
+}
+/* A long name in the bottom bar is cut, so the other buttons stay on one line. */
+.tv-tray { align-items: center; }
+.tv-tray span { white-space: nowrap; }
+.tv-tray .tv-main { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
