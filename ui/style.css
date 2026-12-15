@@ -1838,3 +1838,14 @@ body.no-motion .home-art, body.no-motion .home-poster { transition: opacity .2s 
 body.no-motion .home-tile, body.no-motion .home-tile.on { transition: none; }
 body.no-motion .home-tile.on::after, body.no-motion .home-info.swap > * { animation: none; }
 body.home-on { overflow-x: clip; }
+/* Games without a cover: a dark case with the title set large, lit by the accent, not a blank box. */
+.home-tile:not(.home-all):not(:has(img.in)) {
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    linear-gradient(170deg, #26252c, #121215 70%);
+}
+.home-tile:not(:has(img.in)) .home-tile-name {
+  inset: auto 10px 12px; font-size: clamp(12px, 1.5vh, 15px); line-height: 1.12;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+.home-tile.on:not(:has(img.in)) .home-tile-name { font-size: clamp(15px, 2vh, 19px); }
