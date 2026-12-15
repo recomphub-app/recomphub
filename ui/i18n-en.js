@@ -1795,5 +1795,14 @@ window.SHELFPORT_EN = {
 "fechar": "close",
 "voltar": "back",
 "Jogados há pouco": "Played recently",
-"Todos os jogos": "All games"
+"Todos os jogos": "All games",
+"1 port novo chegou na Comunidade.": "1 new port arrived in Community.",
+"{} ports novos chegaram na Comunidade.": "{} new ports arrived in Community.",
+". Forks entram quando têm 20 estrelas ou mais. Um port sai da lista depois de 90 dias sem aparecer em nenhuma busca.": ". Forks come in when they have 20 stars or more. A port leaves the list after 90 days without showing up in any search.",
+"A cada 2 horas o GitHub do Shelfport faz todas essas buscas e publica a lista. O Shelfport lê essa lista a cada hora, sem gastar o seu limite do GitHub, e só busca sozinho quando ela não pode ser lida.": "Every 2 hours Shelfport's GitHub runs all of these searches and publishes the list. Shelfport reads that list every hour without using your GitHub limit, and only searches by itself when the list cannot be read.",
+"Projetos com cara de isca ficam escondidos: o mesmo texto copiado por quatro contas ou mais, ou nomes com download, crack ou updated. Eles aparecem em Situação, se você quiser conferir.": "Projects that look like lures stay hidden: the same text copied by four accounts or more, or names with download, crack or updated. They show up under Status if you want to check them.",
+"Estes parecem isca": "These look like lures",
+"Cópias em massa do mesmo texto e nomes de download são o jeito de quem espalha vírus fingindo ser um port. Não baixe nada daqui.": "Mass copies of the same text and download-style names are how malware spreaders pose as ports. Do not download anything from here.",
+"Chegaram esta semana": "Arrived this week",
+"Escondidos, parecem isca ({})": "Hidden, look like lures ({})"
 };

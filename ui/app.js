@@ -4312,12 +4312,28 @@ listen('tauri://drag-drop', async (e) => {
 });
 listen('notify', (e) => toast(String(e.payload), true));
 listen('community-news', (e) => toast(String(e.payload)));
-setTimeout(() => invoke('get_community', { force: false }).then((d) => { communityData = d; }).catch(() => {}), 45000);
-setInterval(() => invoke('get_community', { force: false }).then((d) => { communityData = d; if (tab === 'community' && !openId) render(); }).catch(() => {}), 6 * 3600 * 1000 + 60000);
+// The list comes from the feed GitHub Actions makes every 2 hours; Rust reads it again after an hour,
+// so asking every 20 minutes costs nothing when nothing is due.
+setTimeout(() => invoke('get_community', { force: false }).then(takeCommunity).catch(() => {}), 20000);
+setInterval(() => invoke('get_community', { force: false }).then(takeCommunity).catch(() => {}), 20 * 60 * 1000);
 
 // ---- Aba Comunidade: ports from the awesome list and GitHub topics, not verified ----
 
-let communityData = null;      // { items, fetched_at, errors, list_page }
+let communityData = null;      // { items, hidden, fetched_at, errors, list_page, fresh, from_feed }
+let communityAutoAt = 0;       // when opening the tab last asked for a newer list
+
+// Every list from get_community comes through here: what looks like a lure goes aside (shown only
+// when asked for), and ports that just came in are announced.
+function takeCommunity(d) {
+  if (!d || !Array.isArray(d.items)) return communityData;
+  const all = d.items;
+  d.hidden = all.filter((i) => i.suspect);
+  d.items = all.filter((i) => !i.suspect);
+  communityData = d;
+  if (d.fresh > 0) toast(d.fresh === 1 ? '1 port novo chegou na Comunidade.' : `${d.fresh} ports novos chegaram na Comunidade.`);
+  if (!openId && (tab === 'community' || tab === 'discover') && !communityLoading) render();
+  return d;
+}
 let communityAsked = false;    // asked once by itself; after a failure, only Atualizar asks again
 let communityArt = null;       // id -> [data URL, source], filled as pictures are found
 let artRender = null;
@@ -4358,7 +4374,7 @@ async function loadCommunity(force) {
   communityLoading = true;
   render();
   try {
-    communityData = await call('get_community', { force });
+    takeCommunity(await call('get_community', { force }));
   } finally {
     communityLoading = false;
     render();
@@ -4376,6 +4392,12 @@ const COMMUNITY_SORTS = [
 ];
 // Created on GitHub in the last two weeks.
 const isNewPort = (i) => !!i.created && Date.now() / 1000 - i.created < 14 * 86400;
+// Came into the list this week: created this week, or a young project found this week.
+function arrivedNow(i) {
+  const now = Date.now() / 1000;
+  if (i.created && now - i.created < 7 * 86400) return true;
+  return !!i.found && now - i.found < 7 * 86400 && (!i.created || now - i.created < 120 * 86400);
+}
 const byName = (a, b) => (a.game || a.name).localeCompare(b.game || b.name, 'pt-BR');
 // "Em alta": stars that keep counting while the project is alive. A project pushed today keeps
 // all of them; one untouched for a month, half; for a year, about a twelfth.
@@ -4417,8 +4439,17 @@ function renderCommunityGrid() {
     communityAsked = true;
     loadCommunity(false).catch(() => {});
   }
+  // A list over an hour old is asked again when the tab opens; what is there shows meanwhile.
+  if (communityData && !communityLoading && Date.now() / 1000 - communityData.fetched_at > 3600 && Date.now() - communityAutoAt > 5 * 60000) {
+    communityAutoAt = Date.now();
+    setTimeout(() => loadCommunity(false).catch(() => {}), 0);
+  }
   if (!communityArt) loadCommunityArt();
-  const data = communityData || { items: [], errors: [], fetched_at: 0 };
+  const data = communityData || { items: [], hidden: [], errors: [], fetched_at: 0 };
+  const hidden = data.hidden || [];
+  if (communityState === 'suspect' && !hidden.length) communityState = '';
+  const plain = !search && !tagFilter && !communityState;
+  const arrived = plain ? data.items.filter(arrivedNow).sort((a, b) => (b.stars || 0) - (a.stars || 0) || (b.created || 0) - (a.created || 0)).slice(0, 12) : [];
   head.innerHTML = `
     <div class="trust-warn" role="note">
       <span class="trust-icon" aria-hidden="true">!</span>
@@ -4438,12 +4469,28 @@ function renderCommunityGrid() {
           , de buscas no GitHub pelas palavras recomp, recompilation, "PC port" e "native port" no nome ou na descrição (com 5
           estrelas ou mais; rastreadores, arquivos e launchers ficam de fora) e dos projetos com os tópicos <code>pc-port</code>, <code>native-port</code>, <code>game-port</code>,
           <code>pc-ports</code>, <code>unofficial-port</code>, <code>n64recomp</code>, <code>xenonrecomp</code>, <code>rexglue</code>,
-          <code>ps3recomp</code> e <code>ps2recomp</code>. Forks entram quando têm 20 estrelas ou mais. A cada 6 horas o
-          Shelfport procura os projetos novos e os que mudaram, e a cada 3 dias os mais populares. Um port sai da lista
-          depois de 90 dias sem aparecer em nenhuma busca. Com um token do GitHub em Configurações, as duas buscas rodam juntas.</p>
+          <code>ps3recomp</code> e <code>ps2recomp</code>. Forks entram quando têm 20 estrelas ou mais. Um port sai da lista
+          depois de 90 dias sem aparecer em nenhuma busca.</p>
+        <p class="muted">A cada 2 horas o GitHub do Shelfport faz todas essas buscas e publica a lista. O Shelfport lê essa lista
+          a cada hora, sem gastar o seu limite do GitHub, e só busca sozinho quando ela não pode ser lida.</p>
+        <p class="muted">Projetos com cara de isca ficam escondidos: o mesmo texto copiado por quatro contas ou mais, ou nomes
+          com download, crack ou updated. Eles aparecem em Situação, se você quiser conferir.</p>
       </details>
     </div>
-    ${data.errors.length ? `<p class="muted">Não consegui ler: ${data.errors.map(esc).join('; ')}.</p>` : ''}`;
+    ${communityState === 'suspect' ? `<div class="trust-warn danger" role="note"><span class="trust-icon" aria-hidden="true">!</span>
+      <div><b>Estes parecem isca</b><p>Cópias em massa do mesmo texto e nomes de download são o jeito de quem espalha vírus
+        fingindo ser um port. Não baixe nada daqui.</p></div></div>` : ''}
+    ${data.errors.length ? `<p class="muted">Não consegui ler: ${data.errors.map(esc).join('; ')}.</p>` : ''}
+    ${arrived.length ? `<section class="arrived" aria-label="Chegaram esta semana">
+      <h3>Chegaram esta semana <span class="count">${arrived.length}</span></h3>
+      <div class="arrived-row">${arrived.map((i) => `
+        <button class="arrived-card" data-repo="${esc(i.repo)}">
+          ${communityCover(i)}
+          <span class="arrived-title">${esc(i.game || i.name)}</span>
+          <span class="arrived-meta">${[i.console ? esc(i.console) : '', i.stars != null ? `★ ${i.stars}` : ''].filter(Boolean).join(' · ')}</span>
+        </button>`).join('')}</div>
+    </section>` : ''}`;
+  head.querySelectorAll('.arrived-card').forEach((el) => el.addEventListener('click', () => openGame('c:' + el.dataset.repo)));
   head.querySelector('[data-cact=refresh]').addEventListener('click', () => loadCommunity(true));
   const lp = head.querySelector('[data-clink]');
   if (lp && lp.dataset.clink) lp.addEventListener('click', () => call('open_link', { url: lp.dataset.clink }));
@@ -4453,13 +4500,14 @@ function renderCommunityGrid() {
   const perConsole = (c) => data.items.filter((i) => i.console === c).length;
   $('#tagbar').innerHTML = selectHtml('console-select', 'Console', tagFilter || '',
     [['', `Todos (${data.items.length})`], ...consoles.map((c) => [c, `${c} (${perConsole(c)})`])])
-    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${(data.watching || []).length})`]])
+    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${(data.watching || []).length})`],
+      ...(hidden.length ? [['suspect', `Escondidos, parecem isca (${hidden.length})`]] : [])])
     + selectHtml('sort-select', 'Ordenar', communitySort, COMMUNITY_SORTS);
   $('#console-select').addEventListener('change', (e) => { tagFilter = e.target.value || null; render(); });
   $('#state-select').addEventListener('change', (e) => { communityState = e.target.value; render(); });
   $('#sort-select').addEventListener('change', (e) => { communitySort = e.target.value; render(); });
 
-  const list = data.items.filter(communityMatches).sort(COMMUNITY_ORDER[communitySort] || COMMUNITY_ORDER.recommended);
+  const list = (communityState === 'suspect' ? hidden : data.items).filter(communityMatches).sort(COMMUNITY_ORDER[communitySort] || COMMUNITY_ORDER.recommended);
   const empty = $('#empty');
   empty.hidden = list.length > 0 || communityLoading;
   empty.textContent = data.items.length ? 'Nenhum port com esse filtro.' : 'Nenhum port carregado. Verifique a internet e clique em "Atualizar".';
@@ -4471,7 +4519,7 @@ function renderCommunityGrid() {
         <div class="title">${esc(i.game || i.name)}</div>
         <div>
           ${i.console ? `<span class="chip family">${esc(i.console)}</span>` : ''}
-          ${isNewPort(i) ? '<span class="chip new">Novo</span>' : ''}
+          ${isNewPort(i) || arrivedNow(i) ? '<span class="chip new">Novo</span>' : ''}
           ${inProgress(i) ? '<span class="chip wip">Em andamento</span>' : ''}
           ${isWatched(i) ? '<span class="chip watching">Acompanhando</span>' : ''}
           ${i.recommended ? '<span class="chip fav">⭐ Recomendado</span>' : ''}
@@ -4497,7 +4545,7 @@ function communityWarning() {
 }
 
 function renderCommunityItem(repo) {
-  const i = communityData && communityData.items.find((x) => x.repo === repo);
+  const i = communityData && (communityData.items.find((x) => x.repo === repo) || (communityData.hidden || []).find((x) => x.repo === repo));
   if (!i) { openId = null; render(); return; }
   const id = communityId(repo);
   const rel = communityRelease[repo];
@@ -4611,7 +4659,7 @@ function renderCommunityItem(repo) {
       justInstalled = g.id;
       setGame(g);
       delete progress[id];
-      communityData = await invoke('get_community', { force: false });
+      takeCommunity(await invoke('get_community', { force: false }));
       openGame(g.id);
       toast(g.status === 'needs_copy'
         ? `${g.title} instalado. Agora escolha a sua cópia do jogo, logo abaixo do Jogar.`
@@ -6447,7 +6495,7 @@ function refreshAllCovers() {
   for (const id of Object.keys(metaCache)) if (!metaCache[id].cached) delete metaCache[id];
   coverTried.clear();
   coversInBackground();
-  invoke('get_community', { force: false }).then((d) => { communityData = d; }).catch(() => {});
+  invoke('get_community', { force: false }).then(takeCommunity).catch(() => {});
 }
 
 async function setupAct(what, el) {

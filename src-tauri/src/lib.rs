@@ -1520,6 +1520,8 @@ struct CommunityItemView {
     catalog_id: Option<String>,
     /// Already in the library as a community port: its id.
     installed_id: Option<String>,
+    /// Looks like a lure (community::suspects): hidden unless the player asks.
+    suspect: bool,
 }
 
 #[derive(Serialize)]
@@ -1532,6 +1534,10 @@ struct CommunityView {
     watching: Vec<String>,
     /// Watched ports that got a first or new release on this refresh.
     news: Vec<String>,
+    /// Ports (not lures) that came into the list on this refresh.
+    fresh: usize,
+    /// The list came from the feed made by GitHub Actions.
+    from_feed: bool,
 }
 
 /// The catalog port for a repository, also when the project moved (same repository name).
@@ -1559,19 +1565,33 @@ async fn get_community(app: AppHandle, force: bool) -> CommunityView {
         community_art::fill(app.clone(), dir.clone(), dir.join("meta"), cache.items.clone(), keys);
     }
     let lib = state.library.lock().unwrap();
+    let suspects = community::suspects(&cache.items, crate::library::now());
+    let fresh = cache.fresh.iter().filter(|r| !suspects.contains(&r.to_lowercase())).count();
     let items = cache
         .items
         .into_iter()
         .map(|item| {
             let id = community::id_for(&item.repo);
+            let installed_id = lib.games.contains_key(&id).then_some(id);
             CommunityItemView {
                 catalog_id: catalog_for_repo(&item.repo).map(|g| g.id.clone()),
-                installed_id: lib.games.contains_key(&id).then_some(id),
+                // A port the player installed or that is in the catalog is never hidden.
+                suspect: installed_id.is_none() && catalog_for_repo(&item.repo).is_none() && suspects.contains(&item.repo.to_lowercase()),
+                installed_id,
                 item,
             }
         })
         .collect();
-    CommunityView { items, fetched_at: cache.fetched_at, errors: cache.errors, list_page: community::LIST_PAGE, watching: cache.watching, news: cache.news }
+    CommunityView {
+        items,
+        fetched_at: cache.fetched_at,
+        errors: cache.errors,
+        list_page: community::LIST_PAGE,
+        watching: cache.watching,
+        news: cache.news,
+        fresh,
+        from_feed: cache.feed_at > 0,
+    }
 }
 
 /// "Avisar quando sair" / "Parar de acompanhar".
