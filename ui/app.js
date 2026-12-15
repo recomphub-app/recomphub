@@ -359,7 +359,7 @@ function inTab(g, t = tab) {
   if (t === 'port') return g.kind === 'port' || g.kind === 'community';
   if (t === 'emu') return g.kind === 'emulated';
   if (STORE_TABS.includes(t)) return storeTab(g) === t;
-  if (t === 'pc_game') return g.kind === 'pc_game' && !g.store;
+  if (t === 'pc_game') return g.kind === 'pc_game';
   return t === 'all';
 }
 
@@ -369,7 +369,7 @@ function markTabs() {
     const t = b.dataset.tab;
     const n = t === 'community' ? (communityData ? communityData.items.length : null) : games.filter((g) => inTab(g, t)).length;
     const look = (profiles && profiles.active && profiles.active.look) || {};
-    b.hidden = (look.hidden_tabs || []).includes(t) || ((STORE_TABS.includes(t) || t === 'emu') && !n && tab !== t);
+    b.hidden = (look.hidden_tabs || []).includes(t) || (t !== 'all' && t !== 'community' && !n && tab !== t);
     if (!b.dataset.label) b.dataset.label = b.textContent;
     b.innerHTML = `${esc(b.dataset.label)}${n === null ? '' : ` <span class="count">${n}</span>`}`;
     b.classList.toggle('on', t === tab);
@@ -391,7 +391,7 @@ function libraryOrder(a, b) {
     || a.title.localeCompare(b.title, 'pt-BR');
 }
 
-const tagsOf = (g) => (tab === 'discover' ? g.catalog_tags : tab === 'emu' ? [g.family] : g.tags);
+const tagsOf = (g) => (tab === 'discover' ? g.catalog_tags : tab === 'emu' ? [g.family] : tab === 'pc_game' ? [g.store ? g.family : 'Sem loja'] : g.tags);
 
 function matchesSearch(g) {
   if (!search) return true;
@@ -413,7 +413,7 @@ function renderTabs() {
   const discover = tab === 'discover';
   const count = (t) => shown.filter((g) => tagsOf(g).includes(t)).length;
   const byConsole = discover || tab === 'emu';
-  $('#tagbar').innerHTML = tags.length ? selectHtml('tag-select', byConsole ? 'Console' : 'Etiqueta', tagFilter || '',
+  $('#tagbar').innerHTML = tags.length > (tab === 'pc_game' ? 1 : 0) ? selectHtml('tag-select', byConsole ? 'Console' : tab === 'pc_game' ? 'Loja' : 'Etiqueta', tagFilter || '',
     [['', byConsole ? 'Todos' : 'Todas'], ...tags.map((t) => [t, `${t} (${count(t)})`])]) : '';
   const sel = $('#tag-select');
   if (sel) sel.addEventListener('change', () => { tagFilter = sel.value || null; render(); });
@@ -510,10 +510,17 @@ function homeGames() {
 function homeOn() {
   const p = profiles && profiles.active;
   const l = (p && p.look) || {};
-  return !openId && !tvOn && tab === 'all' && !tagFilter && !search && l.banner_home !== false && games.some((g) => g.in_library && !g.hidden);
+  return !openId && !tvOn && tab !== 'discover' && tab !== 'community' && l.banner_home !== false && games.some((g) => g.in_library && !g.hidden);
 }
 
 const homeReady = (g) => g.status === 'ready' || g.status === 'running';
+
+function homeTileArt(g) {
+  const svg = g.cover && g.cover.startsWith('data:image/svg');
+  if (g.cover && !svg) return `<img src="${g.cover}" alt="" decoding="async"><span class="home-tile-name">${esc(g.title)}</span>`;
+  const sys = g.kind === 'emulated' ? g.family : g.kind === 'port' ? `Port de ${g.family}` : g.family || 'PC';
+  return genCover(g, sys, svg ? g.cover : g.icon);
+}
 
 function renderHome() {
   const el = $('#home');
@@ -538,7 +545,7 @@ function renderHome() {
       <div class="home-info"></div>
       <div class="home-row" role="listbox" aria-label="Jogados há pouco" aria-orientation="horizontal">
         ${list.map((g) => `<button class="home-tile" role="option" data-id="${esc(g.id)}" aria-label="${esc(g.title)}" title="${esc(g.title)}">
-          ${g.cover ? `<img src="${g.cover}" alt="" decoding="async">` : ''}<span class="home-tile-name">${esc(g.title)}</span>
+          ${homeTileArt(g)}
         </button>`).join('')}
         <button class="home-tile home-all" data-all="1">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
@@ -732,7 +739,7 @@ function renderGrid() {
   if (!list.length) {
     const filtered = tagFilter || search;
     empty.textContent = filtered ? 'Nenhum jogo com esse filtro.'
-      : tab === 'pc_game' ? 'Nenhum jogo de PC adicionado por você. Use Adicionar > Jogo de PC e escolha o programa (.exe) de um jogo que você já tem instalado. Os da Steam, Epic e GOG ficam nas abas deles.'
+      : tab === 'pc_game' ? 'Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogo de PC para escolher o programa (.exe) de um jogo instalado.'
       : STORE_TABS.includes(tab) ? 'Nenhum jogo desta loja instalado neste PC.'
       : tab === 'emu' ? 'Nenhum jogo de console ainda. Abra Adicionar > Jogos de console (emuladores).'
       : tab === 'discover' ? 'Você já tem todos os ports do catálogo na biblioteca.'
@@ -1700,7 +1707,7 @@ let startingUp = true;
 function profileReady() {
   applyLook();
   const l = (profiles && profiles.active.look) || {};
-  if (l.home) tab = l.home;
+  if (l.home) tab = tabOf(l.home);
   openId = null;
   render();
   if (startingUp && l.start_tv) tvOpen();
@@ -1739,7 +1746,7 @@ async function switchProfile(id) {
   renderProfileChip();
   applyLook();
   const home = profiles.active.look && profiles.active.look.home;
-  if (home) tab = home;
+  if (home) tab = tabOf(home);
   await refresh();
   toast(`Perfil: ${profiles.active.name}.`);
   return true;
@@ -1768,7 +1775,9 @@ function profileFormHtml() {
     </div>`;
 }
 
-const TAB_NAMES = { all: 'Todos', port: 'Ports', emu: 'Emulados', steam: 'Steam', epic: 'Epic', gog: 'GOG', pc_game: 'Jogos de PC', community: 'Comunidade' };
+const TAB_NAMES = { all: 'Todos', port: 'Ports', emu: 'Emulados', pc_game: 'Jogos de PC', community: 'Comunidade' };
+// Steam, Epic and GOG had tabs of their own before 0.67: a profile that opened on one opens on Jogos de PC.
+const tabOf = (t) => (STORE_TABS.includes(t) ? 'pc_game' : t);
 
 // Pictures and look of one profile, inside its edit form.
 function profileLookHtml(x) {
@@ -5457,7 +5466,7 @@ function renderTv() {
   const ach = achSummary ? `<span class="tv-trophy">${achSummary.unlocked} conquistas</span>` : '';
   const shoulder = (k, kb) => `<span class="tv-key">${padKind !== null ? padName(k) : kb}</span>`;
   $('#tv').innerHTML = `
-    <div class="tv-art"${art ? ` style="background-image:url('${art.replace(/'/g, '%27')}')${p && art === p.banner ? `;background-position:${bannerPos(p)}` : ''}"` : ''}></div>
+    <div class="tv-art${art ? '' : ' no-art'}"${art ? ` style="background-image:url('${art.replace(/'/g, '%27')}')${p && art === p.banner ? `;background-position:${bannerPos(p)}` : ''}"` : ''}></div>
     <div class="tv-scrim"></div>
     <header class="tv-top">
       <div class="brand"><span class="brand-word">Shelf<span>port</span></span></div>
@@ -5750,7 +5759,7 @@ function goNav(where) {
     tagFilter = null;
     if (where === 'library') {
       const home = profiles && profiles.active.look && profiles.active.look.home;
-      tab = home && home !== 'community' ? home : 'all';
+      tab = home && home !== 'community' ? tabOf(home) : 'all';
     } else {
       tab = where;
     }
@@ -5769,7 +5778,7 @@ tickClock();
 setInterval(tickClock, 15000);
 
 $('#lib-back').addEventListener('click', () => {
-  tab = (profiles && profiles.active.look && profiles.active.look.home) || 'all';
+  tab = tabOf((profiles && profiles.active.look && profiles.active.look.home) || 'all');
   render();
 });
 

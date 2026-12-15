@@ -18,6 +18,15 @@ português do Brasil.
 5. Pare antes de publicar e mostre o que vai sair. **Tag, push e `gh release` só com o "pode publicar" do Gustavo
    na conversa**, e quem roda é o Claude principal, não você.
 
+## Codex (ChatGPT) e Gemini
+
+Os dois são ferramentas de linha de comando neste PC e só leem (não alteram arquivos):
+- Pesquisa na web, os dois ao mesmo tempo: `bash /c/Users/User/Desktop/calude/pesquisar.sh -o <pasta> "pergunta"`
+  (gera `codex.md` e `gemini.md` na pasta). Confira as fontes antes de usar o que eles disserem.
+- Revisão de código pelo Codex: `git diff main...HEAD | bash /c/Users/User/Desktop/calude/codex-revisar.sh etapas "O pedido era: ..."`
+- Debate entre os dois sobre uma decisão: `cat posicao.md | bash /c/Users/User/Desktop/calude/mesa.sh -r 2 "pergunta"`
+O Gemini do plano grátis às vezes não responde (cota); siga com o Codex e diga que o Gemini faltou.
+
 ## Regras
 
 - Commits com o e-mail `240055676+genriquesento-ops@users.noreply.github.com`, nunca o Gmail.

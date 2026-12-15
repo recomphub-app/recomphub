@@ -1812,5 +1812,10 @@ window.SHELFPORT_EN = {
 "{} jogadas": "{} played",
 "última vez {}": "last played {}",
 "Preparar o jogo": "Set up the game",
-"Sua estante": "Your shelf"
+"Sua estante": "Your shelf",
+"Buscar na estante": "Search the shelf",
+"Ctrl+K busca em tudo": "Ctrl+K searches everything",
+"Loja": "Store",
+"Sem loja": "No store",
+"Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogo de PC para escolher o programa (.exe) de um jogo instalado.": "No PC games yet. Use Add > Steam, Epic and GOG games, or Add > PC game to pick the program (.exe) of an installed game."
 };

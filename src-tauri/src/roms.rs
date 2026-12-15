@@ -631,8 +631,22 @@ pub fn disc_number(stem: &str) -> Option<u32> {
 
 /// A readable name from a file name: region, languages, revision and disc go; anything else
 /// between parentheses may be part of the name and stays. Brackets are dump tags ([!], [b]).
+/// "SLUS_216.78.DBZ BT3" names the file after the disc's serial: the name is what comes after it.
+pub fn strip_serial(name: &str) -> &str {
+    let b = name.as_bytes();
+    let serial = b.len() > 12
+        && b[..4].iter().all(u8::is_ascii_uppercase)
+        && matches!(b[4], b'_' | b'-')
+        && b[5..8].iter().all(u8::is_ascii_digit)
+        && b[8] == b'.'
+        && b[9..11].iter().all(u8::is_ascii_digit)
+        && matches!(b[11], b'.' | b' ' | b'_' | b'-');
+    let rest = if serial { name[12..].trim_start_matches(['.', ' ', '_', '-']) } else { name };
+    if rest.trim().is_empty() { name } else { rest }
+}
+
 pub fn clean_title(stem: &str) -> String {
-    let mut s = stem.to_string();
+    let mut s = strip_serial(stem).to_string();
     if !s.contains(' ') && s.contains('_') {
         s = s.replace('_', " ");
     }
@@ -717,6 +731,9 @@ mod tests {
         assert_eq!(clean_title("Mario Kart (Double Dash!!) (USA)"), "Mario Kart (Double Dash!!)");
         assert_eq!(clean_title("silent_hill_2"), "silent hill 2");
         assert_eq!(clean_title("(USA)"), "(USA)");
+        assert_eq!(clean_title("SLUS_216.78.DBZ BT3 Rare Mods Edition"), "DBZ BT3 Rare Mods Edition");
+        assert_eq!(clean_title("SLPM_663.74.Bomba Patch 2025 (Julho)"), "Bomba Patch 2025 (Julho)");
+        assert_eq!(clean_title("SLUS_216.78"), "SLUS 216.78");
         assert_eq!(disc_number("Final Fantasy VII (USA) (Disc 2)"), Some(2));
         assert_eq!(disc_number("Final Fantasy VII"), None);
     }

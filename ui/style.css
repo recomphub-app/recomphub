@@ -1849,3 +1849,69 @@ body.home-on { overflow-x: clip; }
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
 }
 .home-tile.on:not(:has(img.in)) .home-tile-name { font-size: clamp(15px, 2vh, 19px); }
+
+/* ---- 0.67: a quieter shelf ---- */
+/* Under the home, the shelf's heading, its tabs and its search share one line. */
+body.home-on #library { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; align-items: center; }
+body.home-on #library > * { grid-column: 1 / -1; }
+body.home-on #library > #lib-title.shelf-head { grid-column: 1; margin: 28px 0 22px; }
+body.home-on #library > #tabs { grid-column: 2; margin: 28px 0 22px; justify-content: flex-start; }
+body.home-on #library > .toolbar { grid-column: 3; margin: 28px 0 22px; flex-wrap: nowrap; }
+body.home-on #library > .toolbar #search { width: 240px; flex: 0 0 auto; }
+@media (max-width: 1100px) {
+  body.home-on #library > #lib-title.shelf-head, body.home-on #library > #tabs, body.home-on #library > .toolbar { grid-column: 1 / -1; margin: 10px 0; }
+}
+/* On the shelf, a case and its name; the time played shows on the one under the pointer or the pad. */
+.card.boxed .meta { opacity: 0; transform: translateY(-3px); transition: opacity .18s, transform .18s; }
+.card.boxed:hover .meta, .card.boxed:focus-visible .meta, body.pad-on .card.boxed:focus .meta,
+.card.boxed .meta.live, .card.boxed .meta.warn { opacity: 1; transform: none; }
+.card.boxed .title { font-size: 13.5px; -webkit-line-clamp: 1; }
+.home-tile { container-type: inline-size; }
+.home-tile .gen-cover { border-radius: inherit; }
+.home-tile .gen-title { font-size: 11cqw; }
+
+/* ---- 0.67: the TV, the game's art over the whole screen ---- */
+.tv-art {
+  inset: -3%; opacity: 1; filter: saturate(1.05);
+  animation: tv-drift 40s ease-in-out infinite alternate;
+}
+@keyframes tv-drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(-1.5%, -1%); } }
+.tv-scrim {
+  background:
+    linear-gradient(90deg, rgba(8, 8, 10, .92) 0%, rgba(8, 8, 10, .7) 34%, rgba(8, 8, 10, .12) 70%, rgba(8, 8, 10, .3) 100%),
+    linear-gradient(0deg, rgba(8, 8, 10, .96) 0%, rgba(8, 8, 10, .55) 30%, transparent 55%),
+    linear-gradient(180deg, rgba(8, 8, 10, .75) 0%, transparent 18%);
+}
+.tv-top { background: transparent; border-bottom: 0; }
+.tv-sec { border-bottom: 0; position: relative; transition: color .18s; }
+.tv-sec.on::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: -6px; height: 3px; border-radius: 3px;
+  background: var(--gold); box-shadow: 0 0 14px rgba(217, 180, 90, .7);
+}
+.tv-info h1 { text-shadow: 0 4px 30px rgba(0, 0, 0, .55); letter-spacing: -.01em; }
+.tv-fam { color: var(--gold-hi, var(--gold)); }
+.tv-tile {
+  border: 0; border-radius: 16px; background: linear-gradient(160deg, #24232a, #141418);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .07);
+  filter: brightness(.72) saturate(.9);
+  transition: width .18s var(--ease-soft, ease-out), height .18s var(--ease-soft, ease-out), filter .2s, box-shadow .2s;
+}
+.tv-tile.sel {
+  outline: 0; filter: none;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 0 7px rgba(217, 180, 90, .18), 0 2.4vh 6vh rgba(0, 0, 0, .7), 0 0 5vh rgba(217, 180, 90, .25);
+}
+.tv-tile.tv-boxed { background: none; box-shadow: none; filter: brightness(.75); }
+.tv-tile.tv-boxed.sel { box-shadow: none; filter: none; }
+.tv-filter { backdrop-filter: blur(8px); }
+.tv-tray {
+  background: linear-gradient(0deg, rgba(8, 8, 10, .8), rgba(8, 8, 10, .35));
+  border-top: 1px solid rgba(255, 255, 255, .08); backdrop-filter: blur(14px);
+}
+body.no-motion .tv-art { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tv-art { animation: none; } }
+/* A game with no art: a warm light instead of a black screen. */
+.tv-art.no-art {
+  animation: none; transform: none;
+  background: radial-gradient(60% 70% at 72% 28%, rgba(217, 180, 90, .2), transparent 70%),
+              radial-gradient(40% 50% at 20% 90%, rgba(217, 180, 90, .08), transparent 70%), #0c0b0a;
+}
