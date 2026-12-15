@@ -1,9 +1,11 @@
-// The site behaves like the program: sections on top as tabs (Q/E move between them, as LB/RB
-// do), a settings-style menu for the features, captures that play when they come into view.
-// The download, the port list and the news still come from the project itself:
-// - GitHub's "latest release" gives the installer;
-// - catalog.json (copied here when the site is published) gives the ports;
-// - the releases give the news.
+// Shelfport, the site: one page told in chapters as you scroll. The bar on top says which chapter
+// you are in (and jumps to another), things come in as they reach the screen, the numbers count,
+// captures play only while visible. Nothing here takes over the scroll.
+// What changes with each version comes from the project itself:
+// - GitHub's "latest release" gives the installer for every Baixar button;
+// - catalog.json (copied here when the site is published) gives the verified ports;
+// - img/games/index.json (made by tools/site-games.mjs in the CI) gives the covers;
+// - the releases give the news; doacoes.json gives "Apoie".
 const REPO = 'recomphub-app/recomphub';
 const API = `https://api.github.com/repos/${REPO}`;
 const $ = (s, el = document) => el.querySelector(s);
@@ -11,152 +13,210 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
 const date = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const two = (n) => String(n).padStart(2, '0');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = () => motion.matches;
+const IO = 'IntersectionObserver' in window;
 
 document.documentElement.classList.add('js');
 
-// ---- Tabs ----
-const TABS = $$('.tabs [data-tab]').map((a) => a.dataset.tab);
-let current = null;
+// ---- Chapters: the bar on top follows the page ----
+const chapters = $$('[data-chapter]');
+const shown = () => chapters.filter((c) => !c.hidden);
+const chapBtn = $('.chap-btn');
+const chapMenu = $('#chap-menu');
+let current = chapters[0];
 
-function markTab(tab) {
-  const a = $(`.tabs [data-tab="${tab}"]`);
-  const mark = $('.tab-mark');
-  if (!a || !mark) return;
-  const nav = $('.tabs').getBoundingClientRect();
-  const r = a.getBoundingClientRect();
-  mark.style.width = `${r.width - 24}px`;
-  mark.style.transform = `translateX(${r.left - nav.left + 12 + $('.tabs').scrollLeft}px)`;
+function setChapter(sec) {
+  if (!sec || sec === current) return;
+  current = sec;
+  $('.chap-name').textContent = sec.dataset.chapter;
+  $('.chap-num').textContent = two(shown().indexOf(sec) + 1);
+  chapBtn.classList.remove('tick');
+  void chapBtn.offsetWidth; // restart the small slide of the label
+  chapBtn.classList.add('tick');
+  $$('a', chapMenu).forEach((a) => (a.hash === `#${sec.id}` ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
 }
 
-function showTab(tab, { scroll = true } = {}) {
-  if (!TABS.includes(tab)) tab = 'visao';
-  if (tab === current) return;
-  current = tab;
-  $$('.tabs [data-tab]').forEach((a) => a.setAttribute('aria-selected', String(a.dataset.tab === tab)));
-  $$('[data-panel]').forEach((p) => {
-    const on = p.dataset.panel === tab;
-    p.hidden = !on;
-    p.classList.toggle('in', on);
-  });
-  markTab(tab);
-  const a = $(`.tabs [data-tab="${tab}"]`);
-  if (a) a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: still() ? 'auto' : 'smooth' });
-  if (scroll) window.scrollTo({ top: 0, behavior: 'auto' });
-  watchVideos();
-  watchReveals();
+// The chapter crossing a line a little above the middle of the screen is the current one.
+if (IO) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) setChapter(e.target);
+  }, { rootMargin: '-42% 0px -57% 0px' });
+  chapters.forEach((c) => io.observe(c));
 }
 
-function tabFromHash() {
-  const h = location.hash.slice(1);
-  return TABS.includes(h) ? h : h === 'apoie' ? 'sobre' : 'visao';
+function buildMenu() {
+  $('ol', chapMenu).innerHTML = shown().map((c, i) => `<li><a href="#${esc(c.id)}"${c === current ? ' aria-current="true"' : ''}><span>${two(i + 1)}</span>${esc(c.dataset.chapter)}</a></li>`).join('');
 }
-
-$$('[data-tab], [data-tab-link]').forEach((a) => a.addEventListener('click', (e) => {
-  const tab = a.dataset.tab || a.dataset.tabLink;
-  e.preventDefault();
-  if (location.hash !== `#${tab}`) history.pushState(null, '', `#${tab}`);
-  showTab(tab);
-}));
-addEventListener('popstate', () => showTab(tabFromHash()));
-addEventListener('resize', () => markTab(current));
-document.fonts.ready.then(() => markTab(current));
-
-// Q and E move between the tabs, like LB and RB in the program.
-addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('#viewer').hidden) {
-    if (e.key === 'Escape') closeViewer();
-    return;
+function menu(open, { focus = true } = {}) {
+  if (open) buildMenu();
+  chapMenu.hidden = !open;
+  chapBtn.setAttribute('aria-expanded', String(open));
+  if (open && focus) ($('a[aria-current]', chapMenu) || $('a', chapMenu)).focus();
+}
+chapBtn.addEventListener('click', () => menu(chapMenu.hidden));
+chapMenu.addEventListener('click', (e) => { if (e.target.closest('a')) menu(false, { focus: false }); });
+chapMenu.addEventListener('keydown', (e) => {
+  const links = $$('a', chapMenu);
+  const i = links.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    links[(i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+  } else if (e.key === 'Escape') {
+    menu(false);
+    chapBtn.focus();
   }
+});
+document.addEventListener('click', (e) => { if (!chapMenu.hidden && !e.target.closest('.chap')) menu(false, { focus: false }); });
+document.addEventListener('focusin', (e) => { if (!chapMenu.hidden && !e.target.closest('.chap')) menu(false, { focus: false }); });
+
+// Q and E go to the chapter before and after, as LB and RB move between sections in the program.
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
   const k = e.key.toLowerCase();
   if (k !== 'q' && k !== 'e') return;
-  const i = TABS.indexOf(current) + (k === 'e' ? 1 : -1);
-  const tab = TABS[(i + TABS.length) % TABS.length];
-  history.pushState(null, '', `#${tab}`);
-  showTab(tab);
+  const list = shown();
+  const to = list[Math.max(0, Math.min(list.length - 1, list.indexOf(current) + (k === 'e' ? 1 : -1)))];
+  to.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
 });
 
-// ---- Recursos: the menu ----
-function showFeature(name, focus = false) {
-  $$('.menu-list [data-feature]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.feature === name)));
-  $$('.menu-view .feature').forEach((f) => {
-    const on = f.dataset.feature === name;
-    f.hidden = !on;
-    f.classList.toggle('in', on);
-  });
-  if (focus) $(`.menu-list [data-feature="${name}"]`).focus();
-  watchVideos();
+// ---- On scroll: the bar gets solid, the gold line on it fills; the last chapter at the bottom ----
+let ticking = false;
+function onScroll() {
+  ticking = false;
+  const y = scrollY;
+  const room = document.documentElement.scrollHeight - innerHeight;
+  $('.topbar').classList.toggle('solid', y > 24);
+  $('.progress').style.setProperty('--read', room > 0 ? Math.min(1, y / room).toFixed(4) : '0');
+  if (room > 0 && y >= room - 4) setChapter(shown().at(-1));
 }
-const FEATURES = $$('.menu-list [data-feature]').map((b) => b.dataset.feature);
-$$('.menu-list [data-feature]').forEach((b) => {
-  b.addEventListener('click', () => showFeature(b.dataset.feature));
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+onScroll();
+
+// ---- Things that come in as they reach the screen ----
+const reveal = IO && !calm() ? new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('seen'); reveal.unobserve(e.target); }
+}, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' }) : null;
+$$('.rv').forEach((el) => (reveal ? reveal.observe(el) : el.classList.add('seen')));
+
+// ---- Numbers that count when they arrive ----
+const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+function count(el) {
+  const to = Number(el.dataset.to);
+  const from = Number(el.dataset.from || 0);
+  if (calm()) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const dur = 1500;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = fmt(from + (to - from) * (1 - (1 - p) ** 4));
+    if (p < 1) requestAnimationFrame(step);
+    else el.dataset.done = '1';
+  };
+  requestAnimationFrame(step);
+}
+const counter = IO && !calm() ? new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { count(e.target); counter.unobserve(e.target); }
+}, { threshold: 0.6 }) : null;
+if (counter) $$('.num').forEach((el) => { el.textContent = fmt(Number(el.dataset.from || 0)); counter.observe(el); });
+
+// ---- Videos: only while on screen (and, in the features, only the one chosen) ----
+const videos = $$('video');
+function wants(v) {
+  if (v.dataset.user === 'pause') return false;
+  if (calm() && v.dataset.user !== 'play') return false;
+  const fig = v.closest('.feat-media > figure');
+  if (fig && !fig.classList.contains('on')) return false;
+  return v.dataset.seen === '1';
+}
+function sync(v) {
+  if (wants(v)) {
+    if (v.preload === 'none') v.preload = 'auto';
+    v.play().catch(() => {});
+  } else if (!v.paused) v.pause();
+}
+const watch = IO ? new IntersectionObserver((entries) => {
+  for (const e of entries) { e.target.dataset.seen = e.isIntersecting ? '1' : ''; sync(e.target); }
+}, { threshold: 0.25 }) : null;
+videos.forEach((v) => {
+  v.removeAttribute('autoplay');
+  if (watch) watch.observe(v);
+  else { v.dataset.seen = '1'; sync(v); }
+});
+motion.addEventListener('change', () => videos.forEach(sync));
+
+// The hero's video can be stopped (and started again, even with reduced motion).
+const hero = $('#hero-video');
+const toggle = $('.vid-toggle');
+const heroStopped = () => hero.dataset.user === 'pause' || (calm() && hero.dataset.user !== 'play');
+function heroButton() {
+  const stopped = heroStopped();
+  toggle.setAttribute('aria-pressed', String(stopped));
+  toggle.setAttribute('aria-label', stopped ? 'Tocar o vídeo' : 'Pausar o vídeo');
+}
+toggle.addEventListener('click', () => {
+  hero.dataset.user = heroStopped() ? 'play' : 'pause';
+  sync(hero);
+  heroButton();
+});
+heroButton();
+motion.addEventListener('change', heroButton);
+
+// ---- Recursos: the picture follows the item chosen in the list ----
+const featItems = $$('.feat-list li');
+function feature(i, focus = false) {
+  const name = $('button', featItems[i]).dataset.item;
+  featItems.forEach((li, k) => {
+    li.classList.toggle('on', k === i);
+    $('button', li).setAttribute('aria-expanded', String(k === i));
+  });
+  $$('.feat-media > figure').forEach((f) => f.classList.toggle('on', f.dataset.item === name));
+  if (focus) $('button', featItems[i]).focus();
+  $$('.feat-media video').forEach(sync);
+}
+featItems.forEach((li, i) => {
+  const b = $('button', li);
+  b.addEventListener('click', () => feature(i));
   b.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
-    const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
-    const i = (FEATURES.indexOf(b.dataset.feature) + step + FEATURES.length) % FEATURES.length;
-    showFeature(FEATURES[i], true);
+    feature((i + (e.key === 'ArrowDown' ? 1 : -1) + featItems.length) % featItems.length, true);
   });
 });
 
-// ---- Captures: videos play only while on screen ----
-const videoWatch = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    const v = e.target;
-    if (e.isIntersecting && !still()) v.play().catch(() => {});
-    else v.pause();
-  }
-}, { threshold: 0.35 }) : null;
-
-function watchVideos() {
-  $$('video').forEach((v) => {
-    if (v.dataset.watched) return;
-    v.dataset.watched = '1';
-    v.removeAttribute('autoplay');
-    if (videoWatch) videoWatch.observe(v);
-  });
+// ---- Destaques: the arrows and the gold line under the cards ----
+const rail = $('#rail');
+const [prev, next] = $$('.rail-arrows .nav-arrow');
+function railState() {
+  const max = rail.scrollWidth - rail.clientWidth;
+  prev.disabled = rail.scrollLeft <= 4;
+  next.disabled = rail.scrollLeft >= max - 4;
+  $('.rail-bar').style.setProperty('--fill', (rail.scrollWidth ? Math.min(1, (rail.scrollLeft + rail.clientWidth) / rail.scrollWidth) : 1).toFixed(3));
 }
+[prev, next].forEach((b) => b.addEventListener('click', () => {
+  const card = $('.card', rail);
+  const step = card.getBoundingClientRect().width + parseFloat(getComputedStyle(rail).columnGap || 0);
+  rail.scrollBy({ left: Number(b.dataset.dir) * step, behavior: calm() ? 'auto' : 'smooth' });
+}));
+let railTick = false;
+rail.addEventListener('scroll', () => { if (!railTick) { railTick = true; requestAnimationFrame(() => { railTick = false; railState(); }); } }, { passive: true });
+addEventListener('resize', railState);
+railState();
 
-// ---- Things that come into view while scrolling ----
-const revealWatch = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('seen'); revealWatch.unobserve(e.target); }
-}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : null;
-
-function watchReveals() {
-  if (!revealWatch) return;
-  $$('.sources, .duo, .pillars, .shot, .timeline li, .next li, .port-list, .about, .get').forEach((el, i) => {
-    if (el.dataset.revealed) return;
-    el.dataset.revealed = '1';
-    el.classList.add('reveal');
-    // Neighbours in a row arrive a moment apart, never more than a fraction of a second in total.
-    el.style.transitionDelay = `${Math.min((i % 4) * 60, 180)}ms`;
-    revealWatch.observe(el);
-  });
+// ---- Old links (#visao, #galeria, #sobre) land on the chapter that has that now ----
+const OLD = { visao: 'inicio', galeria: 'destaques', sobre: 'perguntas' };
+function oldHash() {
+  // "Apoie" only shows up when doacoes.json has something; until then its link lands on Baixar.
+  const to = OLD[location.hash.slice(1)];
+  if (to) { history.replaceState(null, '', `#${to}`); $(`#${to}`).scrollIntoView(); }
+  else if (location.hash === '#apoie' && $('#apoie').hidden) $('#baixar').scrollIntoView();
 }
-
-// ---- Galeria: a capture in full ----
-function openViewer(btn) {
-  const src = btn.dataset.full;
-  const stage = $('#viewer-stage');
-  stage.innerHTML = src.endsWith('.webm')
-    ? `<video src="${esc(src)}" poster="${esc(btn.dataset.poster || '')}" controls autoplay loop muted playsinline></video>`
-    : `<img src="${esc(src)}" alt="">`;
-  $('#viewer').hidden = false;
-  $('.viewer-close').focus();
-  $('#viewer').dataset.from = $$('.gallery .shot').indexOf(btn);
-}
-function closeViewer() {
-  $('#viewer').hidden = true;
-  $('#viewer-stage').innerHTML = '';
-  const back = $$('.gallery .shot')[Number($('#viewer').dataset.from)];
-  if (back) back.focus();
-}
-$$('.gallery .shot').forEach((b) => b.addEventListener('click', () => openViewer(b)));
-$('.viewer-close').addEventListener('click', closeViewer);
-$('#viewer').addEventListener('click', (e) => { if (e.target.id === 'viewer') closeViewer(); });
+oldHash();
 
 // ---- From the project ----
+const catalog = fetch('catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
 async function download() {
   try {
     const r = await fetch(`${API}/releases/latest`);
@@ -164,49 +224,87 @@ async function download() {
     const rel = await r.json();
     const exe = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
     if (!exe) return;
-    $('#download').href = exe.browser_download_url;
-    $('#download-info').textContent = `Instalador para Windows, versão ${rel.tag_name.replace(/^v/, '')}, ${mb(exe.size)}.`;
-  } catch { /* offline: the button still goes to the releases page */ }
+    $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
+    $('#download-info').textContent = `Instalador para Windows 10 e 11. Versão ${rel.tag_name.replace(/^v/, '')}, ${mb(exe.size)}.`;
+  } catch { /* offline: the buttons still go to the releases page */ }
 }
 
+// The verified ports: the list under the covers and the first number.
 async function ports() {
-  const box = $('#port-table');
-  try {
-    const c = await (await fetch('catalog.json')).json();
-    box.innerHTML = `<table class="port-table">
-      <thead><tr><th>Jogo</th><th>Port</th><th>Você fornece</th></tr></thead>
-      <tbody>${c.ports.map((p) => `
-        <tr>
-          <td>${esc(p.title)} <span class="sys">${esc(p.family)}</span></td>
-          <td><a href="port-${esc(p.id)}.html">${esc(p.port_name)}</a><span class="by">${esc(p.port_authors)}</span></td>
-          <td class="needs">${esc(p.needs)}</td>
-        </tr>`).join('')}</tbody></table>`;
-  } catch {
-    box.innerHTML = '<p class="sub">A lista de ports fica dentro do programa, em Instalar ports.</p>';
-  }
+  const c = await catalog;
+  const list = c && Array.isArray(c.ports) ? c.ports : null;
+  if (!list || !list.length) return;
+  $('#vports').innerHTML = list.map((p) => `
+    <li><a href="port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
+  const n = $('#stat-ports');
+  n.dataset.to = String(list.length);
+  $('#stat-ports-sr').textContent = String(list.length);
+  if (!counter || n.dataset.done) n.textContent = fmt(list.length);
 }
 
-// Release notes: the commit-style "- item" lines become a list.
+// The covers going by: the art the CI fetched, the verified ports first; with little or none of it,
+// covers drawn in CSS with the names from the catalog. Nothing at all: the row goes away.
+async function shelf() {
+  const box = $('#marquee');
+  const c = await catalog;
+  const verified = c && Array.isArray(c.ports) ? c.ports : [];
+  let items = [];
+  try {
+    const r = await fetch('img/games/index.json');
+    const idx = r.ok ? await r.json() : {};
+    items = Object.entries(idx)
+      .filter(([, a]) => a && a.cover && /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(a.cover.src || ''))
+      .map(([slug, a]) => ({ slug, src: a.cover.src }))
+      .sort((a, b) => Number(verified.some((p) => p.id === b.slug)) - Number(verified.some((p) => p.id === a.slug)))
+      .slice(0, 32);
+  } catch { /* no art yet */ }
+  if (items.length) $('#art-credit').hidden = false;
+  // Few covers yet: the verified ports drawn in CSS fill the row.
+  if (items.length < 8) items = items.concat(verified.filter((p) => !items.some((it) => it.slug === p.id)).map((p) => ({ title: p.title, family: p.family })));
+  box.classList.remove('pending');
+  if (!items.length) { box.hidden = true; return; }
+
+  const hue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  const cover = (it) => (it.src
+    ? `<div class="mq-cover"><img src="${esc(it.src)}" alt="" width="168" height="252" loading="lazy" decoding="async"></div>`
+    : `<div class="mq-cover gen" style="--h: ${hue(it.title)}"><span>${esc(it.family)}</span><b>${esc(it.title)}</b></div>`);
+  // Two rows going opposite ways; each holds its set twice so the loop has no seam.
+  // With few games both rows show all of them, the second one shifted.
+  const half = Math.ceil(items.length / 2);
+  const rows = items.length >= 12
+    ? [items.filter((_, i) => i % 2 === 0), items.filter((_, i) => i % 2 === 1)]
+    : [items, items.slice(half).concat(items.slice(0, half)).reverse()];
+  box.innerHTML = rows.map((r, k) => {
+    let set = r;
+    while (set.length < 10) set = set.concat(r);
+    const html = set.map(cover).join('');
+    return `<div class="mq-row${k ? ' rev' : ''}" style="--dur: ${set.length * 5}s">${html}${html}</div>`;
+  }).join('');
+  // A cover that fails to load leaves the row instead of showing a broken picture.
+  box.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.parentElement.remove(); }, true);
+}
+
+// Release notes: the "- item" lines become a short list.
 function notes(body) {
   const items = String(body || '').split('\n').map((l) => l.trim()).filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
-  return items.length ? `<ul>${items.slice(0, 6).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+  return items.length ? `<ul>${items.slice(0, 3).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
 }
 
 async function news() {
   const box = $('#releases');
   try {
-    const r = await fetch(`${API}/releases?per_page=5`);
+    const r = await fetch(`${API}/releases?per_page=6`);
     if (!r.ok) throw new Error();
-    const list = (await r.json()).filter((x) => !x.draft);
+    const list = (await r.json()).filter((x) => !x.draft && !x.prerelease).slice(0, 3);
     if (!list.length) throw new Error();
     box.innerHTML = list.map((x) => `
       <div class="release">
         <h3>${esc(x.name || x.tag_name)}</h3>
         <span class="date">${date(x.published_at)}</span>
         ${notes(x.body)}
-      </div>`).join('') + `<p><a href="https://github.com/${REPO}/releases">Todas as versões</a></p>`;
+      </div>`).join('') + `<p class="fine"><a href="https://github.com/${REPO}/releases">Todas as versões</a></p>`;
   } catch {
-    box.innerHTML = `<p class="sub">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`;
+    box.innerHTML = `<p class="fine">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`;
   }
 }
 
@@ -229,7 +327,7 @@ async function donations() {
         <b>Pix</b>
         <span class="muted">${esc(pix.nome || 'Chave Pix')}</span>
         <code id="pix-key">${esc(pix.chave)}</code>
-        <button class="btn" id="pix-copy">Copiar chave</button>
+        <button class="btn" type="button" id="pix-copy">Copiar chave</button>
       </div>`);
   }
   for (const l of links) {
@@ -241,6 +339,7 @@ async function donations() {
   }
   $('#apoie-opcoes').innerHTML = cards.join('');
   $('#apoie').hidden = false;
+  if (location.hash === '#apoie') $('#apoie').scrollIntoView();
   const copy = $('#pix-copy');
   if (copy) {
     copy.addEventListener('click', async () => {
@@ -255,9 +354,8 @@ async function donations() {
   }
 }
 
-showFeature(FEATURES[0]);
-showTab(tabFromHash(), { scroll: false });
 download();
 ports();
+shelf();
 news();
 donations();

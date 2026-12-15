@@ -832,3 +832,15 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     com repack/keygen/dlc unlocker, projetos de GTA 6/Leonida com menos de 90 dias e sem release, e grupos de 4
     contas ou mais com descrições 70% iguais. Ficam em Situação > "Escondidos, parecem isca", com aviso
     vermelho; os da lista awesome, os instalados e os do catálogo nunca são escondidos.
+
+105. **O site é uma página só, que se conta rolando.** Pedido do Gustavo (14/12/2026), inspirado nas páginas de
+    produto da RED MAGIC, sem copiar nada delas. As abas viraram capítulos: Início, Destaques (carrossel), Recursos
+    (lista que troca a imagem ao lado), Em números, Jogos (fileira de capas), Segurança, Perguntas, Novidades,
+    Baixar e Apoie. Menu fixo com o capítulo atual e o Baixar; animações por IntersectionObserver e por
+    `animation-timeline` quando o navegador tem, desligadas em `prefers-reduced-motion`; nenhuma biblioteca.
+    Quem cuida dele é o agente `site` (.claude/agents/site.md).
+
+106. **Biblioteca mais enxuta (0.67).** Steam, Epic, GOG e Jogos de PC viram uma aba, Jogos de PC, com a loja
+    como filtro; abas vazias somem. A tela inicial fica no alto em qualquer aba da estante; título, abas e busca
+    dividem uma linha. No cartão, o tempo jogado só aparece no escolhido. O código do disco sai do nome
+    ("SLUS_216.78.DBZ BT3" → "DBZ BT3"). No Modo TV a arte do jogo cobre a tela, com degradês no lugar do véu.
