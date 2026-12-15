@@ -1804,5 +1804,13 @@ window.SHELFPORT_EN = {
 "Estes parecem isca": "These look like lures",
 "Cópias em massa do mesmo texto e nomes de download são o jeito de quem espalha vírus fingindo ser um port. Não baixe nada daqui.": "Mass copies of the same text and download-style names are how malware spreaders pose as ports. Do not download anything from here.",
 "Chegaram esta semana": "Arrived this week",
-"Escondidos, parecem isca ({})": "Hidden, look like lures ({})"
+"Escondidos, parecem isca ({})": "Hidden, look like lures ({})",
+"Início": "Home",
+"Toda a estante": "Whole shelf",
+"Jogando agora": "Playing now",
+"Na sua estante": "On your shelf",
+"{} jogadas": "{} played",
+"última vez {}": "last played {}",
+"Preparar o jogo": "Set up the game",
+"Sua estante": "Your shelf"
 };

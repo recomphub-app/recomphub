@@ -489,15 +489,234 @@ function renderLibHero() {
   if (open) open.addEventListener('click', () => openGame(last.id));
 }
 
+// ---- Início (decisão 103; pesquisa e medidas em docs/DESIGN_CONSOLE.md) ----
+// The library opens as a console home: the game in focus fills the room with its own art, sharp,
+// under soft shade; the games played last run in a row along the bottom, the chosen one grows and
+// lights up; one gold action. The shelf follows below, as before. Our own drawing: the pattern is
+// the one consoles share, nothing of theirs is used.
+const HOME_MAX = 10;
+let homeFocusId = null;
+let homeSig = '';
+let homeArtSeq = 0;
+
+function homeGames() {
+  const pool = games.filter((g) => g.in_library && !g.hidden);
+  const played = pool.filter((g) => g.last_played).sort((a, b) => b.last_played - a.last_played);
+  const rest = pool.filter((g) => !g.last_played)
+    .sort((a, b) => (b.favorite - a.favorite) || ((realArt(b) ? 1 : 0) - (realArt(a) ? 1 : 0)) || a.title.localeCompare(b.title, 'pt-BR'));
+  return [...played, ...rest].slice(0, HOME_MAX);
+}
+
+function homeOn() {
+  const p = profiles && profiles.active;
+  const l = (p && p.look) || {};
+  return !openId && !tvOn && tab === 'all' && !tagFilter && !search && l.banner_home !== false && games.some((g) => g.in_library && !g.hidden);
+}
+
+const homeReady = (g) => g.status === 'ready' || g.status === 'running';
+
+function renderHome() {
+  const el = $('#home');
+  if (!el) return false;
+  const on = homeOn();
+  document.body.classList.toggle('home-on', on);
+  el.hidden = !on;
+  if (!on) {
+    homeSig = '';
+    return false;
+  }
+  const list = homeGames();
+  if (!list.some((g) => g.id === homeFocusId)) homeFocusId = list[0].id;
+  const sig = list.map((g) => [g.id, g.status, (g.cover || '').length, g.last_played || 0].join(':')).join('|');
+  if (sig !== homeSig) {
+    homeSig = sig;
+    el.innerHTML = `
+      <div class="home-art" aria-hidden="true"></div>
+      <div class="home-art" aria-hidden="true"></div>
+      <img class="home-poster" alt="" aria-hidden="true">
+      <div class="home-scrim" aria-hidden="true"></div>
+      <div class="home-info"></div>
+      <div class="home-row" role="listbox" aria-label="Jogados há pouco" aria-orientation="horizontal">
+        ${list.map((g) => `<button class="home-tile" role="option" data-id="${esc(g.id)}" aria-label="${esc(g.title)}" title="${esc(g.title)}">
+          ${g.cover ? `<img src="${g.cover}" alt="" decoding="async">` : ''}<span class="home-tile-name">${esc(g.title)}</span>
+        </button>`).join('')}
+        <button class="home-tile home-all" data-all="1">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+          <span>Toda a estante</span>
+        </button>
+      </div>`;
+    bindHome(el);
+    el.querySelectorAll('.home-tile img').forEach((img) => {
+      const shown = () => img.classList.add('in');
+      if (img.complete) shown(); else img.addEventListener('load', shown, { once: true });
+    });
+  }
+  homeShow(false);
+  return true;
+}
+
+function homeShow(animate) {
+  const el = $('#home');
+  const g = games.find((x) => x.id === homeFocusId);
+  if (!el || !g) return;
+  el.querySelectorAll('.home-tile[data-id]').forEach((t) => {
+    const on = t.dataset.id === homeFocusId;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const info = el.querySelector('.home-info');
+  const key = [g.id, g.status, g.total_seconds, g.last_played].join(':');
+  if (info.dataset.key !== key) {
+    info.dataset.key = key;
+    const first = homeGames()[0];
+    const kicker = g.status === 'running' ? 'Jogando agora'
+      : first && first.id === g.id && g.last_played ? 'Continuar jogando'
+      : g.family || 'Na sua estante';
+    const meta = [
+      g.total_seconds ? `${playTime(g.total_seconds)} jogadas` : 'Ainda não jogado',
+      g.last_played ? `última vez ${lastPlayed(g.last_played)}` : '',
+      g.kind === 'emulated' || g.store ? g.family : '',
+    ].filter(Boolean);
+    const ready = homeReady(g);
+    info.innerHTML = `
+      <span class="home-kicker">${esc(kicker)}</span>
+      <h2 class="home-title">${esc(g.title)}</h2>
+      <p class="home-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
+      ${g.resume ? `<p class="home-note">“${esc(g.resume.text)}”</p>` : ''}
+      <div class="home-actions">
+        <button class="home-play" data-home="${ready ? 'play' : 'open'}">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ready ? '<path d="M8 5.5v13l10.5-6.5z"/>' : '<path d="M5 12h14M13 6l6 6-6 6"/>'}</svg>
+          ${g.status === 'running' ? 'Mostrar o jogo' : ready ? 'Jogar' : 'Preparar o jogo'}
+        </button>
+        <button class="home-more" data-home="open" title="Ver o jogo" aria-label="Ver o jogo">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>
+        </button>
+      </div>`;
+    if (animate) {
+      info.classList.remove('swap');
+      void info.offsetWidth;
+      info.classList.add('swap');
+    }
+    info.querySelectorAll('[data-home]').forEach((b) => b.addEventListener('click', () => homeAct(g.id, b.dataset.home)));
+  }
+  homeArtTo(g);
+}
+
+// The art changes only once the new picture is decoded, so it never flashes half-drawn.
+function homeArtTo(g) {
+  const el = $('#home');
+  const layers = el ? [...el.querySelectorAll('.home-art')] : [];
+  if (layers.length < 2) return;
+  const wide = g.background && !g.background.startsWith('data:image/svg') ? g.background : null;
+  const url = wide || g.cover || '';
+  const poster = !wide && !!g.cover;
+  const front = layers.find((l) => l.classList.contains('on')) || null;
+  if (front && front.dataset.url === url && front.classList.contains('poster') === poster) return;
+  const seq = ++homeArtSeq;
+  const swap = () => {
+    if (seq !== homeArtSeq) return;
+    const next = front === layers[0] ? layers[1] : layers[0];
+    next.dataset.url = url;
+    next.style.backgroundImage = url ? `url("${url}")` : '';
+    next.classList.toggle('poster', poster);
+    next.classList.remove('on');
+    void next.offsetWidth;
+    if (url) next.classList.add('on');
+    if (front) front.classList.remove('on');
+    const p = el.querySelector('.home-poster');
+    p.classList.toggle('on', poster);
+    if (poster) p.src = g.cover;
+  };
+  if (!url) return swap();
+  const img = new Image();
+  img.src = url;
+  (img.decode ? img.decode() : Promise.resolve()).then(swap, swap);
+}
+
+async function homeAct(id, what) {
+  const g = games.find((x) => x.id === id);
+  if (!g) return;
+  if (what === 'play' && homeReady(g)) {
+    await call('play', { id });
+    setGame(await call('get_game', { id }));
+  } else {
+    openGame(id);
+  }
+}
+
+function homeFocus(id) {
+  if (!id || id === homeFocusId) return;
+  homeFocusId = id;
+  homeShow(true);
+  const t = document.querySelector(`#home .home-tile[data-id="${CSS.escape(id)}"]`);
+  if (t) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' });
+}
+
+function homeToShelf() {
+  const tabs = $('#tabs');
+  if (tabs) tabs.scrollIntoView({ block: 'start', behavior: motionOn() ? 'smooth' : 'auto' });
+  const first = document.querySelector('#grid .card, #lib-emu [tabindex="0"], #lib-emu button');
+  if (first) setTimeout(() => first.focus({ preventScroll: true }), motionOn() ? 350 : 0);
+}
+
+function bindHome(el) {
+  const tiles = () => [...el.querySelectorAll('.home-tile')];
+  tiles().forEach((t) => {
+    let was = false;
+    t.addEventListener('pointerdown', () => { was = t.classList.contains('on'); });
+    t.addEventListener('focus', () => { if (t.dataset.id) homeFocus(t.dataset.id); });
+    t.addEventListener('click', (e) => {
+      if (t.dataset.all) return homeToShelf();
+      // Controller and keyboard (no pointer): the console way, A plays. A mouse click picks the
+      // game first, and a second click opens its page.
+      if (e.detail === 0) return homeAct(t.dataset.id, 'play');
+      if (was) openGame(t.dataset.id);
+      else homeFocus(t.dataset.id);
+    });
+    t.addEventListener('dblclick', () => t.dataset.id && homeAct(t.dataset.id, 'play'));
+  });
+  el.querySelector('.home-row').addEventListener('keydown', (e) => {
+    const list = tiles();
+    const i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    let to = null;
+    if (e.key === 'ArrowRight') to = list[Math.min(list.length - 1, i + 1)];
+    else if (e.key === 'ArrowLeft') to = list[Math.max(0, i - 1)];
+    else if (e.key === 'ArrowUp') to = el.querySelector('.home-play');
+    else if (e.key === 'ArrowDown') { homeToShelf(); e.preventDefault(); return; }
+    else if (e.key === 'Home') to = list[0];
+    else if (e.key === 'End') to = list[list.length - 1];
+    if (to) { to.focus({ preventScroll: true }); e.preventDefault(); }
+  });
+  el.querySelector('.home-info').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown') return;
+    const on = el.querySelector('.home-tile.on') || tiles()[0];
+    if (on) { on.focus({ preventScroll: true }); e.preventDefault(); }
+  });
+}
+
+// Over the art the bar on top is clear; once the page scrolls, it turns solid again.
+function homeScrollState() {
+  document.body.classList.toggle('scrolled', window.scrollY > 12);
+}
+window.addEventListener('scroll', homeScrollState, { passive: true });
+new ResizeObserver(() => {
+  const bar = document.querySelector('.topbar');
+  if (bar) document.documentElement.style.setProperty('--topbar-h', bar.offsetHeight + 'px');
+}).observe(document.querySelector('.topbar'));
+
+
 function renderGrid() {
   // The catalog is a page of its own, opened from Adicionar, with the way back on top.
   const catalog = tab === 'discover';
   const community = tab === 'community';
-  $('#lib-title').textContent = catalog ? 'Instalar um port' : community ? 'Comunidade' : 'Biblioteca';
-  $('#lib-title').hidden = !catalog && !community;
+  const home = !catalog && !community && renderHome();
+  $('#lib-title').textContent = catalog ? 'Instalar um port' : community ? 'Comunidade' : home ? 'Sua estante' : 'Biblioteca';
+  $('#lib-title').hidden = !catalog && !community && !home;
+  $('#lib-title').classList.toggle('shelf-head', home);
   $('#lib-back').hidden = true;
   $('#tabs').hidden = catalog || community;
-  if (catalog || community) { $('#lib-hero').innerHTML = ''; $('#lib-hero').className = ''; } else renderLibHero();
+  if (catalog || community || home) { $('#lib-hero').innerHTML = ''; $('#lib-hero').className = ''; } else renderLibHero();
   renderSetupHint(!catalog && !community);
   $('#showcase').hidden = true;
   if (tab === 'community') return renderCommunityGrid();
@@ -3128,6 +3347,7 @@ function render() {
   const inDetail = openId !== null;
   $('#library').hidden = inDetail;
   $('#detail').hidden = !inDetail;
+  if (inDetail || tab === 'community' || tab === 'discover') renderHome();
   if (inDetail) renderDetail();
   else renderGrid();
   markNav();
