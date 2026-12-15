@@ -5,6 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
+- **Publicada em 14/12/2026:** v0.66.0, Biblioteca abre como tela de console (decisão 103, medidas em docs/DESIGN_CONSOLE.md) e Comunidade sempre em dia pelo feed da branch `feed`, feito a cada 2 horas pelo workflow community-feed.yml, com as iscas escondidas (decisão 104). Agentes do projeto em .claude/agents: pesquisador-recomp (radar em docs/RADAR_RECOMPS.md), designer, verificador e publicador.
 - **Publicada em 02/12/2026:** v0.65.0, biblioteca com a cara de cada emulador (decisão 102, pesquisa em docs/EMULADORES_VISUAL.md), também na Biblioteca ao filtrar Emulados por console.
 - **Publicada em 02/12/2026:** v0.64.1, logo novo (decisão 101): a vitrine de caixas numa estante com o bichinho de pixel na capa.
 - **Publicada em 01/12/2026:** v0.64.0, nome Shelfport, inglês e política de assinatura (decisão 100). O Gustavo decidiu ficar sem assinatura por enquanto; o pedido da SignPath está pronto em docs/SIGNPATH_PEDIDO.md para quando ele quiser (precisa de 2FA no GitHub).
