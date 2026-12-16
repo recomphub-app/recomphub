@@ -27,13 +27,34 @@ coisa, com uma imagem ou um vídeo. Tudo é código nosso: nenhum HTML, CSS, ima
    CI: mantenha os links para elas e o estilo combinando.
 5. Confira numa prévia local (a configuração `site-build`/`ui` em `.claude/launch.json` serve uma pasta) em
    1440x900 e 390x844 antes de dizer que acabou.
-6. Fotos e vídeos do programa: as capturas são feitas numa janela de 1600x880, sem o contorno laranja
-   (ver docs/SITE-CAPTURAS.md).
+6. Fotos e vídeos do programa: gravados com a biblioteca de verdade do Gustavo (capas e artes reais, nunca
+   jogos inventados), pelas ferramentas em `C:\Users\User\Desktop\calude\capturas-site\` (leia o LEIA.md
+   de lá). A vitrine roda em http://localhost:4190 e o site em http://localhost:4180.
+
+## Capturas bonitas
+
+O site é enxuto: pouca informação, cada imagem mostra uma ideia só. Uma tela inteira do programa encolhida
+vira um borrão de texto miúdo. Então:
+- Corte justo no que interessa (um aviso, uma lista curta, um botão com o que está em volta), não a janela
+  toda. Prefira 3 a 5 linhas de uma lista a 15 linhas pequenas.
+- Grave em escala 2 (`deviceScaleFactor: 2`) quando a imagem for um recorte, para o texto sair nítido, e
+  publique no tamanho em que ela aparece no site (nada de 1600 px para mostrar em 400).
+- Fundo e moldura nossos em volta do recorte (cantos arredondados, sombra, um pouco do fundo escuro), para
+  parecer peça de vitrine e não print.
+- Mesmas proporções dentro de um capítulo; o texto da imagem precisa ser lido no celular (390 px).
+- Nada inventado que pareça real: o que for montado só para a vitrine (datas, tempos, conquistas marcadas
+  como ganhas) não pode ser vendido como o progresso de alguém.
 
 ## Codex (ChatGPT) e Gemini
 
-- Pesquisa: `bash /c/Users/User/Desktop/calude/pesquisar.sh -o <pasta> "pergunta"` (Codex e Gemini juntos).
+Os dois são ferramentas de linha de comando neste PC e só leem (não alteram arquivos). Use antes de decidir
+um visual novo, não só no fim:
+- Pesquisa na web, os dois ao mesmo tempo: `bash /c/Users/User/Desktop/calude/pesquisar.sh -o <pasta> "pergunta"`
+  (gera `codex.md` e `gemini.md`). Bom para: como sites de produto mostram recursos de software, cortes de
+  print, páginas de uma tela só. Confira as fontes; nunca copie o que achar.
+- Debate entre os dois sobre uma decisão de visual: `cat posicao.md | bash /c/Users/User/Desktop/calude/mesa.sh -r 2 "pergunta"`.
 - Revisão do código do site: `git diff -- site | bash /c/Users/User/Desktop/calude/codex-revisar.sh etapas "O pedido era: ..."`.
+O Gemini do plano grátis às vezes não responde (cota); siga com o Codex e diga que o Gemini faltou.
 
 ## Regras que não mudam
 
