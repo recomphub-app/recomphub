@@ -492,42 +492,50 @@ function notesText(body) {
 // One of four patterns for a game without art, picked by its name (as the program's genCover).
 function seed(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 
-function cover(g, { big = false } = {}) {
+const ICON_SEARCH = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+
+// A game's cover: its art (the full picture when `sharp` is asked and there is one) or, with no
+// art, a quiet cover with the console small and the name large, as in the program.
+function coverArt(g, { sharp: crisp = false, lazy = true } = {}) {
   if (g.art && g.art.cover) {
-    return `<div class="gc-art${big ? ' big' : ''}"><img src="${esc(big ? best(g.art.cover) : g.art.cover.src)}" alt="" loading="lazy" decoding="async"></div>`;
+    return `<img src="${esc(crisp ? best(g.art.cover) : g.art.cover.src)}" alt="" width="267" height="400"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
   }
   const h = seed(g.title);
-  return `<div class="gc-art gen m${h % 4}${big ? ' big' : ''}" style="--a:${h % 160 + 10}deg;--x:${h % 70 + 15}%;--c:${g.color}" aria-hidden="true">
-      <span class="gen-sys">${esc(g.console)}</span><span class="gen-title">${esc(g.title)}</span></div>`;
+  // A long single word ("RecompLauncher") is set smaller rather than broken in the middle.
+  const long = Math.max(...g.title.split(/\s+/).map((w) => w.length)) > 11;
+  return `<span class="gen" style="--c:${g.color};--x:${h % 70 + 15}%" aria-hidden="true">${g.console ? `<small>${esc(g.console)}</small>` : ''}<b${long ? ' class="long"' : ''}>${esc(g.title)}</b></span>`;
 }
+// The old page's cover box (until the game page is redone).
+const cover = (g, { big = false } = {}) => `<div class="gc-art${big ? ' big' : ''}">${coverArt(g, { sharp: big })}</div>`;
 
-function card(g, { rank = 0 } = {}) {
-  const flags = [g.verified ? '<span class="gc-flag ok" title="Verificado pelo Shelfport">Verificado</span>' : '',
-    g.recommended && !g.verified ? '<span class="gc-flag" title="O mais fácil de jogar, segundo a lista da comunidade">Recomendado</span>' : ''].join('');
-  return `<a class="gcard" href="${esc(g.page)}" data-name="${esc(plain(`${g.name} ${g.game} ${g.console} ${g.owner || ''}`))}" data-console="${esc(g.console)}" data-stars="${g.stars || 0}" data-pushed="${g.pushed || 0}" data-created="${g.created || 0}" data-trend="${trending(g).toFixed(3)}" data-verified="${g.verified ? 1 : 0}">
-    <div class="gc-cover">${cover(g)}${rank ? `<span class="gc-rank">${rank}</span>` : ''}${flags ? `<span class="gc-flags">${flags}</span>` : ''}
-      ${g.stars ? `<span class="gc-stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>${numberPt(g.stars)}</span>` : ''}</div>
-    <b class="gc-name">${esc(g.title)}</b>
-    ${plain(g.title) !== plain(g.name) ? `<span class="gc-game">${esc(g.name)}</span>` : '<span class="gc-game">&nbsp;</span>'}
-    ${g.console ? `<span class="gc-sys"><i style="background:${g.color}"></i>${esc(g.console)}</span>` : ''}
+const starsPt = (n) => (n ? `★ ${numberPt(n)}` : '');
+// The line under a card's title: the port (when it is not the title), the console, the stars.
+const metaLine = (g) => [plain(g.name) !== plain(g.title) ? g.name : '', g.console, starsPt(g.stars)].filter(Boolean).join(' · ');
+
+function card(g, { rank = 0, crisp = false } = {}) {
+  return `<a class="vcard${rank ? ' ranked' : ''}" href="${esc(g.page)}" data-name="${esc(plain(`${g.title} ${g.name} ${g.console} ${g.owner || ''}`))}" data-title="${esc(g.title)}" data-console="${esc(g.console)}" data-stars="${g.stars || 0}" data-pushed="${g.pushed || 0}" data-created="${g.created || 0}" data-trend="${trending(g).toFixed(3)}" data-verified="${g.verified ? 1 : 0}">
+    ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}<span class="vc-cover">${coverArt(g, { sharp: crisp })}${g.verified ? '<i class="vc-ok">Verificado</i>' : ''}</span>
+    <b class="vc-title">${esc(g.title)}</b>
+    <span class="vc-meta">${esc(metaLine(g)) || '&nbsp;'}</span>
   </a>`;
 }
 
-function row(title, list, { more = '', ranks = false, note = '' } = {}) {
+// A section with a kicker and a thin title, and a row of covers that scrolls sideways.
+function row(kicker, title, list, { more = '', moreLabel = 'Ver todos', ranks = false, crisp = false } = {}) {
   if (!list.length) return '';
-  const id = plain(title);
+  const id = `r-${plain(kicker + title)}`;
   return `
-    <section class="shelf-row" aria-labelledby="r-${id}">
-      <div class="row-head">
-        <h2 id="r-${id}">${more ? `<a href="${esc(more)}">${esc(title)}<span aria-hidden="true">›</span></a>` : esc(title)}</h2>
-        ${note ? `<p class="row-note">${note}</p>` : ''}
-        <div class="row-arrows" hidden><button class="arrow" data-dir="-1" aria-label="Voltar">‹</button><button class="arrow" data-dir="1" aria-label="Avançar">›</button></div>
+    <section class="vsec" aria-labelledby="${id}">
+      <div class="wrap vhead">
+        <div><p class="kicker">${esc(kicker)}</p><h2 class="title-thin" id="${id}">${esc(title)}</h2></div>
+        <div class="vhead-side">${more ? `<a class="link-arrow go" href="${esc(more)}">${esc(moreLabel)}</a>` : ''}<span class="rail-arrows" hidden><button class="nav-arrow" data-dir="-1" aria-label="Voltar"></button><button class="nav-arrow next" data-dir="1" aria-label="Avançar"></button></span></div>
       </div>
-      <div class="row-track">${list.map((g, i) => card(g, { rank: ranks ? i + 1 : 0 })).join('')}</div>
+      <div class="vrow${ranks ? ' ranks' : ''}">${list.map((g, i) => card(g, { rank: ranks ? i + 1 : 0, crisp })).join('')}</div>
     </section>`;
 }
 
-function head(title, description, path, image, current) {
+// The top of every page. `over`: the bar lies on the page's art (Descobrir and the game pages).
+function head(title, description, path, image, current, { over = false, preload = '' } = {}) {
   const link = (href, label, key) => `<a href="${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<!doctype html>
 <html lang="pt-BR">
@@ -542,25 +550,29 @@ function head(title, description, path, image, current) {
   <meta property="og:image" content="${SITE}${image || 'img/biblioteca.jpg'}">
   <meta name="theme-color" content="#08080a">
   <link rel="icon" href="img/icone.png">
-  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>${preload ? `
+  <link rel="preload" href="${esc(preload)}" as="image" fetchpriority="high">` : ''}
   <link rel="stylesheet" href="style.css?v=4">
   <link rel="stylesheet" href="ports.css?v=4">
-  <link rel="stylesheet" href="games.css?v=1">
-  <script src="games.js?v=1" defer></script>
+  <link rel="stylesheet" href="games.css?v=2">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="games.js?v=2" defer></script>
 </head>
-<body class="games-site">
+<body class="vit">
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
   <div class="glow" aria-hidden="true"></div>
-  <header class="bar">
-    <a class="brand" href="./"><img class="logo" src="img/logo.svg" alt="" width="34" height="34"><span class="brand-word">Shelf<span>port</span></span></a>
-    <nav class="crumbs" aria-label="Seções do site">
-      ${link('./', 'Visão geral', 'home')}${link('ports.html', 'Descobrir', 'discover')}${link('todos.html', 'Todos os jogos', 'all')}${link('todos.html?ordem=novos', 'Novidades', 'new')}
+  <header class="vbar${over ? ' over' : ''}">
+    <a class="brand" href="./" aria-label="Shelfport: visão geral"><img class="logo" src="img/logo.svg" alt="" width="28" height="28"><span class="brand-word">Shelf<span>port</span></span></a>
+    <nav class="vnav" aria-label="Seções do site">
+      <a class="vhome" href="./">Visão geral</a>${link('ports.html', 'Descobrir', 'discover')}${link('todos.html', 'Todos<span class="long"> os jogos</span>', 'all')}${link('todos.html?ordem=novos', 'Novidades', 'new')}
     </nav>
-    <a class="button small bar-dl" href="${APP}/releases/latest">Baixar</a>
+    <a class="vbar-search" href="todos.html#busca" aria-label="Buscar um jogo">${ICON_SEARCH}</a>
+    <a class="button small" href="${APP}/releases/latest">Baixar</a>
   </header>`;
 }
 
 const foot = (built) => `
-  <footer>
+  <footer class="vfoot">
     <p><b>Nenhum arquivo de jogo aqui.</b> O Shelfport e os projetos listados trazem só os ports e as ferramentas. Todo jogo
       precisa da sua própria cópia, obtida legalmente. Os ports pertencem aos seus autores; marcas e jogos pertencem aos seus
       donos. O Shelfport não tem ligação com Nintendo, Sony, Microsoft ou outras empresas.</p>
@@ -568,7 +580,7 @@ const foot = (built) => `
       <a href="https://github.com/Sebastrion/awesome-unofficial-pc-ports">awesome-unofficial-pc-ports</a> e de buscas no GitHub, e
       não são verificados pelo Shelfport. Capas e banners da SteamGridDB, enviados pela comunidade dela, com o crédito em cada
       página. Se uma imagem é sua e você quer que ela saia, <a href="${APP}/issues">abra um pedido no GitHub do Shelfport</a>.</p>
-    <p><a href="${APP}">Código no GitHub</a><a href="${APP}/issues">Relatar um problema</a><a href="${APP}/releases">Todas as versões</a></p>
+    <p><a href="./">Visão geral</a><a href="${APP}">Código no GitHub</a><a href="${APP}/issues">Relatar um problema</a><a href="${APP}/releases">Todas as versões</a></p>
   </footer>
 </body>
 </html>
@@ -608,7 +620,7 @@ function discoverPage(all, built) {
     .filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c);
   const recent = all.filter((g) => g.created && now - g.created < 90 * DAY && (g.verified || (g.stars || 0) >= 3)).sort((a, b) => b.created - a.created);
   return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && best(featured[0].art.banner), 'discover')}
-  <main class="discover">
+  <main class="discover" id="conteudo">
     <div class="disc-head">
       <div>
         <p class="eyebrow">Shelfport</p>
@@ -618,41 +630,47 @@ function discoverPage(all, built) {
       <div class="disc-actions"><a class="button ghost" href="todos.html">Ver os ${all.length} jogos</a><a class="button" href="${APP}/releases/latest">Baixar o Shelfport</a></div>
     </div>
     ${hero(featured)}
-    ${row('Em alta esta semana', byTrend.slice(0, 12), { more: 'todos.html?ordem=alta', ranks: true })}
-    ${row('Verificados pelo Shelfport', all.filter((g) => g.verified), { note: 'Instalam com um clique e o Shelfport confere os arquivos da sua cópia.' })}
-    ${row('Atualizados agora', [...all].filter((g) => g.pushed).sort((a, b) => b.pushed - a.pushed).slice(0, 14), { more: 'todos.html?ordem=atualizados' })}
-    ${row('Recém-chegados', recent.slice(0, 14), { more: 'todos.html?ordem=novos' })}
-    ${row('Os mais estrelados', [...all].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 14), { more: 'todos.html?ordem=estrelas' })}
-    ${consoles.map((c) => row(c, byTrend.filter((g) => g.console === c).slice(0, 14), { more: `todos.html?console=${encodeURIComponent(c)}` })).join('')}
+    ${row('Em alta', 'Esta semana.', byTrend.slice(0, 12), { more: 'todos.html?ordem=alta' })}
+    ${row('Verificados', 'Pelo Shelfport.', all.filter((g) => g.verified))}
+    ${row('Atualizados', 'Agora.', [...all].filter((g) => g.pushed).sort((a, b) => b.pushed - a.pushed).slice(0, 14), { more: 'todos.html?ordem=atualizados' })}
+    ${row('Novidades', 'Recém-chegados.', recent.slice(0, 14), { more: 'todos.html?ordem=novos' })}
+    ${row('Estrelas', 'Os mais estrelados.', [...all].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 14), { more: 'todos.html?ordem=estrelas' })}
+    ${consoles.map((c) => row('Console', c, byTrend.filter((g) => g.console === c).slice(0, 14), { more: `todos.html?console=${encodeURIComponent(c)}` })).join('')}
   </main>${foot(built)}`;
 }
+
+// The orders of Todos os jogos: the key in the address, the button, the line under the filters.
+const ORDERS = [['alta', 'Em alta', 'os mais seguidos agora primeiro'], ['estrelas', 'Estrelas', 'os mais estrelados primeiro'],
+  ['novos', 'Recentes', 'os mais novos no GitHub primeiro'], ['nome', 'A–Z', 'em ordem alfabética']];
 
 function allPage(all, built) {
   const counts = all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {});
   const consoles = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const SHOWN = 12;
   const list = [...all].sort((a, b) => trending(b) - trending(a));
+  const nVerified = all.filter((g) => g.verified).length;
   return `${head('Todos os jogos | Shelfport', `Os ${all.length} ports e recomps de jogos de console para PC que o Shelfport conhece, com busca e filtro por console.`, 'todos.html', null, 'all')}
-  <main class="all-games">
-    <p class="eyebrow">Shelfport</p>
-    <h1>Todos os jogos</h1>
-    <p class="count-pill"><span id="shown">${all.length}</span> de ${all.length} jogos</p>
-    <div class="filters">
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input type="search" id="q" placeholder="Buscar por jogo, port, console ou autor" aria-label="Buscar"></label>
-      <div class="chip-row" role="group" aria-label="Console">
-        <button class="fchip on" data-console="">Todos os consoles <span>${all.length}</span></button>
-        ${consoles.slice(0, 9).map(([c, n]) => `<button class="fchip" data-console="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join('')}
-        ${consoles.length > 9 ? `<label class="more-sel"><select id="more-console" aria-label="Outros consoles"><option value="">Mais ${consoles.length - 9}</option>${consoles.slice(9).map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('')}</select></label>` : ''}
+  <main class="cat" id="conteudo">
+    <header class="wrap cat-head">
+      <div><p class="kicker">Catálogo</p><h1 class="title-thin">Todos os jogos.</h1>
+        <p class="sub">Ports e recomps de jogos de console que rodam nativos no PC. Os verificados instalam com um clique; os da Comunidade, com aviso.</p></div>
+      <p class="cat-n"><b>${all.length}</b><span>jogos<br><span>${nVerified} verificados</span></span></p>
+    </header>
+    <div class="tools-wrap" id="busca"><div class="wrap tools">
+      <label class="tsearch">${ICON_SEARCH}<input type="search" id="q" placeholder="Buscar um jogo ou port" aria-label="Buscar por jogo, port, console ou autor" autocomplete="off"></label>
+      <div class="tools-more" id="filtros">
+        <div class="seg" role="group" aria-label="Ordem">${ORDERS.map(([k, label], i) => `<button type="button" data-ordem="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
+        <button type="button" class="tog" id="only-verified" aria-pressed="false"><i aria-hidden="true"></i>Só verificados</button>
       </div>
-      <div class="chip-row">
-        <button class="fchip" id="only-verified" aria-pressed="false">Só os verificados</button>
-        <label class="sort">Ordem <select id="sort">
-          <option value="alta">Em alta</option><option value="estrelas">Mais estrelas</option><option value="atualizados">Atualizados agora</option>
-          <option value="novos">Novos no GitHub</option><option value="nome">Nome (A a Z)</option></select></label>
-      </div>
+      <button type="button" class="mfilter" aria-expanded="false" aria-controls="filtros">Filtros</button>
+    </div></div>
+    <div class="wrap cons-line" role="group" aria-label="Console">
+      <button type="button" class="on" data-console="">Todos <span>${all.length}</span></button>${consoles.slice(0, SHOWN).map(([c, n]) => `<button type="button" data-console="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join('')}
+      ${consoles.length > SHOWN ? `<label class="more-sel"><select id="more-console" aria-label="Outros consoles"><option value="">Mais ${consoles.length - SHOWN}</option>${consoles.slice(SHOWN).map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('')}</select></label>` : ''}
     </div>
-    <div class="grid-all" id="grid">${list.map((g) => card(g)).join('')}</div>
-    <p class="muted empty" id="empty" hidden>Nenhum jogo com essa busca.</p>
+    <p class="wrap result" id="result" aria-live="polite"><b>${all.length} jogos</b>, ${ORDERS[0][2]}</p>
+    <div class="wrap vgrid" id="grid">${list.map((g) => card(g)).join('')}</div>
+    <p class="wrap muted empty" id="empty" hidden>Nenhum jogo com essa busca. Tente o nome do port, do console ou só uma palavra.</p>
   </main>${foot(built)}`;
 }
 
@@ -713,7 +731,7 @@ function gamePage(g, all, built) {
   const desc = `${g.name}${g.game && plain(g.game) !== plain(g.name) ? `, ${g.game}` : ''} rodando nativo no PC. ${g.description ? g.description.slice(0, 140) : 'Você fornece a sua própria cópia do jogo.'}`;
   return `${head(title, desc, g.page, g.art && (g.art.banner || g.art.cover) && (g.art.banner || g.art.cover).src)}
   ${g.art && g.art.banner ? `<div class="port-banner" aria-hidden="true"><img src="${esc(best(g.art.banner))}" alt=""></div>` : ''}
-  <main class="game-page${g.art && g.art.banner ? ' over-banner' : ''}">
+  <main id="conteudo" class="game-page${g.art && g.art.banner ? ' over-banner' : ''}">
     <a class="back" href="todos.html">← Todos os jogos</a>
     <div class="game-grid">
       <div class="game-main">
@@ -731,7 +749,7 @@ function gamePage(g, all, built) {
       </div>
       ${side(g)}
     </div>
-    ${more.length ? `<div class="more-like">${row(`Mais de ${g.console}`, more, { more: `todos.html?console=${encodeURIComponent(g.console)}` })}</div>` : ''}
+    ${more.length ? `<div class="more-like">${row(`Mais de ${g.console}`, 'Do mesmo console.', more, { more: `todos.html?console=${encodeURIComponent(g.console)}` })}</div>` : ''}
   </main>${foot(built)}`;
 }
 
