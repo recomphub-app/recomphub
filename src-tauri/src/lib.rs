@@ -5102,6 +5102,8 @@ fn game_emulator(st: &emu::State, entry: &library::Entry, system: &'static emu::
 fn view_emulated(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
     let mut v = view_pc(state, id, entry);
     v.kind = "emulated";
+    // Games added before the name lost the disc serial ("SLUS_216.78.DBZ BT3").
+    v.title = roms::strip_serial(&v.title).to_string();
     v.install_dir = Some(entry.install_dir.clone());
     v.icon = None;
     let Some(system) = entry.system.as_deref().and_then(emu::system) else { return v };
