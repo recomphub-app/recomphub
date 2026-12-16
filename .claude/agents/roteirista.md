@@ -17,7 +17,7 @@ Repositório: `C:\Users\User\Desktop\calude\recomphub`.
 1. `LINHA-DO-TEMPO.md`: os fatos, em ordem, agrupados em fases. Para cada marco: data, versão, o que mudou,
    por quê (quando houver uma decisão registrada), a prova (commit curto ou release) e uma nota de 0 a 3 de
    quanto aquilo rende em vídeo. No fim, a seção **"A roteirizar"**: novidades anotadas por outros (o
-   publicador acrescenta ali cada versão publicada) que você ainda não incorporou. Ao incorporar, esvazie-a.
+   Claude principal acrescenta ali cada versão publicada, logo depois de publicá-la) que você ainda não incorporou. Ao incorporar, esvazie-a.
 2. `ROTEIRO.md`: o roteiro do vídeo.
    - Uma versão longa (8 a 12 minutos) em atos, e um corte curto (60 a 90 s, vertical) com o gancho e as viradas.
    - Cada cena em tabela ou bloco com: **Narração** (falada, em primeira pessoa do Gustavo, frases curtas),

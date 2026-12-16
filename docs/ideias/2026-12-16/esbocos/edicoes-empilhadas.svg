@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Archivo, Arial, sans-serif">
+  <title>Esboço: vários ports do mesmo jogo como edições empilhadas</title>
+  <rect width="1600" height="900" fill="#0d1a24"/>
+  <rect width="1600" height="900" fill="#08080a" fill-opacity=".55"/>
+  <text x="72" y="150" fill="#d9b45a" font-size="15" font-weight="700">3 ports deste jogo na Comunidade</text>
+  <text x="72" y="215" fill="#f4f1e9" font-size="56" font-weight="900">The Wind Waker</text>
+  <g>
+    <rect x="132" y="300" width="230" height="330" rx="12" fill="#1b2a35" stroke="#fff" stroke-opacity=".12" transform="rotate(-6 247 465)"/>
+    <rect x="112" y="290" width="230" height="330" rx="12" fill="#1e3140" stroke="#fff" stroke-opacity=".14" transform="rotate(-3 227 455)"/>
+    <rect x="92" y="280" width="230" height="330" rx="12" fill="#24414f" stroke="#d9b45a" stroke-width="3"/>
+    <text x="112" y="590" fill="#f4f1e9" font-size="14" font-weight="700">capa do jogo</text>
+  </g>
+  <g font-size="15">
+    <rect x="430" y="280" width="760" height="92" rx="14" fill="#121215" stroke="#d9b45a" stroke-width="2"/>
+    <rect x="452" y="300" width="72" height="24" rx="6" fill="#7fcf96" fill-opacity=".18"/><text x="462" y="317" fill="#7fcf96" font-size="13" font-weight="800">Estável</text>
+    <text x="540" y="318" fill="#f4f1e9" font-weight="800">Projeto A</text><text x="452" y="352" fill="#c9c4b8">v1.2 · 14 dias atrás · 180 MB · MIT · você fornece: ISO de GameCube (EUA)</text>
+    <rect x="430" y="386" width="760" height="92" rx="14" fill="#121215" stroke="#fff" stroke-opacity=".07"/>
+    <rect x="452" y="406" width="62" height="24" rx="6" fill="#ff9f4a" fill-opacity=".18"/><text x="462" y="423" fill="#ff9f4a" font-size="13" font-weight="800">Beta</text>
+    <text x="530" y="424" fill="#f4f1e9" font-weight="800">Projeto B</text><text x="452" y="458" fill="#c9c4b8">v0.4 · 3 dias atrás · 95 MB · GPL-3.0 · você fornece: ISO de Wii U</text>
+    <rect x="430" y="492" width="760" height="92" rx="14" fill="#121215" stroke="#fff" stroke-opacity=".07"/>
+    <rect x="452" y="512" width="80" height="24" rx="6" fill="#8fc1ec" fill-opacity=".18"/><text x="462" y="529" fill="#8fc1ec" font-size="13" font-weight="800">Nightly</text>
+    <text x="548" y="530" fill="#f4f1e9" font-weight="800">Projeto C</text><text x="452" y="564" fill="#c9c4b8">sem release · código de ontem · você fornece: ISO de GameCube</text>
+  </g>
+  <text x="430" y="630" fill="#949086" font-size="14">Sem ranking nem "melhor": só os fatos que cada projeto publica. ↑ ↓ troca a edição; a capa da frente gira para a de trás.</text>
+</svg>

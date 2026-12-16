@@ -1,0 +1,72 @@
+# Quadro de ideias
+
+Todas as ideias das rodadas, com o que o Gustavo decidiu. Cada rodada tem a sua pasta (`docs/ideias/<data>/`), com
+os arquivos de cada agente: `recomp.md` (pesquisador-recomp), `design.md` (designer) e `tecnico.md` (técnico).
+Os detalhes (fontes, esboço, onde mexe no código) estão lá; aqui fica só o resumo e a decisão.
+
+Situações: **proposta** (esperando o Gustavo), **aprovada**, **recusada**, **depois**, **feita** (com a versão).
+Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o designer e o pesquisador.
+
+## Rodada de 16/12/2026
+
+### Correção (não é ideia: é bug)
+
+| # | O quê | De quem | Esforço | Situação |
+|---|---|---|---|---|
+| T1 | A escolha de placa de vídeo por jogo sobrescreve a configuração de gráficos do Windows daquele jogo e apaga o Auto HDR e as "Otimizações para jogos em janela" (`pcinfo.rs`, `set_gpu_preference`). O Codex confirmou | técnico | P | proposta |
+
+### Mais indicadas (o top 5 da dupla, com a viabilidade do técnico)
+
+| # | Ideia | De quem | Esforço | Situação |
+|---|---|---|---|---|
+| R11 | Protetor de tela no Modo TV com a arte dos jogos e o recado "onde eu parei"; o primeiro toque só tira o protetor | [dupla] | P | proposta |
+| D-D | Sala dos consoles: a tela Emuladores com cara de Início, uma trilha de 3 passos (emulador, BIOS, jogos) e o botão do próximo passo | designer | M | proposta |
+| D-B + R8 | Resumo da sessão ao fechar o jogo: tempo, conquistas da sessão, backup feito, recado, e "Contar como foi" (relato de como rodou no seu PC) | [dupla] | M | proposta |
+| R6 + R7 | Avisos em três tons: "este port saiu do ar" (o jogo instalado e os saves continuam) e "o Steam Input está atrapalhando o controle", com passos | [dupla] | P | proposta (técnico: o programa hoje não separa "saiu do ar" de falha de rede) |
+| D-C | Página do jogo em palco: arte em tela cheia e cartões de atividade | designer | G | proposta |
+
+### Ideias de recomp (pesquisador)
+
+| # | Ideia | Esforço | Viabilidade (técnico) | Situação |
+|---|---|---|---|---|
+| R1 | Ajustes do port (resolução, FPS, controles) lendo o `settings` do recomplauncher.json; na tela, uma folha lateral [dupla] | M | com ressalva: nenhum port do catálogo confirmado com esse campo | proposta |
+| R2 | Central de Mods para mais jogos (Harvest Moon 64, depois Dinosaur Planet) | P–M | viável | proposta |
+| R3 | Slots de save com nome e progresso lido do save, como "fitas" na aba Saves [dupla] | M | com ressalva | proposta |
+| R4 | Ler o `.recomp.json` (recomp.fyi) e mostrar o status do projeto numa linha da ficha | M | viável só com o `.recomp.json` | proposta |
+| R5 | Vários ports do mesmo jogo, empilhados atrás da capa, com os selos do GitHub [dupla] | M | viável | proposta |
+| R9 | Link `shelfport://` "Abrir no Shelfport" (só abre a página do port verificado, nunca instala sozinho) | M | com ressalva | proposta |
+| R10 | Trazer a biblioteca de outro launcher de recomp, dentro da primeira abertura | M | viável | proposta |
+
+### Ideias de visual e experiência (designer)
+
+| # | Ideia | Esforço | Situação |
+|---|---|---|---|
+| D-A | Momento do Jogar: a arte cobre a tela e as conferências vão se confirmando; se o jogo falhar, a mesma tela explica o erro | M | proposta |
+| D-E | Vista de lombadas: uma quarta densidade da estante, para coleções grandes | M | proposta |
+| D-F | "O que chegou": as novidades da versão dentro do programa, com "Mostrar onde fica" | M | proposta |
+| D-G | Primeira abertura com controle: a estante vai enchendo ao vivo, no lugar das 8 telas de texto | M | proposta |
+| D-H | Som: silêncio na janela; no Modo TV, um tom por posição na fileira, com três chaves separadas | P | proposta |
+| D-0 | Antes de tudo: levar para o `style.css` os tokens da parte 4 do DESIGN_CONSOLE.md (raio, sombra, foco, botões), de que quase todas as ideias dependem | M | proposta |
+
+### Ideias técnicas (técnico)
+
+| # | Ideia | Esforço | Situação |
+|---|---|---|---|
+| T2 | Backup dos saves dos emuladores (pastas portable já conhecidas) | M | proposta |
+| T3 | RetroAchievements no DuckStation, PPSSPP e Dolphin, lido depois da sessão pela Web API (sem aviso na hora) | M | proposta |
+| T4 | Ajustes rápidos por emulador (tela cheia, resolução, proporção) com o `ini_set` que já existe | M | proposta |
+| T5 | Modo leve da interface enquanto o jogo roda (medir antes quanto economiza) | M | proposta |
+| T6 | Atualização assinada (minisign): hoje só confere o sha256, que pega arquivo corrompido mas não arquivo trocado | M | proposta |
+| T7 | Discord "Jogando… pelo Shelfport", opcional e desligado por padrão | P | proposta |
+| T8 | O build avisa quando falta tradução em inglês de alguma frase | P | proposta |
+| T9 | Dividir o `lib.rs` (5.988 linhas, 167 comandos) em módulos | M | proposta |
+
+## Pode sair? (o que o técnico achou demais)
+
+| # | O quê | Por que sairia | O que se perde | Decisão do Gustavo |
+|---|---|---|---|---|
+| S1 | Contador de FPS | Steam, Game Bar, NVIDIA e AMD já mostram; e ele põe a conta num grupo do Windows que pede administrador. Codex e Gemini concordaram | Ver FPS sem abrir outro programa | proposta |
+| S2 | Modo TV como tela separada | Fundir com a tela Início em tela cheia (antes, deixar a Início legível a 3 metros) | Um modo "só sofá" separado | proposta |
+| S3 | Buscas da Comunidade em dois lugares | Manter a busca no PC só de reserva, juntar as listas num arquivo e mostrar a data do feed | Nada visível; é arrumação | proposta |
+| S4 | Mais > Capas | Repete o que já é automático e confunde ao lado de "Capas e conquistas" | Um atalho para trocar capas em lote | proposta |
+| S5 | As 6 conquistas gerais repetidas em cada jogo | Viram marcos do perfil, valendo uma vez só | Ganhar as mesmas 6 em cada jogo | proposta |

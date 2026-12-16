@@ -1,0 +1,21 @@
+## O que jogadores parecem pedir — dezembro de 2026
+
+- **Instalação simples e configuração no próprio launcher.** O RecompLauncher anuncia instalação em um clique e suporte a ajustes na interface via `recomplauncher.json`. O schema atual documenta configurações para arquivos TOML, INI e JSON, opções de linha de comando, escolhas, sliders, teclas e botões, grupos e opções avançadas. [RecompLauncher](https://github.com/elripalda/RecompLauncher) · [schema `recomplauncher.json`](https://github.com/elripalda/RecompLauncher/blob/main/docs/recomplauncher.schema.json)
+
+- **Campos de setup estão mudando.** Em novembro, uma mudança no Longshot documentou mover a cópia do jogo para uma entrada nomeada `game` e reconstruir o jogo a cada release. Isso mostra uma demanda de desenvolvedores por manifests mais flexíveis; não confirma que todo launcher já aceite esse fluxo. [Longshot, PR #2260](https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2260) · [RecompLauncher, API e manifest](https://github.com/elripalda/RecompLauncher/blob/main/docs/LAUNCHER-API.md)
+
+- **Mods e texture packs acessíveis pelo launcher.** Zelda 64: Recompiled e Banjo: Recompiled aceitam mods pelo menu interno; há conteúdo publicado no Thunderstore, incluindo texture packs. A documentação dos jogos descreve instalação e configuração dentro do jogo. Não confirmei suporte universal a instalar ou gerenciar esses mods diretamente pelo RecompLauncher, Shelfport, Playnite ou Quiver. [Zelda 64: Recompiled — README](https://github.com/Zelda64Recomp/Zelda64Recomp/blob/dev/README.md) · [mods de Zelda no Thunderstore](https://thunderstore.io/c/zelda-64-recompiled/) · [Banjo: Recompiled — mods no Thunderstore](https://thunderstore.io/c/banjo-recompiled/) · [Banjo — releases](https://github.com/BanjoRecomp/BanjoRecomp/releases)
+
+- **Compatibilidade informada por jogadores.** O Quiver 4.2 adicionou avaliações por plataforma — de “roda bem” a “não roda” — e notas mais longas. É uma resposta concreta à necessidade de saber como cada port funciona antes de instalar; relatos individuais não garantem compatibilidade em outros sistemas. [Quiver 4.2.0](https://github.com/QuiverLauncher/quiver-launcher/releases) · [pedido de sistema de avaliações](https://github.com/tgeorgiadis/quiver-launcher/issues/27)
+
+- **Compartilhar setups que funcionam.** No Quiver, usuários podem compartilhar os arquivos usados para configurar um port, e ports ainda não configurados podem pedir os arquivos necessários ao apertar Play. Isso atende a relatos de configuração difícil, mas não é evidência de que todos os jogos suportem setup automático. [Quiver 4.2.0](https://github.com/QuiverLauncher/quiver-launcher/releases)
+
+- **Handhelds e modo de controle.** O README de Zelda 64: Recompiled explica como adicionar a versão Linux ao Steam Deck; o de Banjo também lista Steam Deck. O RecompLauncher anuncia suporte a Big Picture. Encontrei relatos pontuais sobre aparelhos portáteis, mas não uma matriz confiável de testes para ROG Ally e Steam Deck por port e versão. [Zelda 64: Recompiled](https://github.com/Zelda64Recomp/Zelda64Recomp/blob/dev/README.md) · [Banjo: Recompiled](https://github.com/BanjoRecomp/BanjoRecomp) · [RecompLauncher](https://github.com/elripalda/RecompLauncher)
+
+- **Playnite: centralizar ports na biblioteca.** Um add-on comunitário recente, RecompNite, propõe catalogar ports e adicioná-los à biblioteca do Playnite; na discussão, o autor cita a possibilidade de uma função para reportar títulos ausentes. Isso é um pedido/proposta comunitária, não uma função oficial do Playnite. [post do RecompNite](https://www.reddit.com/r/playnite/comments/1ygkyr4/addon_drop_recompnite_a_pc_recomp_tracker_and/)
+
+## Sobre “Shelfport”
+
+Não consegui confirmar **Shelfport** como launcher de ports ou recomps: as buscas pelo nome levaram a uma loja não relacionada e a referências ambíguas a RecompHub. Por isso, não atribuo recursos ou compatibilidade a Shelfport. [busca por Shelfport](https://www.google.com/search?q=%22Shelfport%22+launcher+recomps)
+
+**Síntese:** os pedidos mais bem documentados são setup mais simples, ajustes no launcher, avaliações de compatibilidade por plataforma, compartilhamento de configurações e acesso fácil a mods. Há evidência para Steam Deck; a compatibilidade específica com ROG Ally permanece sem confirmação suficiente.

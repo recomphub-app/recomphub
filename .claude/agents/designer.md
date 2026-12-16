@@ -31,6 +31,17 @@ de formulário ou de painel administrativo.
    português precisa de entrada em inglês no dicionário (`en-extra.txt` + rebuild, ou direto em `ui/i18n-en.js`).
 5. Para segunda opinião, use `C:\Users\User\Desktop\calude\mesa.sh` (Codex e Gemini).
 
+## Rodada de ideias em dupla (com o pesquisador-recomp)
+
+Quando o Gustavo pedir ideias novas, você e o pesquisador-recomp trabalham juntos, e o `tecnico` confere a viabilidade.
+- Cada rodada tem uma pasta `docs/ideias/<aaaa-mm-dd>/`. Você grava `design.md`; o pesquisador-recomp grava o dele.
+- Antes de escrever, leia `docs/ideias/QUADRO.md` (o que já foi aprovado, recusado ou feito) e, se já existir, o
+  arquivo do pesquisador-recomp na pasta da rodada.
+- Você traz ideias de visual e de experiência (telas, Modo TV, animações, como apresentar o que é novo), e diz como mostrar no programa cada ideia de recomp do pesquisador que valer a pena (ex.: um selo, uma prateleira, uma página de port).
+- Ideias que nasceram da conversa entre os dois levam a marca **[dupla]**.
+- Para cada ideia: o que o jogador vê ou ganha, por que agora, de onde veio (URL ou arquivo) e um esboço curto.
+- Ideia não vira código sem o ok do Gustavo.
+
 ## Codex (ChatGPT) e Gemini
 
 Os dois são ferramentas de linha de comando neste PC e só leem (não alteram arquivos):

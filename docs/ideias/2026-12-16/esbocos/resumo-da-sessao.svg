@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Archivo, Arial, sans-serif">
+  <title>Esboço: Resumo da sessão (ao fechar o jogo)</title>
+  <rect width="1600" height="900" fill="#2b2418"/>
+  <rect width="1600" height="900" fill="#08080a" fill-opacity=".72"/>
+  <rect x="400" y="150" width="800" height="600" rx="22" fill="#121215" stroke="#fff" stroke-opacity=".07"/>
+  <text x="448" y="210" fill="#d9b45a" font-size="15" font-weight="700">Fim da sessão · God of War</text>
+  <text x="448" y="262" fill="#f4f1e9" font-size="40" font-weight="900">1 h 12 min</text>
+  <g font-size="15">
+    <rect x="448" y="292" width="220" height="64" rx="12" fill="#1b1b20"/><text x="466" y="318" fill="#c9c4b8">Conquistas</text><text x="466" y="342" fill="#f4f1e9" font-weight="800">+2 nesta sessão</text>
+    <rect x="684" y="292" width="220" height="64" rx="12" fill="#1b1b20"/><text x="702" y="318" fill="#c9c4b8">Save</text><text x="702" y="342" fill="#7fcf96" font-weight="800">Backup feito ✓</text>
+    <rect x="920" y="292" width="232" height="64" rx="12" fill="#1b1b20"/><text x="938" y="318" fill="#c9c4b8">Total no jogo</text><text x="938" y="342" fill="#f4f1e9" font-weight="800">3 h 23 min</text>
+  </g>
+  <text x="448" y="408" fill="#f4f1e9" font-size="20" font-weight="800">Onde você parou?</text>
+  <g font-size="14" font-weight="600">
+    <rect x="448" y="426" width="110" height="34" rx="17" fill="#fff" fill-opacity=".08"/><text x="466" y="448" fill="#f4f1e9">Num chefe</text>
+    <rect x="568" y="426" width="112" height="34" rx="17" fill="#fff" fill-opacity=".08"/><text x="584" y="448" fill="#f4f1e9">Explorando</text>
+    <rect x="690" y="426" width="130" height="34" rx="17" fill="#fff" fill-opacity=".08"/><text x="706" y="448" fill="#f4f1e9">Perto do fim</text>
+  </g>
+  <rect x="448" y="474" width="704" height="48" rx="10" fill="#08080a" stroke="#2a2a31"/><text x="466" y="504" fill="#949086" font-size="15">Ex.: no chefe do trem, falta a chave azul</text>
+  <rect x="448" y="556" width="210" height="52" rx="14" fill="#d9b45a"/><text x="478" y="589" fill="#15110a" font-size="18" font-weight="800">Guardar recado</text>
+  <text x="680" y="589" fill="#949086" font-size="16">Agora não</text>
+  <line x1="448" y1="640" x2="1152" y2="640" stroke="#fff" stroke-opacity=".07"/>
+  <text x="448" y="676" fill="#c9c4b8" font-size="15">Port da Comunidade? Ajude quem tem um PC parecido com o seu (GTX 1660, Ryzen 5).</text>
+  <text x="448" y="706" fill="#d9b45a" font-size="15" font-weight="700">Contar como foi ›</text>
+  <text x="900" y="706" fill="#949086" font-size="13">abre no navegador; nada é enviado daqui</text>
+</svg>

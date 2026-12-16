@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Archivo, Arial, sans-serif">
+  <title>Esboço: Sala dos consoles (Emuladores)</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14203a"/><stop offset=".6" stop-color="#0b0d14"/><stop offset="1" stop-color="#08080a"/></linearGradient>
+    <linearGradient id="veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#08080a" stop-opacity=".92"/><stop offset=".55" stop-color="#08080a" stop-opacity=".2"/><stop offset="1" stop-color="#08080a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g fill="none" stroke="#5b8cff" stroke-opacity=".18" stroke-width="2"><circle cx="1230" cy="330" r="120"/><circle cx="1230" cy="330" r="200"/><circle cx="1230" cy="330" r="290"/><circle cx="1230" cy="330" r="390"/></g>
+  <rect width="1600" height="900" fill="url(#veil)"/>
+  <text x="72" y="40" fill="#f4f1e9" font-size="18" font-weight="800">SHELFPORT</text>
+  <text x="560" y="78" fill="#f4f1e9" fill-opacity=".6" font-size="18" font-weight="700">Biblioteca      </text>
+  <text x="700" y="78" fill="#d9b45a" font-size="18" font-weight="800">Emuladores</text>
+  <rect x="728" y="88" width="24" height="3" rx="1.5" fill="#d9b45a"/>
+  <text x="72" y="250" fill="#8fb0ff" font-size="15" font-weight="700">Emulado pelo PCSX2 · versão 2.4</text>
+  <text x="72" y="320" fill="#f4f1e9" font-size="64" font-weight="900">PlayStation 2</text>
+  <text x="72" y="362" fill="#c9c4b8" font-size="18">18 jogos · 41 h jogadas · conquistas ligadas</text>
+  <g font-size="15" font-weight="700">
+    <circle cx="84" cy="418" r="11" fill="#7fcf96"/><text x="104" y="423" fill="#f4f1e9">Emulador</text>
+    <rect x="190" y="417" width="56" height="2" fill="#7fcf96"/>
+    <circle cx="262" cy="418" r="11" fill="#7fcf96"/><text x="282" y="423" fill="#f4f1e9">BIOS</text>
+    <rect x="336" y="417" width="56" height="2" fill="#7fcf96"/>
+    <circle cx="408" cy="418" r="11" fill="#7fcf96"/><text x="428" y="423" fill="#f4f1e9">Jogos</text>
+    <text x="72" y="456" fill="#c9c4b8" font-size="14" font-weight="400">Trilha de prontidão: três passos, a cor só confirma o texto.</text>
+  </g>
+  <rect x="72" y="486" width="210" height="56" rx="14" fill="#d9b45a"/><text x="112" y="522" fill="#15110a" font-size="20" font-weight="800">Ver os jogos</text>
+  <circle cx="316" cy="514" r="28" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".14"/><text x="305" y="521" fill="#f4f1e9" font-size="20">⋯</text>
+  <g>
+    <rect x="72" y="640" width="150" height="190" rx="14" fill="#1b2442" stroke="#d9b45a" stroke-width="3"/>
+    <text x="92" y="800" fill="#f4f1e9" font-size="15" font-weight="800">PS2</text><circle cx="200" cy="664" r="6" fill="#7fcf96"/>
+    <rect x="240" y="690" width="110" height="140" rx="10" fill="#1d1d24"/><text x="254" y="812" fill="#f4f1e9" fill-opacity=".8" font-size="13" font-weight="700">GameCube</text><circle cx="336" cy="706" r="5" fill="#7fcf96"/>
+    <rect x="364" y="690" width="110" height="140" rx="10" fill="#1d1d24"/><text x="378" y="812" fill="#f4f1e9" fill-opacity=".8" font-size="13" font-weight="700">Xbox</text><circle cx="460" cy="706" r="5" fill="#ff9f4a"/>
+    <rect x="488" y="690" width="110" height="140" rx="10" fill="#1d1d24"/><text x="502" y="812" fill="#f4f1e9" fill-opacity=".8" font-size="13" font-weight="700">PSP</text><circle cx="584" cy="706" r="5" fill="#7fcf96"/>
+    <rect x="612" y="690" width="110" height="140" rx="10" fill="#1d1d24" stroke="#fff" stroke-opacity=".25" stroke-dasharray="5 5"/><text x="626" y="812" fill="#f4f1e9" fill-opacity=".55" font-size="13" font-weight="700">PS4</text><text x="626" y="760" fill="#f4f1e9" fill-opacity=".55" font-size="12">Instalar</text>
+    <rect x="736" y="690" width="110" height="140" rx="10" fill="#1d1d24" stroke="#fff" stroke-opacity=".25" stroke-dasharray="5 5"/><text x="750" y="812" fill="#f4f1e9" fill-opacity=".55" font-size="13" font-weight="700">Switch</text>
+    <rect x="860" y="690" width="110" height="140" rx="10" fill="#fff" fill-opacity=".05"/><text x="876" y="766" fill="#f4f1e9" fill-opacity=".7" font-size="13" font-weight="700">Pastas e</text><text x="876" y="784" fill="#f4f1e9" fill-opacity=".7" font-size="13" font-weight="700">ajustes</text>
+  </g>
+  <text x="1000" y="770" fill="#c9c4b8" font-size="14">Fileira: instalados primeiro, depois "falta algo",</text>
+  <text x="1000" y="792" fill="#c9c4b8" font-size="14">depois os de instalar (tracejados). O tile em foco</text>
+  <text x="1000" y="814" fill="#c9c4b8" font-size="14">pinta o fundo com o desenho e a cor do emulador.</text>
+</svg>
