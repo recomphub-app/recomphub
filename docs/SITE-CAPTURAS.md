@@ -17,7 +17,8 @@ em 1600×1000.
 | `video/modo-tv.webm` | Visão geral ("Do sofá"), Galeria | O Modo TV andando pelas setas e trocando de seção |
 | `img/modo-tv.jpg` | Recursos > Modo TV, Galeria | O Modo TV parado |
 | `img/jogo.jpg` | Recursos > Saves, Galeria | Página de um jogo com o recado de onde parou |
-| `img/antes-de-jogar.jpg` | Visão geral, Recursos > Antes de jogar, Galeria | O aviso de Visual C++ e OneDrive com os botões |
+| `img/antes-de-jogar.jpg` | Visão geral, Recursos > Antes de jogar, Galeria | Página de um jogo de PS2: o quadro do emulador (PCSX2 achado, BIOS ok) e a linha "Seu PC". Sem a linha "Pasta do jogo" (mostra o caminho do PC) |
+| `img/sua-copia.jpg` | Segurança | Port verificado (Banjo-Kazooie) pedindo a ROM da sua cópia. Gravado na vitrine (`capturas-site/copia.mjs`), nunca com port da Comunidade nem caminho do PC |
 | `img/emuladores.jpg` | Recursos > Emuladores, Galeria | Os cartões dos consoles |
 | `img/perfis.jpg` | Recursos > Perfis, Galeria | "Quem vai jogar?" com três perfis |
 | `img/conquista.png` | Recursos > Conquistas, Galeria | O aviso de conquista dourado |
