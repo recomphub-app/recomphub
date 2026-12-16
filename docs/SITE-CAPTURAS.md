@@ -19,7 +19,11 @@ em 1600×1000.
 | `img/jogo.jpg` | Recursos > Saves, Galeria | Página de um jogo com o recado de onde parou |
 | `img/antes-de-jogar.jpg` | Visão geral, Recursos > Antes de jogar, Galeria | Página de um jogo de PS2: o quadro do emulador (PCSX2 achado, BIOS ok) e a linha "Seu PC". Sem a linha "Pasta do jogo" (mostra o caminho do PC) |
 | `img/sua-copia.jpg` | Segurança | Port verificado (Banjo-Kazooie) pedindo a ROM da sua cópia. Gravado na vitrine (`capturas-site/copia.mjs`), nunca com port da Comunidade nem caminho do PC |
-| `img/emuladores.jpg` | Recursos > Emuladores, Galeria | Os cartões dos consoles |
+| `img/emuladores.jpg` | Fora da página (fica para o kit de imprensa) | Os cartões dos consoles, tela inteira |
+| `img/emu-instala.jpg` | Emuladores, passo 01 | Cartão do Nintendo 64: escolha RMG/ares, "não está neste PC", botão Instalar |
+| `img/emu-falta.jpg` | Emuladores, passo 02 | Cartão do Xbox: xemu instalado pelo Shelfport e os arquivos do console que faltam |
+| `img/emu-pronto.jpg` | Emuladores, passo 03 | Cartão do PlayStation 2: o PCSX2 que já estava no PC, BIOS e RetroAchievements em ordem |
+| `img/emu-estante.jpg`, `img/emu-estante-m.jpg` | Emuladores, "Cada emulador, uma estante" (a `-m` no celular) | A fileira de caixas da aba do PCSX2, sobre a cor e o desenho dele |
 | `img/perfis.jpg` | Recursos > Perfis, Galeria | "Quem vai jogar?" com três perfis |
 | `img/conquista.png` | Recursos > Conquistas, Galeria | O aviso de conquista dourado |
 
@@ -56,3 +60,21 @@ reservado na Galeria (comentário no fim dela em `index.html`).
 
 Depois de gravar, coloque o arquivo em `site/video/` (ou `site/img/`) e adicione o botão na
 Galeria seguindo os que já estão lá: `data-full` é o arquivo que abre ampliado.
+
+## Capítulo Emuladores (`capturas-site/emuladores.mjs`)
+
+As cinco fotos `img/emu-*.jpg` saem da vitrine (porta 4190) com os emuladores **de verdade deste PC**:
+`capturas-site/emu-state.js` lê `src-tauri/src/emu.rs` (consoles e emuladores), `emulators.json`, a biblioteca e
+as pastas de BIOS, e repete as regras do programa (`locate`, `pick`, `needs_status`). O que não está no PC aparece
+como não instalado; nenhum caminho do PC é enviado (o quadro "Pasta do Shelfport" fica fora dos cortes). O nome
+da conta do RetroAchievements é trocado pelo nome do perfil da vitrine ("Principal").
+
+Para regravar:
+
+1. `SHOWCASE=1 node capturas-site/serve-ui.js <caminho absoluto>/recomphub/ui 4190`
+2. `node capturas-site/emuladores.mjs <pasta>` (`--debug` grava também as telas inteiras)
+3. Recomprima para o site: `ffmpeg -i <pasta>/emu-estante.jpg -q:v 4 site/img/emu-estante.jpg` (o mesmo para as outras).
+
+Os três cartões saem do mesmo tamanho (380×279 em escala 2, com 10 px do fundo escuro em volta). Se o estado do
+PC mudar (um emulador instalado, uma BIOS posta na pasta), os cartões mudam junto: confira se o texto do
+capítulo ainda bate com eles. Evite o cartão do PlayStation 3: ele diz onde baixar o firmware.

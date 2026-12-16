@@ -417,6 +417,37 @@ footer a:hover { color: var(--text); }
 .ach-duo h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
 .ach-duo article > p:last-child { margin: 12px 0 0; color: var(--soft); max-width: 34em; }
 .ach-steam { margin-top: clamp(32px, 5vh, 52px); text-align: center; }
+/* Emuladores: three console cards of the program, one step each; the games of one emulator on its shelf;
+   then which emulator opens which console. The cards are pictures of the same size (380x279). */
+.emu-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3.4vw, 48px);
+  list-style: none; margin-top: 0; margin-bottom: 0; padding: 0;
+}
+.emu-steps .frame { border-radius: 14px; margin-bottom: 24px; }
+.emu-steps .kicker { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.emu-steps .kicker span { color: var(--muted); letter-spacing: .08em; }
+.emu-steps h3 { font-size: clamp(21px, 1.8vw, 25px); font-weight: 400; font-stretch: 120%; }
+.emu-steps li > p:last-child { margin: 12px 0 0; color: var(--soft); }
+.emu-shelf { margin-top: clamp(72px, 11vh, 120px); }
+.emu-shelf .frame { border-radius: 20px; }
+.emu-shelf-text { max-width: 36em; margin: 30px auto 0; text-align: center; }
+.emu-shelf-text h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
+.emu-shelf-text p { margin: 12px 0 0; color: var(--soft); }
+.emu-map { margin-top: clamp(72px, 11vh, 120px); }
+.emu-map ul {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 40px);
+  list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule);
+}
+.emu-map li { display: grid; gap: 2px; align-content: start; padding: 14px 0 14px 16px; border-bottom: 1px solid var(--hair); position: relative; }
+.emu-map b { font-weight: 650; font-stretch: 108%; }
+.emu-map span { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.emu-map li::before, .emu-map .dot {
+  content: ""; position: absolute; left: 0; top: 23px; width: 7px; height: 7px; border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.emu-map li.ready::before, .emu-map .dot { background: var(--gold); border-color: var(--gold); }
+.emu-map .fine { position: relative; padding-left: 16px; }
+.emu-map .dot { top: .62em; }
 .checks { list-style: none; margin: 26px 0 0; padding: 0; }
 .checks li { padding: 14px 0; border-top: 1px solid var(--hair); color: var(--muted); }
 .checks b { color: var(--text); font-weight: 650; }
@@ -497,6 +528,8 @@ a.donate-card:hover { border-color: var(--rule); }
   .topbar > .button { margin-left: auto; }
   .feat, .split, .news-grid { grid-template-columns: minmax(0, 1fr); }
   .ach-duo { grid-template-columns: minmax(0, 480px); row-gap: 64px; }
+  .emu-steps { grid-template-columns: minmax(0, 440px); justify-content: center; row-gap: 56px; }
+  .emu-map ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feat-list button { padding: 16px 0; }
 }
 @media (max-width: 640px) {

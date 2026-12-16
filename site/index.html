@@ -20,7 +20,7 @@
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/biblioteca.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport",
@@ -126,7 +126,6 @@
         <div class="feat-media">
           <figure class="on" data-item="tv"><video src="video/modo-tv.webm" poster="img/modo-tv.jpg" width="1600" height="880" muted loop playsinline preload="none" aria-label="O Modo TV sendo navegado pelo controle"></video></figure>
           <figure data-item="antes"><img src="img/antes-de-jogar.jpg" alt="Página de um jogo de PlayStation 2: o Shelfport achou o emulador e a BIOS e diz que nada impede o jogo de rodar" loading="lazy" decoding="async" width="1600" height="880"></figure>
-          <figure data-item="emu"><img src="img/emuladores.jpg" alt="A página Emuladores, com um cartão para cada console e o que falta em cada um" loading="lazy" decoding="async" width="1600" height="880"></figure>
           <figure data-item="perfis"><img src="img/perfis.jpg" alt="A tela Quem vai jogar? ao abrir o programa" loading="lazy" decoding="async" width="1600" height="880"></figure>
           <figure data-item="saves"><img src="img/jogo.jpg" alt="Página de um jogo, de onde saem os backups do save" loading="lazy" decoding="async" width="1600" height="880"></figure>
         </div>
@@ -135,11 +134,9 @@
             <div class="feat-more" id="f-tv"><p>A biblioteca em tela cheia, no direcional. Segure o botão do controle e o Shelfport volta por cima do jogo.</p></div></li>
           <li><button type="button" aria-expanded="false" aria-controls="f-antes" data-item="antes"><span class="n">02</span>Antes de jogar</button>
             <div class="feat-more" id="f-antes"><p>Falta Visual C++? Jogo só na nuvem do OneDrive? Ele avisa e resolve antes de abrir.</p></div></li>
-          <li><button type="button" aria-expanded="false" aria-controls="f-emu" data-item="emu"><span class="n">03</span>Emuladores</button>
-            <div class="feat-more" id="f-emu"><p>16 emuladores para 24 consoles, das páginas oficiais, com o controle já configurado.</p></div></li>
-          <li><button type="button" aria-expanded="false" aria-controls="f-perfis" data-item="perfis"><span class="n">04</span>Perfis</button>
+          <li><button type="button" aria-expanded="false" aria-controls="f-perfis" data-item="perfis"><span class="n">03</span>Perfis</button>
             <div class="feat-more" id="f-perfis"><p>“Quem vai jogar?” ao abrir. Cada pessoa com o seu tempo, saves e conquistas.</p></div></li>
-          <li><button type="button" aria-expanded="false" aria-controls="f-saves" data-item="saves"><span class="n">05</span>Saves</button>
+          <li><button type="button" aria-expanded="false" aria-controls="f-saves" data-item="saves"><span class="n">04</span>Saves</button>
             <div class="feat-more" id="f-saves"><p>Uma cópia do save sempre que o jogo fecha. Restaurar guarda antes o que estava lá.</p></div></li>
         </ol>
       </div>
@@ -153,7 +150,74 @@
       </div>
     </section>
 
-    <!-- ============ 04 Conquistas ============ -->
+    <!-- ============ 04 Emuladores ============ -->
+    <!-- Pictures: capturas-site/emuladores.mjs, from this PC's real emulators (docs/SITE-CAPTURAS.md). -->
+    <section class="chapter" id="emuladores" data-chapter="Emuladores">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Emuladores</p>
+        <h2 class="title-thin">Instala. Prepara.<br>Joga.</h2>
+        <p>16 emuladores para 24 consoles, cada um da página oficial do projeto. O Shelfport instala, diz o que falta e abre o jogo em tela cheia.</p>
+      </header>
+      <ol class="wrap emu-steps">
+        <li class="rv">
+          <figure class="frame"><img src="img/emu-instala.jpg" alt="Cartão do Nintendo 64: escolha entre RMG e ares, o aviso de que o RMG não está no PC e o botão Instalar" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>01</span>Instala</p>
+          <h3>Um clique, da página oficial.</h3>
+          <p>A versão mais nova vem do site do projeto, numa pasta só dela. Atualizar guarda saves e cartões de memória. Console com dois emuladores? Você escolhe, até jogo a jogo.</p>
+        </li>
+        <li class="rv" style="--d: 1">
+          <figure class="frame"><img src="img/emu-falta.jpg" alt="Cartão do Xbox: xemu instalado pelo Shelfport e, em vermelho, os arquivos do console que ainda faltam na pasta BIOS" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>02</span>Prepara</p>
+          <h3>E diz o que falta.</h3>
+          <p>Instalados por ele, os oito marcados abaixo abrem com o controle no jogador 1 e, se o console pede, a pasta da BIOS apontada. BIOS, firmware e chaves são seus: ele confere a pasta e diz o que falta. Nunca baixa.</p>
+        </li>
+        <li class="rv" style="--d: 2">
+          <figure class="frame"><img src="img/emu-pronto.jpg" alt="Cartão do PlayStation 2: o PCSX2 que já estava no PC, encontrado, com a BIOS e o RetroAchievements em ordem" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>03</span>Já tem o seu?</p>
+          <h3>Ele acha e não mexe.</h3>
+          <p>Um emulador já instalado no PC costuma aparecer sozinho; se não, você aponta com “Já tenho”. As configurações continuam as suas. No PCSX2, as <a href="#conquistas">conquistas</a> aparecem por cima do jogo.</p>
+        </li>
+      </ol>
+
+      <div class="wrap emu-shelf rv">
+        <figure class="frame">
+          <picture>
+            <source media="(max-width: 640px)" srcset="img/emu-estante-m.jpg" width="956" height="800">
+            <img src="img/emu-estante.jpg" alt="A aba do PCSX2 no Shelfport: os jogos de PlayStation 2 em caixas, numa fileira sobre o azul do emulador" loading="lazy" decoding="async" width="2068" height="800">
+          </picture>
+        </figure>
+        <div class="emu-shelf-text">
+          <h3>Cada emulador, uma estante.</h3>
+          <p>Ponha o jogo na pasta do console: ele aparece sozinho, reconhecido pelo arquivo. Cada emulador ganha uma aba com a cor dele, e o jogo abre em tela cheia.</p>
+        </div>
+      </div>
+
+      <div class="wrap emu-map rv">
+        <p class="kicker">Quem abre o quê</p>
+        <ul>
+          <li class="ready"><b>DuckStation<small class="sr">, preparado pelo Shelfport</small></b><span>PlayStation</span></li>
+          <li class="ready"><b>PCSX2<small class="sr">, preparado pelo Shelfport</small></b><span>PlayStation 2</span></li>
+          <li class="ready"><b>RPCS3<small class="sr">, preparado pelo Shelfport</small></b><span>PlayStation 3</span></li>
+          <li><b>shadPS4</b><span>PlayStation 4</span></li>
+          <li class="ready"><b>PPSSPP<small class="sr">, preparado pelo Shelfport</small></b><span>PSP</span></li>
+          <li class="ready"><b>Dolphin<small class="sr">, preparado pelo Shelfport</small></b><span>GameCube e Wii</span></li>
+          <li><b>Cemu</b><span>Wii U</span></li>
+          <li><b>Ryujinx</b><span>Nintendo Switch</span></li>
+          <li class="ready"><b>RMG<small class="sr">, preparado pelo Shelfport</small></b><span>Nintendo 64</span></li>
+          <li class="ready"><b>mGBA<small class="sr">, preparado pelo Shelfport</small></b><span>Game Boy, Game Boy Color e Game Boy Advance</span></li>
+          <li><b>melonDS</b><span>Nintendo DS</span></li>
+          <li><b>Azahar</b><span>Nintendo 3DS</span></li>
+          <li class="ready"><b>xemu<small class="sr">, preparado pelo Shelfport</small></b><span>Xbox</span></li>
+          <li><b>Xenia Canary</b><span>Xbox 360</span></li>
+          <li><b>Flycast</b><span>Dreamcast</span></li>
+          <li><b>ares</b><span>Nintendo 64, NES, Super Nintendo, Game Boy, Game Boy Color, Mega Drive, Master System, Game Gear e PC Engine</span></li>
+        </ul>
+        <p class="fine"><i class="dot" aria-hidden="true"></i>Preparados pelo Shelfport quando é ele que instala: controle no jogador 1 e, se o console pede, a pasta da BIOS. O Ryujinx você instala pela página oficial dele; o Shelfport acha.</p>
+      </div>
+    </section>
+
+    <!-- ============ 05 Conquistas ============ -->
     <section class="chapter" id="conquistas" data-chapter="Conquistas">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
@@ -187,7 +251,7 @@
       <p class="wrap fine ach-steam rv">Jogos da Steam também avisam na hora, com as conquistas lidas do seu PC.</p>
     </section>
 
-    <!-- ============ 05 Em números ============ -->
+    <!-- ============ 06 Em números ============ -->
     <section class="chapter" id="numeros" data-chapter="Em números">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
@@ -209,7 +273,7 @@
       </ul>
     </section>
 
-    <!-- ============ 05 Jogos ============ -->
+    <!-- ============ 07 Jogos ============ -->
     <section class="chapter" id="jogos" data-chapter="Jogos">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
@@ -235,7 +299,7 @@
       </div>
     </section>
 
-    <!-- ============ 06 Segurança ============ -->
+    <!-- ============ 08 Segurança ============ -->
     <section class="chapter" id="seguranca" data-chapter="Segurança">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
@@ -257,7 +321,7 @@
       </div>
     </section>
 
-    <!-- ============ 07 Perguntas ============ -->
+    <!-- ============ 09 Perguntas ============ -->
     <section class="chapter" id="perguntas" data-chapter="Perguntas">
       <div class="wrap narrow">
         <p class="kicker">Perguntas</p>
@@ -292,7 +356,7 @@
       </div>
     </section>
 
-    <!-- ============ 08 Novidades ============ -->
+    <!-- ============ 10 Novidades ============ -->
     <section class="chapter" id="novidades" data-chapter="Novidades">
       <div class="wrap news-grid">
         <div>
@@ -312,7 +376,7 @@
       </div>
     </section>
 
-    <!-- ============ 09 Baixar ============ -->
+    <!-- ============ 11 Baixar ============ -->
     <section class="chapter finale" id="baixar" data-chapter="Baixar">
       <span class="beam" aria-hidden="true"></span>
       <img class="finale-logo rv" src="img/logo.svg" alt="" width="72" height="72">
