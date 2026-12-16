@@ -26,7 +26,7 @@ const QUERIES = ['recomp+in:name,description+stars:>=5', 'recompilation+in:descr
 const NOT_A_PORT = ['tracker', 'trackers', 'tools', 'status', 'monitor', 'benchmark', 'archive', 'icons', 'wallpaper', 'website', 'mirror', 'launcher', 'map',
   'tool', 'toolkit', 'template', 'guide', 'awesome', 'list of', 'widget', 'discord', 'bot'];
 const looksLikeATool = (name, desc) => {
-  const n = String(name).toLowerCase().replace(/[-_]/g, ' ').split(/s+/);
+  const n = String(name).toLowerCase().replace(/[-_]/g, ' ').split(/\s+/);
   const d = String(desc || '').toLowerCase();
   return NOT_A_PORT.some((w) => n.some((x) => x === w) || d.startsWith(`${w} `)) || d.includes('tracker') || d.includes('progress of') || d.includes('port status');
 };
@@ -97,7 +97,8 @@ const CONSOLES = [
   [/wii u/i, 'Wii U', '#2fa3d6'],
   [/\bwii\b/i, 'Wii', '#9aa5b1'],
   [/switch 2/i, 'Nintendo Switch 2', '#e60012'],
-  [/switch/i, 'Nintendo Switch', '#e60012'],
+  // "Switch" alone is a common word ("switch between..."): only as a name.
+  [/nintendo switch|^switch$|\bswitch (game|port|version|recomp)/i, 'Nintendo Switch', '#e60012'],
   [/super nintendo|snes/i, 'Super Nintendo', '#8c7ae6'],
   [/game boy advance|gba/i, 'Game Boy Advance', '#5c6bc0'],
   [/game boy/i, 'Game Boy', '#8bac0f'],
@@ -108,22 +109,30 @@ const CONSOLES = [
   [/playstation 4|ps4/i, 'PlayStation 4', '#2f6bd6'],
   [/playstation 3|ps3/i, 'PlayStation 3', '#4a7fd1'],
   [/playstation 2|ps2/i, 'PlayStation 2', '#3657c8'],
-  [/psp|portable/i, 'PSP', '#6c7a89'],
+  [/\bpsp\b|playstation portable/i, 'PSP', '#6c7a89'],
   [/vita/i, 'PS Vita', '#3f6fb6'],
   [/playstation|ps1|psx/i, 'PlayStation', '#8e9aaf'],
   [/xbox 360|x360/i, 'Xbox 360', '#5fb33a'],
-  [/xbox one|series/i, 'Xbox One', '#3a9a2f'],
+  [/xbox one|xbox series/i, 'Xbox One', '#3a9a2f'],
   [/xbox/i, 'Xbox', '#2ca02c'],
   [/dreamcast/i, 'Dreamcast', '#f39c12'],
   [/saturn/i, 'Saturn', '#7f8c8d'],
-  [/mega drive|genesis|sega/i, 'Mega Drive', '#2980b9'],
+  // Not "Sega" alone: Sega made games for every console (Sonic Unleashed is an Xbox 360 port).
+  [/mega drive|genesis/i, 'Mega Drive', '#2980b9'],
   [/arcade|neo ?geo/i, 'Arcade', '#d35400'],
-  [/^pc$|windows|dos/i, 'PC', '#95a5a6'],
+  // Every port here runs on Windows: "PC" only for games that came from DOS.
+  [/\bms-?dos\b/i, 'PC', '#95a5a6'],
 ];
 function consoleOf(text) {
   for (const [re, name, color] of CONSOLES) if (re.test(text || '')) return { name, color };
   return { name: '', color: '#8a8378' };
 }
+// A guessed "game" that is only a console's name ("Playstation 2"): its art would be the console's logo.
+const CONSOLE_WORDS = new Set(['playstation', 'ps1', 'psx', 'ps2', 'ps3', 'ps4', 'ps5', 'psp', 'vita', 'psvita', 'xbox', 'x360', 'xbox360', 'xboxone',
+  'nintendo', 'switch', 'n64', 'gamecube', 'wii', 'wiiu', 'ds', 'nds', '3ds', 'gba', 'gameboy', 'snes', 'nes', 'sega', 'segagenesis', 'genesis',
+  'megadrive', 'segamegadrive', 'dreamcast', 'segadreamcast', 'saturn', 'segasaturn', 'arcade', 'pc', 'windows', 'dos', 'msdos', 'console',
+  ...CONSOLES.map(([, name]) => plain(name))]);
+const isConsoleName = (s) => CONSOLE_WORDS.has(plain(s));
 const TOPIC_CONSOLE = { n64recomp: 'Nintendo 64', xenonrecomp: 'Xbox 360', rexglue: 'Xbox 360', ps3recomp: 'PlayStation 3', ps2recomp: 'PlayStation 2' };
 
 // ---- The game a repository ports, from its description (as community.rs guess_game) ----
@@ -173,6 +182,54 @@ const notForPc = (d) => {
     && ![' pc', 'pc ', 'windows', 'linux', 'desktop', 'steam deck'].some((p) => s.includes(p));
 };
 
+// ---- Lures (as the program's community::suspects) ----
+
+// Words in a repository's name that a port never needs and a lure always wants (whole words).
+const LURE_WORDS = ['updated', 'download', 'downloads', 'crack', 'cracked', 'torrent', 'keygen', 'repack', 'activated', 'setup'];
+const LURE_PHRASES = [' repack', ' keygen', 'dlc unlocker', 'free download', 'full version'];
+// Games lure waves use while no real port can exist yet: young projects about them are lures.
+const LURE_GAMES = /\b(gta ?(6|vi)|gta-(6|vi)|gtavi|leonida)\b/;
+const LURE_AGE = 90 * DAY;
+const COPY_WINDOW = 180 * DAY;
+const COPIES = 4;
+const wordSet = (t) => new Set(String(t || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1));
+const jaccard = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / (a.size + b.size - n || 1); };
+// Repositories (lowercase) that look like lures: download words, a young project about a lure game
+// with no release, or one of many near-copies of the same text made by different accounts. The
+// list's ports never are.
+async function lures(items) {
+  const out = new Set();
+  const candidates = items.filter((i) => !i.fromList && !i.recommended);
+  const young = [];
+  for (const i of candidates) {
+    const name = String(i.name).toLowerCase();
+    const desc = ` ${String(i.description || '').toLowerCase()} `;
+    if (name.split(/[^a-z0-9]+/).some((w) => LURE_WORDS.includes(w)) || name.replace(/[-_ .]/g, '').includes('fullversion')
+      || LURE_PHRASES.some((p) => desc.includes(p))) out.add(i.repo.toLowerCase());
+    else if (i.created && now - i.created < LURE_AGE && LURE_GAMES.test(`${name} ${desc}`)) young.push(i);
+  }
+  // A young project about a lure game is a port once it publishes a release (one request each).
+  await pool(young, 8, async (i) => {
+    let released = false;
+    try { released = (await api(`repos/${i.repo}/releases?per_page=1`)).length > 0; } catch {}
+    if (!released) out.add(i.repo.toLowerCase());
+  });
+  const recent = candidates.filter((i) => i.created && now - i.created < COPY_WINDOW);
+  const sets = recent.map((i) => wordSet(i.description));
+  const parent = recent.map((_, k) => k);
+  const root = (k) => { while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; };
+  for (let a = 0; a < recent.length; a++) {
+    if (sets[a].size < 4) continue;
+    for (let b = a + 1; b < recent.length; b++) if (sets[b].size >= 4 && jaccard(sets[a], sets[b]) >= 0.7) parent[root(a)] = root(b);
+  }
+  const groups = new Map();
+  recent.forEach((i, k) => { const r = root(k); groups.set(r, [...(groups.get(r) || []), i]); });
+  for (const list of groups.values()) {
+    if (new Set(list.map((i) => i.repo.split('/')[0].toLowerCase())).size >= COPIES) list.forEach((i) => out.add(i.repo.toLowerCase()));
+  }
+  return out;
+}
+
 // ---- Gathering the games ----
 
 function parseAwesome(md) {
@@ -206,7 +263,8 @@ async function community() {
   };
   try {
     const r = await fetch(LIST_URL);
-    if (r.ok) for (const it of parseAwesome(await r.text())) add({ repo: it.repo, name: it.name, game: it.game, console: consoleOf(it.section).name || it.section, recommended: it.recommended, fromList: true });
+    // The list's sections are makers ("SEGA", "Xbox"), not consoles: the console comes from the project.
+    if (r.ok) for (const it of parseAwesome(await r.text())) add({ repo: it.repo, name: it.name, game: it.game, console: '', recommended: it.recommended, fromList: true });
   } catch (e) {
     console.warn(`lista: ${e.message}`);
   }
@@ -273,12 +331,25 @@ async function facts(port) {
 }
 
 // ---- Art from SteamGridDB, kept between runs ----
+//
+// Every game gets SteamGridDB's small copies (thumbs: 267x400 covers, ~850 px banners), enough for a
+// card. The heroes (the verified ports and the ones most watched, whose banner fills a screen) also
+// get the full picture, resized to FULL_WIDTH and turned into WebP by sharp (the workflow installs
+// it; without it they keep the thumbs). Each kept image remembers its full URL, so an old entry is
+// upgraded with one download; entries saved before that (no URL) are looked up again, within
+// ART_PER_RUN. A hero whose full picture fails keeps its thumb and is tried again after ART_RETRY_DAYS.
 
 const SGDB = 'https://www.steamgriddb.com/api/v2';
 const FILTERS = 'types=static&nsfw=false&humor=false&epilepsy=false';
 const MAX_IMAGE = 8 * 1024 * 1024;
+const MAX_FULL = 30 * 1024 * 1024;
+const FULL_WIDTH = { cover: 600, banner: 1600 };
+/// How many games, besides the verified ports, get full pictures (the most watched first).
+const HEROES = Number(process.env.ART_HEROES || 40);
 let artIndex = {};
 try { artIndex = JSON.parse(readFileSync(ART_INDEX, 'utf8')); } catch {}
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch { console.warn('sem sharp: as imagens cheias ficam para depois (os heróis usam o thumb)'); }
 
 async function sgdb(path) {
   const r = await fetch(`${SGDB}${path}`, { headers: { Authorization: `Bearer ${process.env.SGDB_KEY}` } });
@@ -287,49 +358,126 @@ async function sgdb(path) {
   return (await r.json()).data;
 }
 
-async function keep(list, file) {
+// Only https pictures from SteamGridDB's own servers.
+function sgdbUrl(u) {
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' && /(^|\.)steamgriddb\.com$/.test(url.hostname) && /\.(png|jpe?g|webp)$/i.test(url.pathname) ? url : null;
+  } catch { return null; }
+}
+
+async function download(url, max) {
+  const r = await fetch(url);
+  if (!r.ok || Number(r.headers.get('content-length') || 0) > max) return null;
+  const bytes = Buffer.from(await r.arrayBuffer());
+  return bytes && bytes.length <= max ? bytes : null;
+}
+
+// The full picture of a kept image, as `img/games/<file>-<width>.webp`; '' when it cannot be made.
+async function sharpen(img, file, width) {
+  const url = sgdbUrl(img.url);
+  if (!sharp || !url) return '';
+  try {
+    const bytes = await download(url, MAX_FULL);
+    if (!bytes) return '';
+    const webp = await sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality: 78, effort: 5 }).toBuffer();
+    const name = `${file}-${width}.webp`;
+    writeFileSync(join(ART_DIR, name), webp);
+    return `img/games/${name}`;
+  } catch (e) {
+    console.warn(`sem imagem cheia para ${file}: ${e.message}`);
+    return '';
+  }
+}
+
+// The first usable image of a SteamGridDB list: its thumb kept, plus the full picture for a hero.
+async function keep(list, file, width) {
   for (const it of list || []) {
-    let url;
-    try { url = new URL(it.thumb || it.url); } catch { continue; }
-    if (url.protocol !== 'https:' || !/(^|\.)steamgriddb\.com$/.test(url.hostname)) continue;
-    const ext = (url.pathname.match(/\.(png|jpe?g|webp)$/i) || [])[1];
-    if (!ext) continue;
-    const r = await fetch(url);
-    const bytes = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-    if (!bytes || bytes.length > MAX_IMAGE) continue;
-    const name = `${file}.${ext.toLowerCase()}`;
+    const thumb = sgdbUrl(it.thumb || it.url);
+    if (!thumb) continue;
+    const bytes = await download(thumb, MAX_IMAGE);
+    if (!bytes) continue;
+    const name = `${file}.${thumb.pathname.match(/\.(png|jpe?g|webp)$/i)[1].toLowerCase()}`;
     writeFileSync(join(ART_DIR, name), bytes);
-    return { src: `img/games/${name}`, author: (it.author && it.author.name) || '' };
+    const got = { src: `img/games/${name}`, author: (it.author && it.author.name) || '', url: sgdbUrl(it.url) ? it.url : '' };
+    if (width) {
+      const full = await sharpen(got, file, width);
+      if (full) got.full = full;
+    }
+    return got;
   }
   return null;
 }
 
 let lookups = 0;
-// Cover (tall, as a box on a shelf) and banner for a game; null when there is none.
-async function art(slug, title) {
-  const had = artIndex[slug];
-  const fresh = had && (had.cover || had.banner || now - (had.tried || 0) < ART_RETRY_DAYS * DAY);
-  const present = (a) => a && existsSync(join(out, a.src));
-  if (fresh && (!had.cover || present(had.cover)) && (!had.banner || present(had.banner))) return had;
-  if (!process.env.SGDB_KEY || !title || lookups >= ART_PER_RUN) return had && (present(had.cover) || present(had.banner)) ? had : null;
+let upgrades = 0;
+const present = (a) => a && existsSync(join(out, a.src));
+const fullPresent = (a) => !a || (a.full && existsSync(join(out, a.full)));
+
+async function lookup(slug, title, hero) {
   lookups++;
-  try {
-    const found = await sgdb(`/search/autocomplete/${encodeURIComponent(title)}`);
-    const want = plain(title);
-    const game = (found || []).find((g) => plain(g.name) === want) || (found || [])[0];
-    let got = { tried: now, cover: null, banner: null };
-    if (game) {
-      const tall = await sgdb(`/grids/game/${game.id}?dimensions=600x900,660x930&${FILTERS}`);
-      const heroes = await sgdb(`/heroes/game/${game.id}?${FILTERS}`);
-      got = { tried: now, cover: await keep(tall, `${slug}-capa`), banner: await keep(heroes, `${slug}-banner`) };
+  const found = await sgdb(`/search/autocomplete/${encodeURIComponent(title)}`);
+  const want = plain(title);
+  const game = (found || []).find((g) => plain(g.name) === want) || (found || [])[0];
+  if (!game) return { tried: now, for: want, cover: null, banner: null };
+  const tall = await sgdb(`/grids/game/${game.id}?dimensions=600x900,660x930&${FILTERS}`);
+  const heroes = await sgdb(`/heroes/game/${game.id}?${FILTERS}`);
+  return {
+    tried: now, for: want, ...(hero && sharp ? { fullTried: now } : {}),
+    cover: await keep(tall, `${slug}-capa`, hero && FULL_WIDTH.cover), banner: await keep(heroes, `${slug}-banner`, hero && FULL_WIDTH.banner),
+  };
+}
+
+// A hero kept from an earlier run with thumbs only: its full pictures, from the URL it kept or, for
+// entries older than that, from a new lookup. Never loses the thumbs it had.
+async function upgrade(slug, title, had) {
+  if (!sharp || now - (had.fullTried || 0) < ART_RETRY_DAYS * DAY) return had;
+  const parts = ['cover', 'banner'].filter((k) => had[k] && !fullPresent(had[k]));
+  if (parts.every((k) => sgdbUrl(had[k].url))) {
+    let made = 0;
+    for (const k of parts) {
+      const full = await sharpen(had[k], `${slug}-${k === 'cover' ? 'capa' : 'banner'}`, FULL_WIDTH[k]);
+      if (full) { had[k].full = full; made++; }
     }
-    artIndex[slug] = got;
-    return got;
+    if (made) upgrades++;
+    had.fullTried = now;
+    return had;
+  }
+  if (!process.env.SGDB_KEY || lookups >= ART_PER_RUN) return had;
+  try {
+    const got = await lookup(slug, title, true);
+    if ((got.cover && got.cover.full) || (got.banner && got.banner.full)) upgrades++;
+    artIndex[slug] = { ...got, cover: got.cover || had.cover, banner: got.banner || had.banner, fullTried: now };
+    return artIndex[slug];
   } catch (e) {
-    console.warn(`sem arte para ${title}: ${e.message}`);
-    return had || null;
+    console.warn(`sem imagem cheia para ${title}: ${e.message}`);
+    return had;
   }
 }
+
+// Cover (tall, as a box on a shelf) and banner for a game; null when there is none. A hero also
+// gets the full pictures (`full` beside `src`).
+async function art(slug, title, hero) {
+  if (!title) return null;
+  const had = artIndex[slug];
+  // An entry for another title (the guess changed) is looked up again.
+  const same = had && (!had.for || had.for === plain(title));
+  const fresh = same && (had.cover || had.banner || now - (had.tried || 0) < ART_RETRY_DAYS * DAY);
+  if (fresh && (!had.cover || present(had.cover)) && (!had.banner || present(had.banner))) {
+    return hero && (had.cover || had.banner) && !(fullPresent(had.cover) && fullPresent(had.banner)) ? upgrade(slug, title, had) : had;
+  }
+  if (!process.env.SGDB_KEY || lookups >= ART_PER_RUN) return same && (present(had.cover) || present(had.banner)) ? had : null;
+  try {
+    artIndex[slug] = await lookup(slug, title, hero);
+    return artIndex[slug];
+  } catch (e) {
+    console.warn(`sem arte para ${title}: ${e.message}`);
+    return same ? had : null;
+  }
+}
+
+// The sharpest copy of a kept image: the full picture of a hero, the thumb otherwise.
+const best = (img) => (!img ? '' : img.full && existsSync(join(out, img.full)) ? img.full : img.src);
 
 // ---- Markup ----
 
@@ -346,11 +494,11 @@ function seed(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.ch
 
 function cover(g, { big = false } = {}) {
   if (g.art && g.art.cover) {
-    return `<div class="gc-art${big ? ' big' : ''}"><img src="${esc(g.art.cover.src)}" alt="" loading="lazy" decoding="async"></div>`;
+    return `<div class="gc-art${big ? ' big' : ''}"><img src="${esc(big ? best(g.art.cover) : g.art.cover.src)}" alt="" loading="lazy" decoding="async"></div>`;
   }
-  const h = seed(g.game || g.name);
+  const h = seed(g.title);
   return `<div class="gc-art gen m${h % 4}${big ? ' big' : ''}" style="--a:${h % 160 + 10}deg;--x:${h % 70 + 15}%;--c:${g.color}" aria-hidden="true">
-      <span class="gen-sys">${esc(g.console || 'Port')}</span><span class="gen-title">${esc(g.game || g.name)}</span></div>`;
+      <span class="gen-sys">${esc(g.console)}</span><span class="gen-title">${esc(g.title)}</span></div>`;
 }
 
 function card(g, { rank = 0 } = {}) {
@@ -359,9 +507,9 @@ function card(g, { rank = 0 } = {}) {
   return `<a class="gcard" href="${esc(g.page)}" data-name="${esc(plain(`${g.name} ${g.game} ${g.console} ${g.owner || ''}`))}" data-console="${esc(g.console)}" data-stars="${g.stars || 0}" data-pushed="${g.pushed || 0}" data-created="${g.created || 0}" data-trend="${trending(g).toFixed(3)}" data-verified="${g.verified ? 1 : 0}">
     <div class="gc-cover">${cover(g)}${rank ? `<span class="gc-rank">${rank}</span>` : ''}${flags ? `<span class="gc-flags">${flags}</span>` : ''}
       ${g.stars ? `<span class="gc-stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>${numberPt(g.stars)}</span>` : ''}</div>
-    <b class="gc-name">${esc(g.name)}</b>
-    ${g.game && plain(g.game) !== plain(g.name) ? `<span class="gc-game">${esc(g.game)}</span>` : '<span class="gc-game">&nbsp;</span>'}
-    <span class="gc-sys"><i style="background:${g.color}"></i>${esc(g.console || 'Console não informado')}</span>
+    <b class="gc-name">${esc(g.title)}</b>
+    ${plain(g.title) !== plain(g.name) ? `<span class="gc-game">${esc(g.name)}</span>` : '<span class="gc-game">&nbsp;</span>'}
+    ${g.console ? `<span class="gc-sys"><i style="background:${g.color}"></i>${esc(g.console)}</span>` : ''}
   </a>`;
 }
 
@@ -438,7 +586,7 @@ function artCredit(a) {
 function hero(list) {
   const slides = list.map((g, i) => `
       <a class="slide${i === 0 ? ' on' : ''}" href="${esc(g.page)}" data-i="${i}"${i ? ' aria-hidden="true" tabindex="-1"' : ''}>
-        <img class="slide-bg" src="${esc(g.art.banner.src)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
+        <img class="slide-bg" src="${esc(best(g.art.banner))}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
         <div class="slide-text">
           <span class="slide-pill">${g.verified ? 'Verificado pelo Shelfport' : g.created && now - g.created < 45 * DAY ? 'Novo no GitHub' : 'Em alta'}</span>
           <span class="slide-sys"><i style="background:${g.color}"></i>${esc(g.console || 'Port')}${g.game && plain(g.game) !== plain(g.name) ? ` · ${esc(g.game)}` : ''}</span>
@@ -459,7 +607,7 @@ function discoverPage(all, built) {
   const consoles = Object.entries(all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {}))
     .filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c);
   const recent = all.filter((g) => g.created && now - g.created < 90 * DAY && (g.verified || (g.stars || 0) >= 3)).sort((a, b) => b.created - a.created);
-  return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && featured[0].art.banner.src, 'discover')}
+  return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && best(featured[0].art.banner), 'discover')}
   <main class="discover">
     <div class="disc-head">
       <div>
@@ -541,7 +689,7 @@ function gamePage(g, all, built) {
   const more = all.filter((x) => x !== g && x.console && x.console === g.console).sort((a, b) => trending(b) - trending(a)).slice(0, 12);
   const p = g.port;
   const f = g.facts;
-  const chips = [`<span><i style="background:${g.color}"></i>${esc(g.console || 'Console não informado')}</span>`,
+  const chips = [g.console ? `<span><i style="background:${g.color}"></i>${esc(g.console)}</span>` : '',
     g.verified ? '<span class="ok">Verificado pelo Shelfport</span>' : '<span class="warn">Comunidade: não verificado</span>',
     g.recommended ? '<span>Recomendado pela lista</span>' : '',
     ...(p ? (p.tags || []).filter((t) => t.toLowerCase() !== p.family.toLowerCase()).map((t) => `<span>${esc(t)}</span>`) : [])].join('');
@@ -564,7 +712,7 @@ function gamePage(g, all, built) {
   const title = g.verified ? `${g.game} no PC: ${g.name} | Shelfport` : `${g.name}${g.game ? `: ${g.game} no PC` : ''} | Shelfport`;
   const desc = `${g.name}${g.game && plain(g.game) !== plain(g.name) ? `, ${g.game}` : ''} rodando nativo no PC. ${g.description ? g.description.slice(0, 140) : 'Você fornece a sua própria cópia do jogo.'}`;
   return `${head(title, desc, g.page, g.art && (g.art.banner || g.art.cover) && (g.art.banner || g.art.cover).src)}
-  ${g.art && g.art.banner ? `<div class="port-banner" aria-hidden="true"><img src="${esc(g.art.banner.src)}" alt=""></div>` : ''}
+  ${g.art && g.art.banner ? `<div class="port-banner" aria-hidden="true"><img src="${esc(best(g.art.banner))}" alt=""></div>` : ''}
   <main class="game-page${g.art && g.art.banner ? ' over-banner' : ''}">
     <a class="back" href="todos.html">← Todos os jogos</a>
     <div class="game-grid">
@@ -603,20 +751,30 @@ for (const p of catalog.ports) {
   });
 }
 const verifiedRepos = new Set(verified.map((g) => g.repo.toLowerCase()));
-const others = (await community())
-  .filter((g) => !verifiedRepos.has(g.repo.toLowerCase()))
+const found = (await community()).filter((g) => !verifiedRepos.has(g.repo.toLowerCase()));
+// Lures stay out of the site, as the program hides them.
+const lured = await lures(found);
+const others = found
+  .filter((g) => !lured.has(g.repo.toLowerCase()))
   .map((g) => {
     const c = consoleOf(g.console);
     const slug = slugOf(g.repo);
-    return { ...g, slug, page: `jogo-${slug.slice(3)}.html`, name: g.name.length > 3 && /[A-Z]/.test(g.name) ? g.name : pretty(g.name), console: c.name || g.console || '', color: c.color };
+    // A "game" that is a console's name is no game: the page goes by the port's name, with no art.
+    const game = g.game && !isConsoleName(g.game) ? g.game : '';
+    return { ...g, game, slug, page: `jogo-${slug.slice(3)}.html`, name: g.name.length > 3 && /[A-Z]/.test(g.name) ? g.name : pretty(g.name), console: c.name, color: c.color };
   });
 const all = [...verified, ...others];
+// What a card and a page are called: the game when it is known, the port otherwise.
+for (const g of all) g.title = g.game || g.name;
 
-// Art: the verified ports and the most watched first, so a capped run spends its lookups well.
-for (const g of [...verified, ...[...others].sort((a, b) => trending(b) - trending(a))]) g.art = await art(g.slug, g.game || (g.fromList ? g.name : ''));
+// Art: the verified ports and the most watched first, so a capped run spends its lookups well. The
+// heroes (the verified and the HEROES most watched) get full pictures.
+const byWatch = [...others].sort((a, b) => trending(b) - trending(a));
+const heroes = new Set([...verified, ...byWatch.slice(0, HEROES)]);
+for (const g of [...verified, ...byWatch]) g.art = await art(g.slug, g.game || (g.fromList ? g.name : ''), heroes.has(g));
 writeFileSync(ART_INDEX, JSON.stringify(artIndex));
 
 for (const g of all) writeFileSync(join(out, g.page), gamePage(g, all, built));
 writeFileSync(join(out, 'ports.html'), discoverPage(all, built));
 writeFileSync(join(out, 'todos.html'), allPage(all, built));
-console.log(`${all.length} jogos (${verified.length} verificados), ${all.filter((g) => g.art && g.art.cover).length} com capa, ${all.filter((g) => g.art && g.art.banner).length} com banner, ${lookups} buscas de arte novas`);
+console.log(`${all.length} jogos (${verified.length} verificados, ${lured.size} iscas fora), ${all.filter((g) => g.art && g.art.cover).length} com capa, ${all.filter((g) => g.art && g.art.banner).length} com banner, ${all.filter((g) => g.art && [g.art.cover, g.art.banner].some((x) => x && x.full)).length} com imagem cheia; ${lookups} buscas de arte, ${upgrades} heróis melhorados`);
