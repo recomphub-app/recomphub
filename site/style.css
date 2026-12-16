@@ -386,6 +386,37 @@ footer a:hover { color: var(--text); }
 .split .frame { border-radius: 18px; }
 .split-text > p { margin: 14px 0 0; color: var(--soft); }
 .split-text h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
+/* Conquistas: the notice, big, over the game's art; then a few rows of each list, side by side.
+   The notices are pictures of the real overlay with its own shadow around the card (30 px on top and on the
+   sides, 44 below, of 456): the second one moves up over the first one's shadow. */
+.ach-stage {
+  position: relative; display: flex; align-items: center; margin: 0; overflow: hidden; isolation: isolate;
+  height: clamp(380px, 32vw, 460px); padding-left: clamp(8px, 4vw, 56px); border-radius: 22px;
+  background: #10180d; border: 1px solid var(--hair); box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .9);
+}
+.ach-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.ach-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(8, 8, 10, .82), rgba(8, 8, 10, .5) 42%, rgba(8, 8, 10, 0) 72%),
+    linear-gradient(0deg, rgba(8, 8, 10, .45), transparent 45%);
+}
+.ach-toasts { width: min(580px, 62%); }
+.ach-toasts img { display: block; width: 100%; height: auto; }
+.ach-toasts img + img { margin-top: -13%; }
+.js .ach-toasts img { opacity: 0; transform: translateY(36px); transition: opacity .5s var(--ease) .45s, transform .9s var(--ease) .45s; }
+.js .ach-toasts img + img { transition-delay: 1.25s; }
+.js .ach-stage.seen .ach-toasts img { opacity: 1; transform: none; }
+.ach-duo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 480px)); justify-content: center; align-items: start;
+  gap: clamp(28px, 7vw, 104px); margin-top: clamp(56px, 8vh, 96px);
+}
+.ach-duo .frame { border-radius: 16px; margin-bottom: 26px; }
+/* The lists go on below the picture: the last row fades into the panel */
+.ach-list img { -webkit-mask-image: linear-gradient(#000 80%, transparent 99%); mask-image: linear-gradient(#000 80%, transparent 99%); }
+.ach-duo .kicker { margin-bottom: 10px; }
+.ach-duo h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
+.ach-duo article > p:last-child { margin: 12px 0 0; color: var(--soft); max-width: 34em; }
+.ach-steam { margin-top: clamp(32px, 5vh, 52px); text-align: center; }
 .checks { list-style: none; margin: 26px 0 0; padding: 0; }
 .checks li { padding: 14px 0; border-top: 1px solid var(--hair); color: var(--muted); }
 .checks b { color: var(--text); font-weight: 650; }
@@ -465,6 +496,7 @@ a.donate-card:hover { border-color: var(--rule); }
   .top-links { display: none; }
   .topbar > .button { margin-left: auto; }
   .feat, .split, .news-grid { grid-template-columns: minmax(0, 1fr); }
+  .ach-duo { grid-template-columns: minmax(0, 480px); row-gap: 64px; }
   .feat-list button { padding: 16px 0; }
 }
 @media (max-width: 640px) {
@@ -485,6 +517,11 @@ a.donate-card:hover { border-color: var(--rule); }
   .stat-n { font-size: clamp(46px, 14vw, 64px); }
   .feat-more p { padding-left: 40px; }
   .moment-media { width: calc(100% - 32px); border-radius: 14px; }
+  /* The notices at the foot of the art, nearly as wide as the screen (their shadow goes past the edges) */
+  .ach-stage { height: auto; aspect-ratio: 4 / 5; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 0 4px; border-radius: 16px; }
+  .ach-art { object-position: 84% center; }
+  .ach-stage::before { background: linear-gradient(0deg, rgba(8, 8, 10, .85), rgba(8, 8, 10, .35) 55%, transparent 80%); }
+  .ach-toasts { flex: none; width: calc((100% - 16px) * 456 / 396); }
   .upnext { padding: 22px; }
   .cta .button.big { width: 100%; }
 }

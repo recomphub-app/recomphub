@@ -20,7 +20,7 @@
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/biblioteca.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=7">
   <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport",
@@ -90,23 +90,23 @@
       </div>
       <div class="rail" id="rail" tabindex="0" role="region" aria-label="Destaques, role para os lados">
         <article class="card">
-          <img src="img/biblioteca.jpg" alt="A biblioteca do Shelfport com as caixas dos jogos numa estante" loading="lazy" decoding="async" width="1600" height="880">
+          <img src="img/biblioteca.jpg" alt="A tela inicial do Shelfport: God of War em destaque, com a arte do jogo na janela toda e os últimos jogados numa fileira" loading="lazy" decoding="async" width="1600" height="880">
           <div class="card-text"><h3>Tudo numa estante</h3><p>Steam, Epic, GOG, ports e emulados, lado a lado.</p></div>
         </article>
         <article class="card">
-          <img src="img/jogo.jpg" alt="Página do Fortnite com o banner, o tempo de jogo e o botão Jogar" loading="lazy" decoding="async" width="1600" height="880">
+          <img src="img/jogo.jpg" alt="Página do God of War com o banner, o tempo de jogo, o recado de onde parou e o botão Jogar" loading="lazy" decoding="async" width="1600" height="880">
           <div class="card-text"><h3>Uma página por jogo</h3><p>Tempo de jogo, última partida e um botão Jogar.</p></div>
         </article>
         <article class="card">
           <img src="img/verso.jpg" alt="A caixa do jogo virada, com o tempo de jogo e o estado no verso" loading="lazy" decoding="async" width="1600" height="880">
           <div class="card-text"><h3>Frente e verso</h3><p>Vire a caixa: o verso guarda as suas horas.</p></div>
         </article>
-        <article class="card fit">
-          <img src="img/conquista.png" alt="Aviso de conquista desbloqueada por cima do jogo" loading="lazy" decoding="async" width="440" height="160">
-          <div class="card-text"><h3>Conquistas na hora</h3><p>Steam, RetroAchievements e as do próprio Shelfport.</p></div>
+        <article class="card">
+          <img src="img/conquista-card.jpg" alt="Aviso de conquista do RetroAchievements no canto da tela, por cima da arte do Ben 10" loading="lazy" decoding="async" width="1080" height="676">
+          <div class="card-text"><h3>Conquistas na hora</h3><p>As do Shelfport e as do RetroAchievements, por cima do jogo.</p></div>
         </article>
         <article class="card">
-          <img src="img/modo-tv.jpg" alt="O Modo TV com a fileira de caixas e o jogo escolhido em destaque" loading="lazy" decoding="async" width="1600" height="880">
+          <img src="img/modo-tv.jpg" alt="O Modo TV com a arte do jogo escolhido cobrindo a tela e a fileira de caixas" loading="lazy" decoding="async" width="1600" height="880">
           <div class="card-text"><h3>Controle na mão</h3><p>Xbox ou PlayStation, do jeito que vieram.</p></div>
         </article>
       </div>
@@ -153,7 +153,41 @@
       </div>
     </section>
 
-    <!-- ============ 04 Em números ============ -->
+    <!-- ============ 04 Conquistas ============ -->
+    <section class="chapter" id="conquistas" data-chapter="Conquistas">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Conquistas</p>
+        <h2 class="title-thin">Ganhou? Aparece na hora.</h2>
+        <p>Um aviso por cima do jogo, com o ícone e os pontos. Para as conquistas do Shelfport e as do RetroAchievements.</p>
+      </header>
+      <div class="wrap">
+        <figure class="ach-stage rv">
+          <img class="ach-art" src="img/conquista-arte.jpg" alt="" loading="lazy" decoding="async" width="1440" height="466">
+          <div class="ach-toasts">
+            <img src="img/aviso-ra.webp" alt="Aviso do RetroAchievements no Ben 10: conquista desbloqueada, The Mountain Lying Down, 5 pontos" loading="lazy" decoding="async" width="1140" height="400">
+            <img src="img/aviso-shelfport.webp" alt="Aviso do Shelfport: conquista desbloqueada, Uma hora de aventura, 10 pontos" loading="lazy" decoding="async" width="1140" height="400">
+          </div>
+        </figure>
+      </div>
+      <div class="wrap ach-duo">
+        <article class="rv">
+          <figure class="frame ach-list"><img src="img/lista-shelfport.jpg" alt="Exemplo da lista do Shelfport num jogo: Primeiros passos, Uma hora de aventura e Dedicação ganhas, Veterano com a barra de progresso" loading="lazy" decoding="async" width="1000" height="880"></figure>
+          <p class="kicker">Do Shelfport</p>
+          <h3>Todo jogo tem as suas.</h3>
+          <p>Primeira sessão, horas jogadas, maratona, dias diferentes. Banjo-Kazooie, Majora’s Mask e Harvest Moon 64 têm mais, lidas do save sem mexer nele. Cada perfil ganha as suas.</p>
+        </article>
+        <article class="rv" style="--d: 1">
+          <figure class="frame ach-list"><img src="img/lista-ra.jpg" alt="Exemplo da lista do RetroAchievements no Ben 10: 9 de 73 conquistas, cada uma com o seu ícone, as ainda não ganhas em cinza" loading="lazy" decoding="async" width="1000" height="880"></figure>
+          <p class="kicker">RetroAchievements</p>
+          <h3>A sua conta, dentro do programa.</h3>
+          <p>Com a conta entrada no PCSX2, cada conquista aparece por cima do jogo. Com o usuário e a chave do RetroAchievements no perfil, a página do jogo mostra a lista: ícones, o que já foi ganho e o hardcore. O Shelfport só lê.</p>
+        </article>
+      </div>
+      <p class="wrap fine ach-steam rv">Jogos da Steam também avisam na hora, com as conquistas lidas do seu PC.</p>
+    </section>
+
+    <!-- ============ 05 Em números ============ -->
     <section class="chapter" id="numeros" data-chapter="Em números">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
