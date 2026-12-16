@@ -480,6 +480,24 @@ async function art(slug, title, hero) {
   }
 }
 
+// Banners picked by hand for the stage. The first one SteamGridDB lists is not always a good backdrop
+// for the big title on the left (a white picture, a leaf texture).
+const PINNED_BANNER = {
+  gow3: { url: 'https://cdn2.steamgriddb.com/hero/27908be590d3ec381df976ecbf65df81.png', author: { name: 'Mikachuuu_' } },
+  dk64: { url: 'https://cdn2.steamgriddb.com/hero/a7abe5b03718c89f0e82d7a4a228aab6.png', author: { name: 'BrochachoTheBro' } },
+};
+async function pinned(slug, got) {
+  const pin = PINNED_BANNER[slug];
+  if (!pin || !sharp) return got;
+  const had = got && got.banner;
+  if (had && had.url === pin.url && kept(had.full) && kept(had.src)) return got;
+  const full = await sharpen(pin, `${slug}-banner`, FULL_WIDTH.banner);
+  const thumb = full && (await sharpen(pin, `${slug}-banner`, 850));
+  if (!full || !thumb) return got;
+  artIndex[slug] = { ...(got || { tried: now, cover: null }), banner: { src: thumb, full, author: pin.author.name, url: pin.url } };
+  return artIndex[slug];
+}
+
 // The sharpest copy of a kept image: the full picture of a hero, the thumb otherwise.
 const best = (img) => (!img ? '' : kept(img.full) ? img.full : img.src);
 
@@ -948,7 +966,7 @@ for (const g of all) g.title = g.game || g.name;
 // heroes (the verified and the HEROES most watched) get full pictures.
 const byWatch = [...others].sort((a, b) => trending(b) - trending(a));
 const heroes = new Set([...verified, ...byWatch.slice(0, HEROES)]);
-for (const g of [...verified, ...byWatch]) g.art = await art(g.slug, g.game || (g.fromList ? g.name : ''), heroes.has(g));
+for (const g of [...verified, ...byWatch]) g.art = await pinned(g.slug, await art(g.slug, g.game || (g.fromList ? g.name : ''), heroes.has(g)));
 writeFileSync(ART_INDEX, JSON.stringify(artIndex));
 
 for (const g of all) writeFileSync(join(out, g.page), gamePage(g, all, built));
