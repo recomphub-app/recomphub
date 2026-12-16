@@ -1,16 +1,17 @@
-// Builds the site's game pages: ports.html (the showcase: a featured banner, rows of covers),
-// todos.html (every game, with search and filters) and one page per game (port-<id>.html for
-// the ports Shelfport verifies, jogo-<slug>.html for the community ones). Run when the site is
-// published and once a day:
+// Builds the site's game pages: ports.html (Descobrir: the verified ports on a stage, what is hot,
+// what just came, the consoles), todos.html (every game, with search and filters), novidades.html
+// (new versions of the verified ports and new Comunidade ports, by week) and one page per game
+// (port-<id>.html for the ports Shelfport verifies, jogo-<slug>.html for the community ones). Run
+// when the site is published and once a day:
 //
 //   node tools/site-games.mjs site       (GITHUB_TOKEN raises GitHub's limits; SGDB_KEY adds art)
 //
 // The games are the same the program shows: its verified catalog, and the Comunidade list (the
-// curated awesome-unofficial-pc-ports list plus GitHub topic searches, as community.rs does).
-// Pages are plain HTML, readable without JavaScript and by search engines; games.js only adds the
-// carousel, the row arrows and the filters. Art comes from SteamGridDB (credited on each page) and
-// is kept in img/games/ between runs (the workflow caches it), so each day only new games are
-// looked up. A game with no art gets a cover drawn in CSS, as in the program.
+// curated awesome-unofficial-pc-ports list plus GitHub topic searches, as community.rs does), with
+// the lures left out. Pages are plain HTML, readable without JavaScript and by search engines;
+// games.js only adds the stage tabs, the row arrows and the filters. Art comes from SteamGridDB
+// (credited on each page) and is kept in img/games/ between runs (the workflow caches it), so each
+// day only new games are looked up. A game with no art gets a cover drawn in CSS, as in the program.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -130,7 +131,7 @@ function consoleOf(text) {
 // A guessed "game" that is only a console's name ("Playstation 2"): its art would be the console's logo.
 const CONSOLE_WORDS = new Set(['playstation', 'ps1', 'psx', 'ps2', 'ps3', 'ps4', 'ps5', 'psp', 'vita', 'psvita', 'xbox', 'x360', 'xbox360', 'xboxone',
   'nintendo', 'switch', 'n64', 'gamecube', 'wii', 'wiiu', 'ds', 'nds', '3ds', 'gba', 'gameboy', 'snes', 'nes', 'sega', 'segagenesis', 'genesis',
-  'megadrive', 'segamegadrive', 'dreamcast', 'segadreamcast', 'saturn', 'segasaturn', 'arcade', 'pc', 'windows', 'dos', 'msdos', 'console',
+  'megadrive', 'segamegadrive', 'neogeo', 'neogeomvs', 'neogeoaes', 'mvs', 'dreamcast', 'segadreamcast', 'saturn', 'segasaturn', 'arcade', 'pc', 'windows', 'dos', 'msdos', 'console',
   ...CONSOLES.map(([, name]) => plain(name))]);
 const isConsoleName = (s) => CONSOLE_WORDS.has(plain(s));
 const TOPIC_CONSOLE = { n64recomp: 'Nintendo 64', xenonrecomp: 'Xbox 360', rexglue: 'Xbox 360', ps3recomp: 'PlayStation 3', ps2recomp: 'PlayStation 2' };
@@ -564,7 +565,7 @@ function head(title, description, path, image, current, { over = false, preload 
   <header class="vbar${over ? ' over' : ''}">
     <a class="brand" href="./" aria-label="Shelfport: visão geral"><img class="logo" src="img/logo.svg" alt="" width="28" height="28"><span class="brand-word">Shelf<span>port</span></span></a>
     <nav class="vnav" aria-label="Seções do site">
-      <a class="vhome" href="./">Visão geral</a>${link('ports.html', 'Descobrir', 'discover')}${link('todos.html', 'Todos<span class="long"> os jogos</span>', 'all')}${link('todos.html?ordem=novos', 'Novidades', 'new')}
+      <a class="vhome" href="./">Visão geral</a>${link('ports.html', 'Descobrir', 'discover')}${link('todos.html', 'Todos<span class="long"> os jogos</span>', 'all')}${link('novidades.html', 'Novidades', 'new')}
     </nav>
     <a class="vbar-search" href="todos.html#busca" aria-label="Buscar um jogo">${ICON_SEARCH}</a>
     <a class="button small" href="${APP}/releases/latest">Baixar</a>
@@ -593,49 +594,184 @@ function artCredit(a) {
   return `<p class="muted art-credit">Imagens da <a href="https://www.steamgriddb.com/">SteamGridDB</a>: ${parts.join('; ')}.</p>`;
 }
 
+// ---- Curation: what Descobrir and Novidades put forward ----
+
+// Helpers that are not games: launchers, trackers, SDKs... (they stay in Todos os jogos).
+const isTool = (g) => looksLikeATool(g.name, g.description)
+  || /(launcher|tracker|installer|sdk|toolkit|template|patcher|editor|manager|modloader|modmenu|mods|cheats|trainer)$/.test(String(g.name).toLowerCase().replace(/[^a-z0-9]/g, ''))
+  || /\b(launcher|mod menu|mod manager|trainer)\b/i.test(String(g.description || '').split(/[.!]/)[0]);
+// Ports made for phones, handhelds or Macs ("BadCompanyiOS", "DMC-Android", "...-Vita-Edition"): listed, never put forward.
+const notForPcPort = (g) => /ios$|[-_ ]ios\b|android|vita\b|arm64|macos|macintosh/i.test(g.name)
+  || /\b(for|on|to) (the )?(ios|iphone|android|ps ?vita|playstation vita|vita|arm64|macos|mac)\b|\b(ios|android|vita|macintosh) (port|version|native)\b/i.test(g.description || '');
+// One entry per game: ports of the same game share this key.
+const gameKey = (g) => (g.game ? plain(g.game) : `repo:${g.repo.toLowerCase()}`);
+function onePerGame(list) {
+  const seen = new Set();
+  return list.filter((g) => !seen.has(gameKey(g)) && seen.add(gameKey(g)));
+}
+// The most starred port of each game, over every game the site knows.
+let topOfGame = null;
+function isTopOfGame(g, all) {
+  if (!topOfGame) {
+    topOfGame = new Map();
+    for (const x of all) { const k = gameKey(x); if (!topOfGame.has(k) || (x.stars || 0) > (topOfGame.get(k).stars || 0)) topOfGame.set(k, x); }
+  }
+  return topOfGame.get(gameKey(g)) === g;
+}
+const NEW_DAYS = 30;
+// A new Comunidade port worth telling: at most NEW_DAYS old, with a cover and a few stars (or many
+// stars), a game for the PC (not a tool, not a phone port) and the most starred port of its game.
+// Lures never reach here.
+const newPorts = (all, days = NEW_DAYS) => all.filter((g) => !g.verified && g.created && now - g.created < days * DAY
+  && ((g.art && g.art.cover && (g.stars || 0) >= 3) || (g.stars || 0) >= 25) && !isTool(g) && !notForPcPort(g) && isTopOfGame(g, all))
+  .sort((a, b) => b.created - a.created);
+// The new versions of the verified ports in the last NEW_DAYS, newest first.
+const newReleases = (all) => all.filter((g) => g.verified && g.facts).flatMap((g) => g.facts.notes
+  .filter((n) => n.when && now - Date.parse(n.when) < NEW_DAYS * DAY).map((n) => ({ g, ...n, at: Date.parse(n.when) }))).sort((a, b) => b.at - a.at);
+// What a new version brought, in one sentence: the catalog's own line in Portuguese ("news_pt":
+// { "<tag>": "..." } in the port's entry), or else the first sentence of the notes.
+function releaseLine(g, n) {
+  const own = g.port && g.port.news_pt && g.port.news_pt[n.tag];
+  if (own) return own;
+  const text = String(n.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '')
+    .split('\n').map((l) => l.replace(/^\s*(#{1,6}|[-*>]|\d+\.)\s*/, '').replace(/[*_`]/g, '').trim())
+    .find((l) => l.length > 24 && !/^(what'?s new|changes|changelog|release notes|full changelog)/i.test(l)) || '';
+  const one = (text.match(/^.+?[.!?](\s|$)/) || [text])[0].trim();
+  return one.length > 200 ? `${one.slice(0, 197).trimEnd()}…` : one;
+}
+const dayMonth = (t) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '').replace(' de ', ' ');
+const monthYear = (t) => new Date(t).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 // ---- Pages ----
 
-function hero(list) {
-  const slides = list.map((g, i) => `
-      <a class="slide${i === 0 ? ' on' : ''}" href="${esc(g.page)}" data-i="${i}"${i ? ' aria-hidden="true" tabindex="-1"' : ''}>
-        <img class="slide-bg" src="${esc(best(g.art.banner))}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
-        <div class="slide-text">
-          <span class="slide-pill">${g.verified ? 'Verificado pelo Shelfport' : g.created && now - g.created < 45 * DAY ? 'Novo no GitHub' : 'Em alta'}</span>
-          <span class="slide-sys"><i style="background:${g.color}"></i>${esc(g.console || 'Port')}${g.game && plain(g.game) !== plain(g.name) ? ` · ${esc(g.game)}` : ''}</span>
-          <strong class="slide-title">${esc(g.name)}</strong>
-          ${g.description ? `<span class="slide-desc">${esc(g.description.length > 180 ? `${g.description.slice(0, 177).trimEnd()}…` : g.description)}</span>` : ''}
-        </div>
-      </a>`).join('');
-  return list.length ? `
-    <section class="hero-carousel" aria-roledescription="carrossel" aria-label="Destaques">
-      <div class="slides">${slides}</div>
-      ${list.length > 1 ? `<div class="dots" role="tablist">${list.map((g, i) => `<button role="tab" aria-selected="${i === 0}" aria-label="${esc(g.name)}" data-go="${i}"><span></span></button>`).join('')}</div>` : ''}
-    </section>` : '';
+// Descobrir's stage: the verified ports, one at a time, picked by the tabs under them (no timer).
+function stage(list, total) {
+  const short = (t) => t.replace(/^The Legend of Zelda: /, 'Zelda: ');
+  const arts = list.map((g, i) => {
+    const b = g.art && g.art.banner;
+    const src = b ? best(b) : g.art && g.art.cover ? best(g.art.cover) : '';
+    return src ? `<figure class="stage-art${i === 0 ? ' on' : ''}${b ? '' : ' blur'}" data-i="${i}"><img src="${esc(src)}" alt="" width="1600" height="517"${i ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async"></figure>` : '';
+  }).join('');
+  const copies = list.map((g, i) => {
+    const f = g.facts;
+    const v = f && f.latest ? `${version(f.latest.tag)}, ${ago(f.latest.when)}` : '';
+    return `<div class="stage-copy" data-i="${i}"${i ? ' hidden' : ''}>
+          <p class="stage-pill">Verificado pelo Shelfport</p>
+          <h2 class="stage-title">${esc(g.title)}</h2>
+          <p class="stage-by">${[esc(g.name), esc(g.console), esc(v)].filter(Boolean).join(' <i aria-hidden="true"></i> ')}</p>
+          <div class="cta left"><a class="button big" href="${esc(g.page)}">Ver o jogo</a><a class="link-arrow go" href="todos.html">Todos os ${total} jogos</a></div>
+        </div>`;
+  }).join('');
+  return `
+    <section class="stage" aria-label="Verificados pelo Shelfport">
+      ${arts}
+      <div class="stage-in">
+        <h1 class="kicker stage-k">Vitrine <span>Jogos de console, nativos no PC</span></h1>
+        ${copies}
+        <ol class="stage-tabs" style="--n:${list.length}">${list.map((g, i) => `<li${i === 0 ? ' class="on"' : ''}><a href="${esc(g.page)}" data-i="${i}"${i === 0 ? ' aria-current="true"' : ''}><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(short(g.title))}</span></a></li>`).join('')}</ol>
+      </div>
+    </section>`;
 }
 
+const miniCover = (g, cls) => `<span class="${cls}">${coverArt(g)}</span>`;
+
 function discoverPage(all, built) {
+  const verified = all.filter((g) => g.verified);
   const byTrend = [...all].sort((a, b) => trending(b) - trending(a));
-  const featured = [...all.filter((g) => g.verified), ...byTrend].filter((g, i, l) => g.art && g.art.banner && l.indexOf(g) === i).slice(0, 6);
-  const consoles = Object.entries(all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {}))
-    .filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c);
-  const recent = all.filter((g) => g.created && now - g.created < 90 * DAY && (g.verified || (g.stars || 0) >= 3)).sort((a, b) => b.created - a.created);
-  return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', featured[0] && best(featured[0].art.banner), 'discover')}
-  <main class="discover" id="conteudo">
-    <div class="disc-head">
-      <div>
-        <p class="eyebrow">Shelfport</p>
-        <h1>Jogos de console, nativos no PC.</h1>
-        <p class="lead">Ports e recomps feitos a partir do jogo original. Instale e atualize pelo Shelfport; a cópia do jogo é sempre a sua.</p>
+  const hot = onePerGame(byTrend.filter((g) => g.art && g.art.cover && !isTool(g) && !notForPcPort(g))).slice(0, 10);
+  let fresh = newPorts(all).filter((g) => g.art && g.art.cover);
+  if (fresh.length < 3) fresh = newPorts(all, 90).filter((g) => g.art && g.art.cover);
+  const counts = all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {});
+  const tiles = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, n]) => ({
+    c, n, color: all.find((g) => g.console === c).color, covers: onePerGame(byTrend.filter((g) => g.console === c && g.art && g.art.cover)).slice(0, 3),
+  }));
+  const quick = tiles.slice(0, 3).map((t) => `<a href="todos.html?console=${encodeURIComponent(t.c)}">${esc(t.c)}</a>`).join('');
+  const first = verified.find((g) => g.art && (g.art.banner || g.art.cover));
+  return `${head('Jogos de console nativos no PC | Shelfport', 'Ports e recomps de jogos de console que rodam nativos no Windows: os verificados pelo Shelfport e centenas da comunidade, com o que está em alta, o que saiu agora e o que foi atualizado.', 'ports.html', first && best(first.art.banner || first.art.cover), 'discover', { over: true })}
+  <main class="disc" id="conteudo">
+    ${stage(verified, all.length)}
+    ${row('Em alta', 'Os mais seguidos agora.', hot, { more: 'todos.html', moreLabel: 'Ver a lista', ranks: true, crisp: true })}
+    ${fresh.length ? `
+    <section class="vsec" aria-labelledby="r-fresh">
+      <div class="wrap vhead">
+        <div><p class="kicker">Novidades</p><h2 class="title-thin" id="r-fresh">Chegaram agora.</h2></div>
+        <div class="vhead-side"><a class="link-arrow go" href="novidades.html">Todas as novidades</a></div>
       </div>
-      <div class="disc-actions"><a class="button ghost" href="todos.html">Ver os ${all.length} jogos</a><a class="button" href="${APP}/releases/latest">Baixar o Shelfport</a></div>
-    </div>
-    ${hero(featured)}
-    ${row('Em alta', 'Esta semana.', byTrend.slice(0, 12), { more: 'todos.html?ordem=alta' })}
-    ${row('Verificados', 'Pelo Shelfport.', all.filter((g) => g.verified))}
-    ${row('Atualizados', 'Agora.', [...all].filter((g) => g.pushed).sort((a, b) => b.pushed - a.pushed).slice(0, 14), { more: 'todos.html?ordem=atualizados' })}
-    ${row('Novidades', 'Recém-chegados.', recent.slice(0, 14), { more: 'todos.html?ordem=novos' })}
-    ${row('Estrelas', 'Os mais estrelados.', [...all].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 14), { more: 'todos.html?ordem=estrelas' })}
-    ${consoles.map((c) => row('Console', c, byTrend.filter((g) => g.console === c).slice(0, 14), { more: `todos.html?console=${encodeURIComponent(c)}` })).join('')}
+      <ul class="wrap fresh">${fresh.slice(0, 6).map((g) => `<li><a href="${esc(g.page)}">
+        ${miniCover(g, 'fr-cover')}
+        <span class="fr-text"><b>${esc(g.title)}</b><span>${esc([plain(g.name) !== plain(g.title) ? g.name : '', g.console].filter(Boolean).join(' · ') || 'Comunidade')}</span></span>
+        <span class="fr-side"><em>${ago(g.created)}</em><span>${starsPt(g.stars)}</span></span></a></li>`).join('')}</ul>
+    </section>` : ''}
+    <section class="vsec" aria-labelledby="r-consoles">
+      <div class="wrap vhead"><div><p class="kicker">Consoles</p><h2 class="title-thin" id="r-consoles">De onde vieram.</h2></div></div>
+      <ul class="wrap ctiles">${tiles.map((t) => `<li><a href="todos.html?console=${encodeURIComponent(t.c)}" style="--c:${t.color}">
+        <b>${esc(t.c)}</b><span>${t.n} ${t.n === 1 ? 'jogo' : 'jogos'}</span>
+        <span class="ct-covers" aria-hidden="true">${t.covers.map((g) => `<img src="${esc(g.art.cover.src)}" alt="" width="267" height="400" loading="lazy" decoding="async">`).join('')}</span></a></li>`).join('')}</ul>
+    </section>
+    <section class="vsec finale-search" aria-labelledby="r-busca">
+      <span class="beam" aria-hidden="true"></span>
+      <h2 class="title-thin" id="r-busca">${all.length} jogos.<br><strong>Ache o seu.</strong></h2>
+      <form class="bigsearch" action="todos.html" method="get" role="search"><label>${ICON_SEARCH}<input type="search" name="q" placeholder="Buscar um jogo ou port" aria-label="Buscar um jogo ou port"></label><button class="button" type="submit">Buscar</button></form>
+      <p class="quick"><a href="todos.html?verificados=1">Só os verificados</a>${quick}<a href="todos.html?ordem=estrelas">Mais estrelas</a></p>
+    </section>
+  </main>${foot(built)}`;
+}
+
+// Novidades: new versions of the verified ports and new Comunidade ports, by week.
+function newsPage(all, built) {
+  const releases = newReleases(all).map((r) => ({ kind: 'versao', at: r.at, r }));
+  let ports = newPorts(all).map((g) => ({ kind: 'port', at: g.created, g }));
+  let relaxed = false;
+  // Nothing in the last NEW_DAYS: the last ports that came, whatever their age.
+  if (!releases.length && !ports.length) {
+    relaxed = true;
+    ports = onePerGame(all.filter((g) => !g.verified && g.created && g.art && g.art.cover && !isTool(g) && !notForPcPort(g)).sort((a, b) => b.created - a.created)).slice(0, 12)
+      .map((g) => ({ kind: 'port', at: g.created, g }));
+  }
+  const range = (from, to) => {
+    const a = new Date(now - to * DAY);
+    const b = new Date(now - from * DAY);
+    const d = (x, withMonth) => x.toLocaleDateString('pt-BR', withMonth ? { day: 'numeric', month: 'long', timeZone: 'UTC' } : { day: 'numeric', timeZone: 'UTC' });
+    return a.getUTCMonth() === b.getUTCMonth() ? `${d(a)} a ${d(b, true)}` : `${d(a, true)} a ${d(b, true)}`;
+  };
+  const weeks = relaxed ? [['Os últimos que chegaram', '', ports]] : [['Esta semana', 0, 7], ['Semana passada', 7, 14], ['Antes', 14, NEW_DAYS]]
+    .map(([label, from, to]) => [label, range(from, to - 1), [...releases, ...ports].filter((e) => now - e.at >= from * DAY && now - e.at < to * DAY)]);
+  const release = ({ r }) => {
+    const g = r.g;
+    const b = g.art && g.art.banner;
+    const src = b ? best(b) : g.art && g.art.cover ? best(g.art.cover) : '';
+    const line = releaseLine(g, r);
+    return `<li class="nrel-li" data-kind="versao"><a class="nrel" href="${esc(g.page)}">
+      ${src ? `<img class="nrel-bg${b ? '' : ' blur'}" src="${esc(src)}" alt="" width="1600" height="517" loading="lazy" decoding="async">` : ''}
+      <span class="nrel-in"><span class="nr-tag gold">Versão nova</span>
+      <b>${esc(g.title)}</b><span class="nrel-v">${esc(g.name)} ${esc(version(r.tag))} <i aria-hidden="true"></i> <time datetime="${esc(r.when)}">${dayMonth(r.at)}</time></span>
+      ${line ? `<span class="nrel-note">${esc(line)}</span>` : ''}</span></a></li>`;
+  };
+  const portRow = ({ g }) => `<li data-kind="port"><a class="nrow" href="${esc(g.page)}">
+      ${miniCover(g, 'nr-cover')}
+      <span class="nr-text"><b>${esc(g.title)}</b><span>${esc([plain(g.name) !== plain(g.title) ? g.name : '', g.console].filter(Boolean).join(' · ') || 'Comunidade')}</span></span>
+      <span class="nr-side"><time datetime="${new Date(g.created).toISOString()}">${dayMonth(g.created)}</time><span>${starsPt(g.stars)}</span></span></a></li>`;
+  const body = weeks.filter(([, , list]) => list.length).map(([label, dates, list]) => `
+      <section class="week">
+        <h2><span>${esc(label)}</span>${dates ? `<small>${esc(dates)}</small>` : ''}</h2>
+        <div>
+          ${list.some((e) => e.kind === 'versao') ? `<ul class="nrels">${list.filter((e) => e.kind === 'versao').map(release).join('')}</ul>` : ''}
+          ${list.some((e) => e.kind === 'port') ? `<ol class="nports">${list.filter((e) => e.kind === 'port').slice(0, 24).map(portRow).join('')}</ol>` : ''}
+        </div>
+      </section>`).join('');
+  const nRel = releases.length;
+  const nPorts = ports.length;
+  return `${head('Novidades: versões e ports novos | Shelfport', 'O que chegou nos últimos 30 dias: versões novas dos ports verificados pelo Shelfport e ports novos da Comunidade, lidos do GitHub todo dia.', 'novidades.html', null, 'new')}
+  <main class="news-pg" id="conteudo">
+    <header class="opening">
+      <span class="beam" aria-hidden="true"></span>
+      <p class="kicker">Novidades</p>
+      <h1 class="title-thin">O que chegou.</h1>
+      <p>${relaxed ? 'Nada novo nos últimos 30 dias: estes são os últimos ports que chegaram.' : `${nRel ? `${nRel} ${nRel === 1 ? 'versão nova' : 'versões novas'} dos verificados e ` : ''}${nPorts} ${nPorts === 1 ? 'port novo' : 'ports novos'} da Comunidade nos últimos 30 dias, lidos do GitHub todo dia.`}</p>
+    </header>
+    ${nRel && nPorts ? `<div class="wrap nfilter"><div class="seg" role="group" aria-label="Mostrar"><button type="button" data-kind="" aria-pressed="true">Tudo</button><button type="button" data-kind="versao" aria-pressed="false">Versões novas</button><button type="button" data-kind="port" aria-pressed="false">Ports novos</button></div></div>` : ''}
+    <div class="wrap weeks">${body}</div>
+    <p class="wrap news-more"><a class="link-arrow go" href="todos.html?ordem=novos">Todos os jogos, dos mais novos aos mais antigos</a></p>
   </main>${foot(built)}`;
 }
 
@@ -795,4 +931,5 @@ writeFileSync(ART_INDEX, JSON.stringify(artIndex));
 for (const g of all) writeFileSync(join(out, g.page), gamePage(g, all, built));
 writeFileSync(join(out, 'ports.html'), discoverPage(all, built));
 writeFileSync(join(out, 'todos.html'), allPage(all, built));
+writeFileSync(join(out, 'novidades.html'), newsPage(all, built));
 console.log(`${all.length} jogos (${verified.length} verificados, ${lured.size} iscas fora), ${all.filter((g) => g.art && g.art.cover).length} com capa, ${all.filter((g) => g.art && g.art.banner).length} com banner, ${all.filter((g) => g.art && [g.art.cover, g.art.banner].some((x) => x && x.full)).length} com imagem cheia; ${lookups} buscas de arte, ${upgrades} heróis melhorados`);

@@ -1,43 +1,41 @@
-// The game pages' few moving parts: the bar over a hero, the featured banner (until the new
-// Descobrir), the rows' arrows, and Todos os jogos' search and filters. Everything here is optional: without it the
-// pages show every game and every link works.
+// The game pages' few moving parts: Descobrir's stage tabs, the Novidades filter, the bar over a
+// hero, the rows' arrows, and Todos os jogos' search and filters. Everything here is optional:
+// without it the pages show every game and every link works (a stage tab opens its game).
 (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- The featured banner ----
-  const hero = document.querySelector('.hero-carousel');
-  if (hero) {
-    const slides = [...hero.querySelectorAll('.slide')];
-    const dots = [...hero.querySelectorAll('.dots button')];
-    let cur = 0;
-    let timer = null;
-    const show = (i) => {
-      cur = (i + slides.length) % slides.length;
-      slides.forEach((s, k) => {
-        s.classList.toggle('on', k === cur);
-        s.setAttribute('aria-hidden', k === cur ? 'false' : 'true');
-        s.tabIndex = k === cur ? 0 : -1;
+  // ---- Descobrir's stage: the tabs pick the verified port shown (no timer) ----
+  const stage = document.querySelector('.stage');
+  if (stage) {
+    const arts = [...stage.querySelectorAll('.stage-art')];
+    const copies = [...stage.querySelectorAll('.stage-copy')];
+    const tabs = [...stage.querySelectorAll('.stage-tabs a')];
+    tabs.forEach((t) => t.addEventListener('click', (e) => {
+      const i = t.dataset.i;
+      // A second click on the tab already shown opens the game's page.
+      if (t.getAttribute('aria-current') === 'true') return;
+      e.preventDefault();
+      arts.forEach((a) => {
+        a.classList.toggle('on', a.dataset.i === i);
+        if (a.dataset.i === i) a.querySelector('img').loading = 'eager';
       });
-      dots.forEach((d, k) => {
-        d.setAttribute('aria-selected', String(k === cur));
-        // Restart the gold line under the chosen dot.
-        const bar = d.querySelector('span');
-        bar.style.animation = 'none';
-        void bar.offsetWidth;
-        bar.style.animation = '';
+      copies.forEach((c) => { c.hidden = c.dataset.i !== i; });
+      tabs.forEach((x) => {
+        x.parentElement.classList.toggle('on', x === t);
+        x.toggleAttribute('aria-current', x === t);
+        if (x === t) x.setAttribute('aria-current', 'true');
       });
-    };
-    const start = () => {
-      clearInterval(timer);
-      if (!calm && slides.length > 1) timer = setInterval(() => show(cur + 1), 6000);
-    };
-    dots.forEach((d) => d.addEventListener('click', () => { show(Number(d.dataset.go)); start(); }));
-    hero.addEventListener('mouseenter', () => { clearInterval(timer); hero.classList.add('paused'); });
-    hero.addEventListener('mouseleave', () => { hero.classList.remove('paused'); start(); });
-    hero.addEventListener('focusin', () => clearInterval(timer));
-    document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(timer) : start()));
-    start();
+    }));
   }
+
+  // ---- Novidades: Tudo, Versões novas or Ports novos ----
+  const kinds = [...document.querySelectorAll('.nfilter [data-kind]')];
+  kinds.forEach((k) => k.addEventListener('click', () => {
+    const want = k.dataset.kind;
+    kinds.forEach((x) => x.setAttribute('aria-pressed', String(x === k)));
+    document.querySelectorAll('.weeks li[data-kind]').forEach((li) => { li.hidden = !!want && li.dataset.kind !== want; });
+    document.querySelectorAll('.weeks .week').forEach((w) => { w.hidden = !w.querySelector('li[data-kind]:not([hidden])'); });
+  }));
 
   // ---- The bar over a hero: solid once the page moves ----
   const bar = document.querySelector('.vbar.over');
