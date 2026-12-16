@@ -1821,5 +1821,17 @@ window.SHELFPORT_EN = {
 "Protetor de tela no Modo TV": "TV mode screensaver",
 "Depois de {} minutos": "After {} minutes",
 "No protetor de tela, só os favoritos.": "In the screensaver, favorites only.",
-"O protetor passa a arte dos jogos jogados por último quando ninguém mexe no Modo TV, sem jogo aberto. Qualquer botão tira o protetor, sem fazer mais nada.": "When nobody touches TV mode and no game is open, the screensaver shows the art of the games played last. Any button takes it away and does nothing else."
+"O protetor passa a arte dos jogos jogados por último quando ninguém mexe no Modo TV, sem jogo aberto. Qualquer botão tira o protetor, sem fazer mais nada.": "When nobody touches TV mode and no game is open, the screensaver shows the art of the games played last. Any button takes it away and does nothing else.",
+"O projeto deste port saiu do GitHub": "This port's project left GitHub",
+"O projeto deste port foi bloqueado no GitHub": "This port's project was blocked on GitHub",
+"O Shelfport notou em {} que a página do projeto não está mais no GitHub: foi apagada ou ficou privada.": "On {}, Shelfport noticed that the project's page is no longer on GitHub: it was deleted or made private.",
+"O Shelfport notou em {} que o GitHub bloqueou o acesso à página do projeto.": "On {}, Shelfport noticed that GitHub blocked access to the project's page.",
+"O que você instalou continua funcionando, e o último backup dos saves é de {}. Não haverá mais versões novas por aqui.": "What you installed keeps working, and the last backup of your saves is from {}. There will be no more new versions from here.",
+"O que você instalou continua funcionando. Não haverá mais versões novas por aqui.": "What you installed keeps working. There will be no more new versions from here.",
+"Projeto": "Project",
+"fora do GitHub": "off GitHub",
+"Este projeto saiu do GitHub": "This project left GitHub",
+"O GitHub bloqueou este projeto": "GitHub blocked this project",
+"O GitHub bloqueou o acesso à página do projeto. O Shelfport notou em {}. Não há mais nada para instalar daqui. Se o projeto voltar, ele volta sozinho para a Comunidade.": "GitHub blocked access to the project's page. Shelfport noticed on {}. There is nothing left to install from here. If the project comes back, it returns to the Community by itself.",
+"A página do projeto foi apagada ou ficou privada. O Shelfport notou em {}. Não há mais nada para instalar daqui. Se o projeto voltar, ele volta sozinho para a Comunidade.": "The project's page was deleted or made private. Shelfport noticed on {}. There is nothing left to install from here. If the project comes back, it returns to the Community by itself."
 };

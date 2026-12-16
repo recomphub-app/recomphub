@@ -204,6 +204,7 @@ function boxBackHtml(g) {
   if (known && m.released) facts.push(['Lançamento', new Date(m.released * 1000).getFullYear()]);
   if (known && m.genres && m.genres.length) facts.push(['Gênero', esc(m.genres.slice(0, 2).join(', '))]);
   if (g.version) facts.push(['Versão', esc(g.version)]);
+  if (g.gone) facts.push(['Projeto', 'fora do GitHub']);
   return `
     <div class="gbox-back"${c.band ? ` style="--bb:${c.band[0]};--bf:${c.band[1]}"` : ''}>
       ${c.band ? `<div class="gbox-band"><span>${esc(c.band[2])}</span></div>` : ''}
@@ -2806,6 +2807,55 @@ function pcCheckBox(g, which = 'bad') {
     </div>`;
 }
 
+// ---- Avisos em três tons (ideias R6 e R7 da rodada de 16/12/2026) ----
+// One box, three moods, told apart by words first and colour second: `calm` (all is well, just so
+// you know: no coloured edge), `action` (something to do, one button) and `error` (the game
+// broke: the red of before). The icons are ours.
+const NOTICE_ICONS = {
+  calm: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".9" class="fill"/>',
+  action: '<path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.4"/><circle cx="12" cy="17" r=".9" class="fill"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  // a closed box, its lid taped: the project packed up and left
+  closed: '<path d="M3.5 8 12 3.8 20.5 8v8.6L12 20.8l-8.5-4.2z"/><path d="M3.5 8 12 12.2 20.5 8M12 12.2v8.6"/><path d="m7.6 5.9 8.6 4.2"/>',
+};
+
+function noticeBox({ tone = 'calm', icon = null, title, body = '', actions = '', extra = '' }) {
+  return `
+    <div class="box notice" data-tone="${tone}">
+      <svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS[icon || tone]}</svg>
+      <div class="notice-body">
+        <h3>${title}</h3>
+        ${body}
+        ${actions ? `<div class="row">${actions}</div>` : ''}
+        ${extra}
+      </div>
+    </div>`;
+}
+
+// R6: the project left GitHub (lib.rs check_updates marks it only on GitHub's own 404 or 451,
+// never on a failed connection). Calm: nothing broke here.
+function goneDay(g) {
+  return new Date(g.gone.since * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function goneBox(g) {
+  if (!g.gone || !g.in_library) return '';
+  const b = backupCache[g.id];
+  const last = b && typeof b === 'object' && Array.isArray(b.backups) && b.backups[0];
+  const what = g.gone.blocked
+    ? `O Shelfport notou em ${goneDay(g)} que o GitHub bloqueou o acesso à página do projeto.`
+    : `O Shelfport notou em ${goneDay(g)} que a página do projeto não está mais no GitHub: foi apagada ou ficou privada.`;
+  return noticeBox({
+    tone: 'calm',
+    icon: 'closed',
+    title: g.gone.blocked ? 'O projeto deste port foi bloqueado no GitHub' : 'O projeto deste port saiu do GitHub',
+    body: `<p>${what}</p>
+      <p>O que você instalou continua funcionando${last ? `, e o último backup dos saves é de ${sessionDate(last.created)}` : ''}.
+        Não haverá mais versões novas por aqui.</p>`,
+    actions: `<button data-act="backup-now">Fazer backup agora</button><button class="ghost" data-act="backup-folder">Abrir pasta dos backups</button>`,
+  });
+}
+
 function lostFilesBox(g) {
   if (!g.lost_files) return '';
   return `
@@ -2860,23 +2910,23 @@ function crashBox(g) {
   const when = new Date(d.at * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const items = d.findings.map((f) =>
     `<li class="${f.level === 'bad' ? 'bad-text' : ''}">${esc(f.text)}${f.action ? crashAction(f.action) : ''}</li>`).join('');
-  return `
-    <div class="box ${bad ? 'bad' : 'warn'}">
-      <h3>${d.code || (d.seconds !== null && d.seconds !== undefined) ? 'O jogo fechou com erro' : 'Procura de erros'}</h3>
-      <p class="muted">${esc(when)}${d.code ? ` · código ${esc(d.code)}` : ''}${d.module ? ` em ${esc(d.module)}` : ''}</p>
+  // Red only when the game broke; a scan that found something to look at asks for action.
+  return noticeBox({
+    tone: bad ? 'error' : 'action',
+    title: d.code || (d.seconds !== null && d.seconds !== undefined) ? 'O jogo fechou com erro' : 'Procura de erros',
+    body: `<p class="muted">${esc(when)}${d.code ? ` · código ${esc(d.code)}` : ''}${d.module ? ` em ${esc(d.module)}` : ''}</p>
       <ul>${items}</ul>
       <details>
         <summary>Relatório para pedir ajuda</summary>
         <p class="muted">Copie e cole numa issue no GitHub do port. O nome da sua pasta de usuário é escondido; confira o texto antes de enviar.</p>
         <pre class="crash-report">${esc(d.report)}</pre>
-      </details>
-      <div class="row">
+      </details>`,
+    actions: `
         <button data-act="crash-copy">Copiar relatório</button>
         <button class="ghost" data-act="report-zip">Salvar em .zip</button>
         <button class="ghost" data-act="project">Abrir o GitHub do port</button>
-        <button class="ghost" data-act="crash-dismiss">Dispensar</button>
-      </div>
-    </div>`;
+        <button class="ghost" data-act="crash-dismiss">Dispensar</button>`,
+  });
 }
 
 const shaderInfo = {};   // id -> 'loading' | null | {bytes, files, first_time, driver_changed, backup}
@@ -3312,6 +3362,7 @@ function renderPortDetail(g) {
     const filesOk = g.files && g.files.ok && !(picked && !picked.ok);
     main += playRow(g, 'o port');
     main += folderLine(g);
+    main += goneBox(g);
     if (g.update_available) {
       main += `
         <div class="box warn">
@@ -4563,7 +4614,10 @@ let communityAutoAt = 0;       // when opening the tab last asked for a newer li
 // when asked for), and ports that just came in are announced.
 function takeCommunity(d) {
   if (!d || !Array.isArray(d.items)) return communityData;
-  const all = d.items;
+  // A project GitHub said is gone (community.rs, only on its 404 or 451) leaves the list; its
+  // page still opens from a link, saying so.
+  const all = d.items.filter((i) => !i.gone);
+  d.gone = d.items.filter((i) => i.gone);
   d.hidden = all.filter((i) => i.suspect);
   d.items = all.filter((i) => !i.suspect);
   communityData = d;
@@ -4782,7 +4836,8 @@ function communityWarning() {
 }
 
 function renderCommunityItem(repo) {
-  const i = communityData && (communityData.items.find((x) => x.repo === repo) || (communityData.hidden || []).find((x) => x.repo === repo));
+  const i = communityData && (communityData.items.find((x) => x.repo === repo) || (communityData.hidden || []).find((x) => x.repo === repo)
+    || (communityData.gone || []).find((x) => x.repo === repo));
   if (!i) { openId = null; render(); return; }
   const id = communityId(repo);
   const rel = communityRelease[repo];
@@ -4796,6 +4851,15 @@ function renderCommunityItem(repo) {
       </div>`;
   } else if (i.installed_id) {
     install = `<div class="row"><button class="primary" data-cact="library">Abrir na biblioteca</button></div>`;
+  } else if (i.gone) {
+    install = noticeBox({
+      tone: 'calm',
+      icon: 'closed',
+      title: i.gone.blocked ? 'O GitHub bloqueou este projeto' : 'Este projeto saiu do GitHub',
+      body: `<p>${i.gone.blocked ? 'O GitHub bloqueou o acesso à página do projeto.' : 'A página do projeto foi apagada ou ficou privada.'}
+        O Shelfport notou em ${new Date(i.gone.since * 1000).toLocaleDateString('pt-BR')}. Não há mais nada para instalar daqui.
+        Se o projeto voltar, ele volta sozinho para a Comunidade.</p>`,
+    });
   } else if (progress[id] && games.every((g) => g.id !== id)) {
     install = progressBox({ id });
   } else {
@@ -4946,6 +5010,7 @@ function renderCommunityDetail(g) {
         ${g.status === 'installing' ? progressBox(g) : ''}
         ${playRow(g, 'o port')}
         ${folderLine(g)}
+        ${goneBox(g)}
         ${update}
         ${lostFilesBox(g)}
         ${crashBox(g)}

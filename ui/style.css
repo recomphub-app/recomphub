@@ -2005,3 +2005,24 @@ body.no-motion .ss-layer.on .ss-bg, body.no-motion .ss-info.swap > * { animation
 @media (prefers-reduced-motion: reduce) {
   .ss-layer.on .ss-bg, .ss-info.swap > * { animation: none; }
 }
+
+/* ---- Avisos em três tons (ideias R6 e R7): calm, action, error. Words first, colour second ---- */
+.box.notice {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 14px; align-items: start;
+  padding: 16px 18px; border-radius: var(--r-lg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.notice-ico { width: 24px; height: 24px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.notice-ico .fill { fill: currentColor; stroke: none; }
+.notice-body { min-width: 0; }
+.notice-body > h3 { margin: 2px 0 6px; }
+.notice-body > .row { margin-top: 12px; }
+/* calm: all is well, just so you know. No coloured edge; the icon carries the blue. */
+.box.notice[data-tone="calm"] { background: var(--panel-2); border: 1px solid rgba(255, 255, 255, .06); color: var(--text); }
+.box.notice[data-tone="calm"] .notice-ico { color: var(--info); }
+.box.notice[data-tone="calm"] p { color: var(--text-2); }
+/* action: something to do */
+.box.notice[data-tone="action"] { background: color-mix(in srgb, var(--warn) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.box.notice[data-tone="action"] .notice-ico, .box.notice[data-tone="action"] .notice-body > h3 { color: var(--warn); }
+/* error: the game broke */
+.box.notice[data-tone="error"] { background: color-mix(in srgb, var(--bad) 6%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
+.box.notice[data-tone="error"] .notice-ico { color: var(--bad); }

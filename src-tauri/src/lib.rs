@@ -170,6 +170,9 @@ struct GameView {
     system: Option<&'static str>,
     /// Emulated game: the name of the emulator that opens it.
     emulator: Option<String>,
+    /// Port whose project GitHub says is gone (deleted, private or blocked): the game page says
+    /// so calmly, and there are no update notices.
+    gone: Option<github::Gone>,
 }
 
 /// The cover shown for a game, in order: the player's choice, their own files, a download.
@@ -241,6 +244,8 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
         },
         _ => false,
     };
+    let gone = entry.as_ref().and_then(|e| e.gone);
+    let update_available = update_available && gone.is_none();
 
     let (cover, cover_source) = pick_cover(state, &game.id, files::cover(game, dir.as_deref().filter(|_| installed)));
 
@@ -308,6 +313,7 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
         background: profile_background(state, game.id.as_str()),
         system: None,
         emulator: None,
+        gone,
     }
 }
 
@@ -366,6 +372,7 @@ fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
         install_dir: if community { Some(entry.install_dir.clone()) } else { exe.map(|p| p.display().to_string()).or_else(|| entry.store.as_ref().map(|_| entry.install_dir.clone())) },
         version: entry.version.clone().filter(|_| community),
         update_available: !entry.ignore_updates
+            && entry.gone.is_none()
             && latest.is_some()
             && latest != entry.version
             && latest != entry.skipped_version
@@ -396,6 +403,7 @@ fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
         background: profile_background(state, id),
         system: None,
         emulator: None,
+        gone: entry.gone.filter(|_| community),
     }
 }
 
@@ -814,8 +822,18 @@ async fn check_updates(app: AppHandle) -> Vec<GameView> {
         let _ = catalog_sync::refresh(&dir).await;
     }
     for game in catalog::games() {
-        if let Ok(release) = github::latest(game).await {
-            app.state::<AppState>().latest.lock().unwrap().insert(game.id.to_string(), release);
+        let in_library = app.state::<AppState>().library.lock().unwrap().games.contains_key(game.id.as_str());
+        match github::latest(game).await {
+            Ok(release) => {
+                app.state::<AppState>().latest.lock().unwrap().insert(game.id.to_string(), release);
+                mark_gone(&app.state::<AppState>(), &game.id, github::RepoState::There);
+            }
+            // Only for ports in the library: one more request, to the repository itself.
+            Err(_) if in_library => {
+                let answer = github::repo_state(&game.repo).await;
+                mark_gone(&app.state::<AppState>(), &game.id, answer);
+            }
+            Err(_) => {}
         }
     }
     // Community ports in the library: one GitHub call each.
@@ -830,12 +848,34 @@ async fn check_updates(app: AppHandle) -> Vec<GameView> {
         .filter_map(|(id, e)| Some((id.clone(), e.repo.clone()?)))
         .collect();
     for (id, repo) in community_ports {
-        if let Ok(Some(r)) = community::latest_release(&repo).await {
+        let answer = community::latest_release(&repo).await;
+        let state = match &answer {
+            Ok(_) => github::RepoState::There,
+            Err(_) => github::repo_state(&repo).await,
+        };
+        mark_gone(&app.state::<AppState>(), &id, state);
+        if let Ok(Some(r)) = answer {
             let release = github::Release { tag: r.tag, published: r.published, asset_url: String::new(), asset_size: 0, sha256_url: None, sha256: None };
             app.state::<AppState>().latest.lock().unwrap().insert(id, release);
         }
     }
     get_library(app)
+}
+
+/// Keeps a port's "saiu do GitHub" mark as GitHub answered (github::next_gone: no connection
+/// changes nothing). The library is saved only when the mark changed.
+fn mark_gone(state: &AppState, id: &str, answer: github::RepoState) {
+    let changed = {
+        let mut lib = state.library.lock().unwrap();
+        let Some(entry) = lib.games.get_mut(id) else { return };
+        let next = github::next_gone(entry.gone, answer, library::now());
+        let changed = next != entry.gone;
+        entry.gone = next;
+        changed
+    };
+    if changed {
+        let _ = save(state);
+    }
 }
 
 // Dialogs block until closed: only call these from async commands, never the main thread.

@@ -852,3 +852,17 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     primeiro botão, tecla ou clique só tira o protetor e o Modo TV volta escolhido no jogo que estava na tela.
     Depois de 30 minutos a imagem cai para 40% (telas OLED). Com menos movimento, só a troca. Inspiração: o
     protetor do ES-DE (MIT) e o do Kodi; nada copiado.
+
+108. **Avisos em três tons e "o projeto saiu do GitHub" (ideias R6 e R7 da rodada de 16/12/2026, [dupla]).** Um
+    componente só (`noticeBox`, `.box.notice[data-tone]`): **calmo** (fundo `--panel-2`, ícone em `--info`, sem
+    borda colorida: está tudo certo, só avisando), **pede ação** (ícone e título em `--warn`) e **erro** (o vermelho,
+    só quando o jogo quebrou). A palavra diz o tom; a cor só confirma. A caixa "O jogo fechou com erro" passou a
+    usá-lo. O aviso de port fora do ar é calmo, com uma caixa fechada desenhada por nós: o que foi instalado continua
+    funcionando, não há mais versões, e os botões "Fazer backup agora" e "Abrir pasta dos backups". Regra do Rust
+    (`github::repo_state`, `next_gone`): só a resposta do próprio GitHub para o repositório, 404 (apagado ou
+    privado) ou 451 (bloqueado), marca o projeto; sem conexão, limite de consultas, token recusado ou erro do
+    servidor nunca marcam, e a marca sai sozinha quando o projeto volta. Vale para os ports do catálogo e da
+    Comunidade instalados (`check_updates`) e para a lista da Comunidade (`check_releases`), que deixa de mostrar
+    o projeto e o confere de novo uma vez por dia. Nunca dizer "ilegal"; só o fato. O aviso do Steam Input ficou
+    de fora: o Shelfport não tem como saber, de fora do jogo e só lendo, se o Steam Input atrapalhou o controle
+    (ele mesmo cria um controle XInput, que o `pad.rs` vê igual a um de verdade).

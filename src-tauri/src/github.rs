@@ -1,6 +1,6 @@
 //! Releases from the official GitHub page of each port.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::catalog::GameDef;
 
@@ -93,7 +93,61 @@ pub fn status_error(status: reqwest::StatusCode) -> String {
         }
         403 | 429 => "O GitHub limitou as consultas por agora. Tente de novo mais tarde.".into(),
         404 => "O repositório não existe mais ou ficou privado.".into(),
+        451 => "O GitHub bloqueou o acesso a este repositório.".into(),
         s => format!("O GitHub respondeu {s}"),
+    }
+}
+
+// ---- A project that left GitHub (ideia R6 da rodada de 16/12/2026) ----
+
+/// GitHub said the project is no longer there: the repository was deleted or made private
+/// (404), or GitHub blocked access to it, as after a DMCA notice (451). What the player installed
+/// keeps working; only the updates stop.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Gone {
+    /// Unix time Shelfport first saw it gone.
+    pub since: u64,
+    /// 451: blocked by GitHub, not deleted.
+    #[serde(default)]
+    pub blocked: bool,
+}
+
+/// What GitHub said about a repository.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RepoState {
+    There,
+    Gone { blocked: bool },
+    /// No connection, a limit, a refused token, a server error: it says nothing about the project.
+    Unknown,
+}
+
+/// Only GitHub's own answers 404 and 451 mean "gone". `None` is no answer at all (no connection).
+pub fn repo_state_of(status: Option<u16>) -> RepoState {
+    match status {
+        Some(200..=299) => RepoState::There,
+        Some(404) => RepoState::Gone { blocked: false },
+        Some(451) => RepoState::Gone { blocked: true },
+        _ => RepoState::Unknown,
+    }
+}
+
+/// Asks GitHub for the repository itself (a renamed or moved one answers through a redirect,
+/// which is followed, so it is still There).
+pub async fn repo_state(repo: &str) -> RepoState {
+    if !crate::community::valid_repo(repo) {
+        return RepoState::Unknown;
+    }
+    let status = api(&format!("{API}repos/{repo}")).send().await.ok().map(|r| r.status().as_u16());
+    repo_state_of(status)
+}
+
+/// The mark to keep after asking: it stays (with the day it was first seen) while the project is
+/// gone, goes when the project is back, and stays as it was when GitHub could not be asked.
+pub fn next_gone(before: Option<Gone>, state: RepoState, now: u64) -> Option<Gone> {
+    match state {
+        RepoState::There => None,
+        RepoState::Gone { blocked } => Some(Gone { since: before.map(|g| g.since).unwrap_or(now), blocked }),
+        RepoState::Unknown => before,
     }
 }
 
@@ -208,6 +262,24 @@ mod tests {
         assert!(!super::valid_token("ghp_curto"));
         assert!(!super::valid_token("ghp_0123456789 abcdef0123456789abcdef"));
         assert!(!super::valid_token("ghp_0123456789abcdef0123456789abcdef\nX-Evil: 1"));
+    }
+
+    #[test]
+    fn only_404_and_451_mean_the_project_is_gone() {
+        use super::{next_gone, repo_state_of, Gone, RepoState};
+        assert_eq!(repo_state_of(Some(200)), RepoState::There);
+        assert_eq!(repo_state_of(Some(404)), RepoState::Gone { blocked: false });
+        assert_eq!(repo_state_of(Some(451)), RepoState::Gone { blocked: true });
+        // No connection, limits, a refused token, GitHub having a bad moment: nothing is said.
+        for s in [None, Some(0), Some(301), Some(401), Some(403), Some(429), Some(500), Some(502), Some(503)] {
+            assert_eq!(repo_state_of(s), RepoState::Unknown, "{s:?}");
+        }
+        let first = next_gone(None, RepoState::Gone { blocked: false }, 100).unwrap();
+        assert_eq!(first, Gone { since: 100, blocked: false });
+        assert_eq!(next_gone(Some(first), RepoState::Gone { blocked: true }, 900), Some(Gone { since: 100, blocked: true }), "keeps the first day");
+        assert_eq!(next_gone(Some(first), RepoState::Unknown, 900), Some(first), "offline changes nothing");
+        assert_eq!(next_gone(None, RepoState::Unknown, 900), None, "offline never marks a project gone");
+        assert_eq!(next_gone(Some(first), RepoState::There, 900), None, "a project that came back is not gone");
     }
 
     #[test]
