@@ -866,3 +866,16 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     o projeto e o confere de novo uma vez por dia. Nunca dizer "ilegal"; só o fato. O aviso do Steam Input ficou
     de fora: o Shelfport não tem como saber, de fora do jogo e só lendo, se o Steam Input atrapalhou o controle
     (ele mesmo cria um controle XInput, que o `pad.rs` vê igual a um de verdade).
+
+109. **Sala dos consoles (ideia D da rodada de 16/12/2026).** A Visão geral de Emuladores fala a língua do
+    Início: um palco com o console em foco, aceso com a cor, o fundo desenhado e o motivo do emulador dele
+    (decisão 102), "Emulado pelo X · versão Y", o nome em Archivo 900, os números (jogos, horas, conquistas
+    ligadas) e uma trilha de três passos (Emulador, BIOS/Firmware/Chaves, Jogos), cada um com bolinha **e**
+    palavra. Um só botão dourado é o próximo passo (Instalar o X, Abrir a página oficial, Instalar o firmware,
+    Abrir a pasta da BIOS, Abrir a pasta de jogos ou Ver os N jogos, que leva à aba do emulador); o resto fica
+    ao lado, discreto. BIOS faltando usa o tom "pede ação" (decisão 108), não o vermelho. Embaixo, a fileira
+    de consoles: prontos, depois os que pedem algo, depois os para instalar (tracejados); a última peça leva a
+    "Pastas e ajustes" (a antiga caixa "Seus jogos", que ganhou o botão de atualizações dos emuladores).
+    Focar uma peça troca só o palco e o fundo (o foco não se perde); setas, Home/End, roda do mouse e controle
+    andam pela fileira; Enter ou A numa peça leva ao botão dourado, e nada é instalado sem esse botão. Com
+    movimento reduzido, sem deslize nem fade. As abas de cada emulador não mudaram.

@@ -6223,30 +6223,241 @@ function pcsx2RaLine(e) {
     </div>`;
 }
 
+// What a console asks for. A missing BIOS is something to do, not an error: the "pede ação" tone.
 function needsLine(n) {
   if (!n || !n.asks) return '';
-  const cls = n.ok ? 'ok-text' : n.blocks ? 'bad-text' : 'muted';
-  return `<p class="emu-need ${cls}">${n.ok ? '✓ ' : n.blocks ? '✗ ' : ''}${esc(n.text)}</p>`;
+  const cls = n.ok ? 'ok-text' : n.blocks ? 'warn-text' : 'muted';
+  return `<p class="emu-need ${cls}">${n.ok ? '✓ ' : n.blocks ? '! ' : ''}${esc(n.text)}</p>`;
 }
 
-function consoleCard(s) {
+// ---- Sala dos consoles (ideia D da rodada de 16/12/2026; esboço em docs/ideias/2026-12-16/esbocos) ----
+// The Visão geral of Emuladores in the language of the Início: the console in focus on a stage
+// lit with its emulator's colour and drawing (decisão 102), its name big, a readiness trail of
+// three steps (emulador, BIOS, jogos) told in words, and one gold button that is the next step.
+// Below, the row of consoles: ready first, then those that ask for something, then the ones to
+// install (dashed); the last tile leads to the folders. Inspired by the system carousel of ES-DE
+// (MIT) and the column of systems of RetroArch's XMB (GPL, only looked at); nothing of theirs.
+let roomSel = null;        // the console in focus (system id)
+
+// What the second step is called for each console, and its folder ("a pasta da BIOS").
+const ROOM_NEED = { ps3: 'Firmware', wiiu: 'Chaves', switch: 'Chaves' };
+const roomOf = (id) => ({ Firmware: 'do firmware', Chaves: 'das chaves' }[ROOM_NEED[id]] || 'da BIOS');
+
+// 0 ready, 1 asks for something, 2 to install.
+function roomRank(s) {
   const e = emuById(s.emulator);
-  const state = !e || !e.found ? 'off' : s.needs.blocks ? 'warn' : 'on';
+  if (!e || !e.found) return 2;
+  return s.needs.blocks ? 1 : 0;
+}
+
+function roomOrder(d) {
+  return d.systems.map((s, i) => [s, i])
+    .sort(([a, i], [b, j]) => (roomRank(a) - roomRank(b)) || (b.games - a.games) || (i - j))
+    .map(([s]) => s);
+}
+
+// The three steps, each with a word: the colour only confirms it.
+function roomSteps(s, e) {
+  const emuStep = e && e.installing ? ['wait', 'instalando']
+    : e && e.found ? ['done', 'pronto'] : ['todo', 'falta instalar'];
+  const need = !s.needs.asks ? ['done', 'não precisa'] : s.needs.ok ? ['done', 'pronto'] : s.needs.blocks ? ['todo', 'falta'] : ['done', 'veja a nota'];
+  const gamesStep = s.games ? ['done', `${s.games}`] : ['todo', 'nenhum ainda'];
+  return [['Emulador', ...emuStep], [ROOM_NEED[s.id] || 'BIOS', ...need], ['Jogos', ...gamesStep]];
+}
+
+// The gold button is the next step; the other ways stay beside it, quiet.
+function roomActions(s, e) {
+  const rest = [];
+  let main = '';
+  const plural = (n) => (n === 1 ? 'Ver o jogo' : `Ver os ${n} jogos`);
+  if (!e) return { main, rest };
+  if (!e.found && !e.installing) {
+    main = e.can_install
+      ? `<button class="primary room-go" data-emu="install" data-id="${e.id}">Instalar o ${esc(emuShort(e))}</button>`
+      : `<button class="primary room-go" data-emu="page" data-url="${esc(e.id === 'ryujinx' ? 'https://ryujinx.app/download' : e.page)}">Abrir a página oficial do ${esc(emuShort(e))}</button>`;
+    rest.push(`<button class="ghost small" data-emu="locate" data-id="${e.id}">Já tenho o ${esc(emuShort(e))}</button>`);
+  } else if (e.found && s.needs.blocks && s.needs.action === 'install-firmware') {
+    main = '<button class="primary room-go" data-emu="firmware">Instalar o firmware</button>';
+  } else if (e.found && s.needs.blocks && s.needs.folder) {
+    main = `<button class="primary room-go" data-emu="open" data-what="bios" data-id="${s.id}">Abrir a pasta ${roomOf(s.id)}</button>`;
+  } else if (e.found && !s.games) {
+    main = `<button class="primary room-go" data-emu="open" data-what="games" data-id="${s.id}">Abrir a pasta de jogos</button>`;
+  } else if (e.found) {
+    main = `<button class="primary room-go" data-emu-tab="${e.id}">${plural(s.games)}</button>`;
+  }
+  if (e.found && !e.installing) {
+    if (e.update) rest.push(`<button class="ghost small" data-emu="install" data-id="${e.id}">Atualizar para ${esc(e.latest)}</button>`);
+    rest.push(`<button class="ghost small" data-emu="run" data-id="${e.id}" title="Abre o emulador sem jogo, para mudar as configurações dele">Abrir o emulador</button>`);
+    if (!e.found.managed && e.found.how === 'pointed') rest.push(`<button class="ghost small" data-emu="forget" data-id="${e.id}">Esquecer</button>`);
+  }
+  if (s.needs.action === 'install-firmware' && e.found && !main.includes('data-emu="firmware"')) rest.push('<button class="ghost small" data-emu="firmware">Instalar o firmware</button>');
+  if (s.needs.folder && !main.includes('data-what="bios"')) rest.push(`<button class="ghost small" data-emu="open" data-what="bios" data-id="${s.id}">Pasta ${roomOf(s.id)}</button>`);
+  if (!main.includes('data-what="games"')) rest.push(`<button class="ghost small" data-emu="open" data-what="games" data-id="${s.id}">Pasta de jogos</button>`);
+  return { main, rest };
+}
+
+function roomStageHtml(s) {
+  const e = emuById(s.emulator);
+  const played = games.filter((g) => g.kind === 'emulated' && g.in_library && g.system === s.id).reduce((n, g) => n + (g.total_seconds || 0), 0);
+  const ra = e && e.id === 'pcsx2' && e.found && e.ra && e.ra.enabled && e.ra.user;
+  const kicker = !e ? '' : e.installing ? `Instalando o ${esc(emuShort(e))}`
+    : e.found ? `Emulado pelo ${esc(emuShort(e))}${e.found.version ? ` · versão ${esc(e.found.version.length > 18 ? `${e.found.version.slice(0, 16)}…` : e.found.version)}` : ''}`
+    : `Emulado pelo ${esc(emuShort(e))} · ainda não instalado`;
+  const meta = [`${s.games} jogo${s.games === 1 ? '' : 's'}`, played ? `${playTime(played)} jogadas` : '', ra ? 'conquistas ligadas' : ''].filter(Boolean);
+  const { main, rest } = roomActions(s, e);
+  const need = s.needs.asks && !s.needs.ok && s.needs.blocks
+    ? `<p class="room-need" data-tone="action"><svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS.action}</svg><span>${esc(s.needs.text)}</span></p>`
+    : s.needs.asks ? `<p class="room-need" data-tone="calm"><svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS.calm}</svg><span>${esc(s.needs.text)}</span></p>` : '';
   const choose = s.choices.length > 1 ? `
     <label class="inline-field">Emulador
       <select data-emu-choose="${s.id}">${s.choices.map(([id, name]) => `<option value="${id}" ${id === s.emulator ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>` : '';
-  const mine = e && e.found && !e.installing;
   return `
-    <div class="emu-card ${state}" style="${emuVars(s.emulator)}">
-      ${emuMotif(s.emulator)}
-      <div class="emu-head"><b>${esc(s.name)}</b><span class="chip family">${s.games} jogo${s.games === 1 ? '' : 's'}</span></div>
-      ${mine ? `<button class="link emu-go" data-emu-tab="${e.id}">Ver a aba do ${esc(emuShort(e))}</button>` : ''}
-      ${choose}
-      ${emuStatusLine(e)}
-      ${needsLine(s.needs)}
-      ${pcsx2RaLine(e)}
-      ${e && !e.full && e.found ? '<p class="muted small-text">As configurações ficam no próprio emulador (Abrir o emulador).</p>' : ''}
-      ${emuButtons(e, s)}
+    ${emuMotif(s.emulator, 'room-art')}
+    <div class="room-text">
+      <p class="room-kicker" title="${e && e.found && e.found.version ? esc(e.found.version) : ''}">${kicker}</p>
+      <h2 class="room-title">${esc(s.name)}</h2>
+      <p class="room-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
+      <ol class="room-trail" aria-label="O que falta para jogar">${roomSteps(s, e).map(([label, state, word]) =>
+        `<li class="${state}"><span class="room-dot" aria-hidden="true"></span><b>${esc(label)}</b><span class="room-word">${esc(word)}</span></li>`).join('')}</ol>
+      ${e && e.installing ? emuStatusLine(e) : ''}
+      ${need}
+      <div class="room-actions">${main}${rest.join('')}</div>
+      ${choose || (e && !e.full && e.found) ? `<div class="room-more">${choose}${e && !e.full && e.found ? '<p class="muted small-text">As configurações ficam no próprio emulador (Abrir o emulador).</p>' : ''}</div>` : ''}
+      ${pcsx2RaLine(e) ? `<div class="room-more">${pcsx2RaLine(e)}</div>` : ''}
+    </div>`;
+}
+
+function roomTileHtml(s) {
+  const e = emuById(s.emulator);
+  const rank = roomRank(s);
+  const word = e && e.installing ? 'Instalando…' : rank === 2 ? 'Instalar'
+    : rank === 1 ? (ROOM_NEED[s.id] === 'Firmware' ? 'Falta o firmware' : ROOM_NEED[s.id] === 'Chaves' ? 'Faltam as chaves' : 'Falta a BIOS')
+    : `${s.games} jogo${s.games === 1 ? '' : 's'}`;
+  const on = s.id === roomSel;
+  return `
+    <button class="room-tile r${rank}${on ? ' on' : ''}" role="option" aria-selected="${on}" data-room="${s.id}" style="${emuVars(s.emulator)}"
+      aria-label="${esc(s.name)}, ${esc(word)}">
+      ${emuMotif(s.emulator, 'room-tile-art')}
+      <span class="room-tile-name">${esc(s.name)}</span>
+      <span class="room-tile-state"><span class="room-dot" aria-hidden="true"></span>${esc(word)}</span>
+    </button>`;
+}
+
+function roomGlowHtml(s, on) {
+  return `<div class="room-glow${on ? ' on' : ''}" style="${emuVars(s.emulator)}" aria-hidden="true">${emuBackdrop(s.emulator)}</div>`;
+}
+
+// Another console in focus: only the stage, the glow and the marks change, so the row keeps the focus.
+function roomSelect(id) {
+  const d = emuData;
+  const s = d && d.systems.find((x) => x.id === id);
+  const page = document.querySelector('#detail .emu-page.room');
+  if (!s || !page || id === roomSel) return;
+  roomSel = id;
+  page.querySelectorAll('.room-tile[data-room]').forEach((t) => {
+    const on = t.dataset.room === id;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const stage = page.querySelector('.room-stage');
+  stage.setAttribute('style', emuVars(s.emulator));
+  stage.innerHTML = roomStageHtml(s);
+  stage.classList.remove('swap');
+  void stage.offsetWidth;
+  stage.classList.add('swap');
+  bindRoomStage(stage);
+  // The new glow fades in over the old one, which then goes.
+  const glows = page.querySelectorAll('.room-glow');
+  glows.forEach((g, i) => { if (i < glows.length - 1) g.remove(); });
+  const old = page.querySelector('.room-glow');
+  if (old) old.insertAdjacentHTML('afterend', roomGlowHtml(s, false));
+  const fresh = page.querySelectorAll('.room-glow')[1];
+  if (fresh) {
+    void fresh.offsetWidth;
+    fresh.classList.add('on');
+    old.classList.remove('on');
+    setTimeout(() => { if (old.isConnected && !old.classList.contains('on')) old.remove(); }, motionOn() ? 500 : 0);
+  }
+}
+
+function bindRoomStage(root) {
+  root.querySelectorAll('[data-emu]').forEach((el) => el.addEventListener('click', () => emuAct(el.dataset.emu, el)));
+  root.querySelectorAll('[data-emu-tab]').forEach((el) => el.addEventListener('click', () => {
+    emuTab = el.dataset.emuTab;
+    renderEmulators();
+    $('#detail').scrollIntoView({ block: 'start', behavior: 'instant' });
+  }));
+  root.querySelectorAll('[data-emu-choose]').forEach((el) => el.addEventListener('change', async () => {
+    await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });
+    await loadEmu();
+  }));
+}
+
+function bindRoom(page) {
+  const row = page.querySelector('.room-row');
+  if (!row) return;
+  const tiles = () => [...row.querySelectorAll('.room-tile')];
+  const toFolders = () => {
+    const box = $('#emu-folders');
+    if (!box) return;
+    box.scrollIntoView({ block: 'start', behavior: motionOn() ? 'smooth' : 'auto' });
+    const first = box.querySelector('button');
+    if (first) setTimeout(() => first.focus({ preventScroll: true }), motionOn() ? 350 : 0);
+  };
+  tiles().forEach((t) => {
+    let was = false;
+    t.addEventListener('pointerdown', () => { was = t.classList.contains('on'); });
+    t.addEventListener('focus', () => { if (t.dataset.room) roomSelect(t.dataset.room); });
+    t.addEventListener('click', (e) => {
+      if (!t.dataset.room) return toFolders();
+      // The focus already chose the console: Enter or A (no pointer), or a second click, goes on
+      // to its gold button. Nothing is installed or opened without that button.
+      const next = e.detail === 0 || was;
+      was = false;
+      roomSelect(t.dataset.room);
+      const go = next && page.querySelector('.room-go');
+      if (go) go.focus();
+    });
+  });
+  row.addEventListener('keydown', (e) => {
+    const list = tiles();
+    const i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    let to = null;
+    if (e.key === 'ArrowRight') to = list[Math.min(list.length - 1, i + 1)];
+    else if (e.key === 'ArrowLeft') to = list[Math.max(0, i - 1)];
+    else if (e.key === 'Home') to = list[0];
+    else if (e.key === 'End') to = list[list.length - 1];
+    else if (e.key === 'ArrowUp') to = page.querySelector('.room-go') || page.querySelector('.room-actions button');
+    if (to) { to.focus(); to.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' }); e.preventDefault(); }
+  });
+  // A mouse wheel moves the row sideways.
+  row.addEventListener('wheel', (ev) => {
+    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || row.scrollWidth <= row.clientWidth) return;
+    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
+    ev.preventDefault();
+  }, { passive: false });
+  page.querySelector('.room-stage').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' || e.target.tagName === 'SELECT') return;
+    const on = row.querySelector('.room-tile.on');
+    if (on) { on.focus(); e.preventDefault(); }
+  });
+}
+
+function roomHtml(d) {
+  const order = roomOrder(d);
+  if (!order.some((s) => s.id === roomSel)) roomSel = (order[0] || {}).id || null;
+  const s = d.systems.find((x) => x.id === roomSel);
+  if (!s) return '';
+  return `
+    ${roomGlowHtml(s, true)}
+    <section class="room-stage" style="${emuVars(s.emulator)}" aria-label="Console escolhido">${roomStageHtml(s)}</section>
+    <div class="room-row" role="listbox" aria-label="Consoles" aria-orientation="horizontal">
+      ${order.map(roomTileHtml).join('')}
+      <button class="room-tile room-folders" role="option" aria-selected="false">
+        <svg class="room-tile-art" viewBox="0 0 120 120" aria-hidden="true"><path d="M18 34h30l8 10h46v48H18z"/><path d="M18 52h84"/></svg>
+        <span class="room-tile-name">Pastas e ajustes</span>
+      </button>
     </div>`;
 }
 
@@ -6562,8 +6773,9 @@ function renderEmulators() {
   } else if (d) {
     const scan = emuScanResult ? `<p class="${emuScanResult.added ? 'ok-text' : 'muted'}">${emuScanResult.total} jogo${emuScanResult.total === 1 ? '' : 's'} nas pastas · ${emuScanResult.added} novo${emuScanResult.added === 1 ? '' : 's'} na biblioteca${emuScanResult.unknown ? ` · ${emuScanResult.unknown} para você escolher o console` : ''}.</p>` : '';
     body = `
-      <div class="box">
-        <h3>Seus jogos</h3>
+      ${roomHtml(d)}
+      <div class="box" id="emu-folders">
+        <h3>Pastas e ajustes</h3>
         <p>Coloque cada jogo na pasta do console dele (por exemplo <code>Jogos\\ps2</code> para PlayStation 2) ou
           aponte uma pasta que você já tem. O Shelfport reconhece o console pelo arquivo e nunca move nada. As pastas ficam
           vigiadas: um jogo colocado nelas aparece sozinho na biblioteca, em alguns segundos.</p>
@@ -6580,21 +6792,23 @@ function renderEmulators() {
           <li><code class="path">${esc(f.path)}</code><span class="muted">${f.system ? esc(consoleName(f.system)) : 'vários consoles'}</span>
             <button class="ghost small" data-emu="remove-folder" data-path="${esc(f.path)}">Tirar</button></li>`).join('')}</ul>` : ''}
         ${scan}
+        <div class="row"><button class="ghost" data-emu="updates">Procurar atualizações dos emuladores</button></div>
       </div>
       ${unknownBox(d)}
-      <h3 class="emu-title">Consoles</h3>
-      <div class="emu-grid">${d.systems.map(consoleCard).join('')}</div>
-      <div class="row"><button class="ghost" data-emu="updates">Procurar atualizações dos emuladores</button></div>
       <p class="muted small-text">Os emuladores vêm só das páginas oficiais de cada projeto. O Shelfport nunca baixa jogos, BIOS, firmware
         ou chaves: esses arquivos precisam vir dos seus consoles e discos. Nos emuladores que ele instala, ele já deixa o controle
         no jogador 1 e a pasta da BIOS apontada; nos que você já tinha, ele não muda nada.</p>`;
   }
+  // A redraw (an install's progress, a new list) keeps the focus on the same console tile.
+  const was = document.activeElement && document.activeElement.closest && document.activeElement.closest('#detail .room-tile');
+  const wasKey = was ? was.dataset.room || 'folders' : null;
+  const room = d && !open;
   $('#detail').innerHTML = `
     <button class="ghost back" data-act="back">← Biblioteca</button>
-    <div class="emu-page${open ? ' themed' : ''}" ${open ? `style="${emuVars(open.id)}" data-emu="${open.id}"` : ''}>
+    <div class="emu-page${open ? ' themed' : ''}${room ? ' room' : ''}" ${open ? `style="${emuVars(open.id)}" data-emu="${open.id}"` : ''}>
       ${open ? emuBackdrop(open.id) : ''}
-      ${open ? '' : `<h2>Emuladores</h2>
-      <p class="muted">Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p>`}
+      ${open ? '' : `<header class="room-head"><h2>Emuladores</h2>
+      <p>Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p></header>`}
       ${d ? emuTabsHtml(d) : ''}
       <div class="emu-body" data-for="${emuTab}">${body}</div>
     </div>`;
@@ -6613,6 +6827,14 @@ function renderEmulators() {
     await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });
     await loadEmu();
   }));
+  const page = document.querySelector('#detail .emu-page.room');
+  if (page) {
+    bindRoom(page);
+    if (wasKey) {
+      const t = page.querySelector(wasKey === 'folders' ? '.room-folders' : `.room-tile[data-room="${CSS.escape(wasKey)}"]`);
+      if (t) t.focus({ preventScroll: true });
+    }
+  }
 }
 
 async function emuScan(kind, system) {
