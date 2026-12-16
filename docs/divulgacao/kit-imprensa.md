@@ -1,6 +1,6 @@
 # Kit de imprensa: Shelfport
 
-Atualizado em 14/12/2026 (versão 0.66.0).
+Atualizado em 16/12/2026 (versão 0.67.0).
 
 ## O que é
 
@@ -14,12 +14,12 @@ Gustavo, com ajuda de IA (declarado no README).
 1. **Gratuito e aberto:** licença MIT, código no GitHub. Interface em inglês e português do Brasil.
 2. **Instalação verificada:** o port vem da release oficial do projeto, com SHA-256 conferido quando publicado, e a cópia do jogo do jogador é conferida por hash (o programa diz qual região/versão o port espera).
 3. **Tudo num lugar:** Steam, Epic e GOG lidos do disco sem login, 16 emuladores para 24 consoles baixados das páginas oficiais, e ports nativos. Saves com backup ao fechar o jogo; funciona inteiro com controle e tem Modo TV.
-4. **Novidade da 0.66.0 (14/12/2026):** a Biblioteca abre como a tela inicial de um console; a aba Comunidade, com centenas de ports achados no GitHub, atualiza a cada 2 horas e esconde repositórios isca.
+4. **Novidades da 0.66 e 0.67 (dezembro de 2026):** a Biblioteca abre como a tela inicial de um console; o Modo TV cobre a tela com a arte do jogo e troca de jogo com suavidade; Steam, Epic e GOG viraram uma aba só; a aba Comunidade, com centenas de ports achados no GitHub, atualiza a cada 2 horas e esconde repositórios isca.
 5. **O que nunca faz:** não baixa, hospeda nem indica jogos, ROMs ou BIOS; não roda instaladores de terceiros; não altera o código de nenhum port. Ports verificados hoje: Banjo: Recompiled, Zelda 64: Recompiled, Donkey Kong 64: Recompiled, Harvest Moon 64: Recompiled e SpartanPort.
 
 ## Transparência (diga logo, sem rodeio)
 
-A maior parte do código é escrita com IA (Claude, com Codex como revisor). Cada build roda 144 testes automáticos.
+A maior parte do código é escrita com IA (Claude, com Codex como revisor). Cada build roda mais de 150 testes automáticos.
 O Shelfport não contém nem altera código de port. O instalador ainda não é assinado (o SmartScreen avisa; pedido de
 assinatura gratuita em andamento na SignPath, ver `CODE_SIGNING_POLICY.md`).
 

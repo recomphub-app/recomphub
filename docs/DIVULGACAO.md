@@ -26,7 +26,7 @@ posta, envia e cria conta é o Gustavo.** Rascunhos prontos: `docs/divulgacao/`.
 | 7 | **r/emulation** | Pela pesquisa, o sub passou a mandar anúncios de ports por recompilação para o r/recomps; launcher provavelmente não cabe | Só depois de modmail | Só com ok da moderação |
 | 8 | **Imprensa de fora** (PC Gamer, Tom's Hardware, TweakTown, Notebookcheck, Wololo) | Cobrem recomps; ninguém confirmou que aceita pauta de launcher | Pauta individual de 5 linhas + vídeo, só em marco (ex.: assinatura de código, winget) | 1 contato por veículo por marco |
 | 9 | **YouTube/TikTok** | Existe público de conteúdo (ex.: Nerrel fez demonstração longa de recomps), mas nenhum canal confirmou interesse | Nosso próprio Short/TikTok vertical de 20 a 40 s; convite individual a criadores pequenos, sem pedir opinião positiva | 1 clipe por semana, aproveitando os do X |
-| 10 | **Discord** | Só onde a regra do servidor permitir (N64Recomp não divulga projetos feitos com IA; o de modding é só para devs) | Texto curto com imagem, `discord-0.66.md` | Uma apresentação; depois só mudança útil |
+| 10 | **Discord** | Só onde a regra do servidor permitir (N64Recomp não divulga projetos feitos com IA; o de modding é só para devs) | Texto curto com imagem, `discord-0.67.md` | Uma apresentação; depois só mudança útil |
 | 11 | **Product Hunt, itch.io, Outer Space (fórum BR)** | Lançamento pontual / vitrine / comunidade BR; nenhuma regra confirmada | PH: um lançamento preparado, no marco "assinado + winget". itch.io: página do app + devlogs. Outer Space: um tópico, se houver seção de projetos | 1 vez cada, depois do marco de assinatura |
 | - | **Não confirmei** Gamer Escape BR (não achei o veículo), TecMundo/Voxel (sem sinal de interesse em recomps) | | Deixar para depois | |
 
@@ -53,11 +53,11 @@ origem das visitas (Traffic > Referring sites), issues abertas por gente de fora
 Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 
 **Semana 1 (15/12 a 21/12)**
-- 15/12 (ter): Gustavo posta `x-0.66.md` (PT e EN com `foco.mp4`). Anota estrelas/visitas/downloads antes.
+- 16/12 (qua) ou quando der: Gustavo posta `x-0.67.md` (PT e EN com `foco.mp4`). Anota estrelas/visitas/downloads antes.
 - 16/12 (qua): Claude entrega MP4 e GIFs, imagens 1200x675 e 1080x1920 e confere README e tópicos do repositório (ver checklist).
 - 17/12 (qui): Gustavo lê as regras do r/recomps, r/emulation e r/pcgaming e cadastra o AlternativeTo (`alternativeto.md`).
 - 18/12 (sex): Gustavo envia 2 e-mails de pauta BR (Adrenaline e Critical Hits) com `kit-imprensa.md`.
-- 20/12 (dom): se a regra confirmar, Gustavo posta no r/recomps (`reddit-emulation-0.66.md`). Responde comentários no dia.
+- 20/12 (dom): se a regra confirmar, Gustavo posta no r/recomps (`reddit-emulation-0.67.md`). Responde comentários no dia.
 - 21/12 (seg): primeira medição semanal.
 
 **Semana 2 (22/12 a 28/12)**
@@ -95,6 +95,7 @@ Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 | Data | Estrelas | Visitas (14 d) | Downloads (soma) | Observação |
 |---|---|---|---|---|
 | 14/12/2026 | (anotar) | (anotar) | 33 | 0.66.0 publicada, 0 downloads |
+| 16/12/2026 | 0 | (anotar) | 37 | 0.67.0 publicada em 15/12 (3 downloads); site com capturas da biblioteca real e capítulo Conquistas; rascunhos passados para a 0.67 |
 
 ## Já publicado
 
