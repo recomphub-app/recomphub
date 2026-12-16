@@ -63,6 +63,7 @@
 - [x] **v0.64.1** Logo novo: a caixa escolhida no meio, com um bichinho de pixel (um cartucho com olhos) na capa, e as vizinhas viradas, numa estante, no lugar da bandeira pirata
 - [x] **v0.65** Cada aba de emulador com biblioteca própria: formato (grade, fileira, vitrine, duas áreas, trilho), fundo desenhado e foco na cara do emulador, também na Biblioteca ao filtrar por um console
 - [x] **v0.66** Tela Início com cara de console (decisão 103); Comunidade lida do feed do GitHub Actions a cada 2 horas, iscas escondidas e "Chegaram esta semana" (decisão 104); agentes do projeto em .claude/agents
+- [x] **v0.67** Biblioteca mais enxuta: uma aba Jogos de PC, tela inicial fixa, nomes sem o código do disco; Modo TV com a arte em tela cheia e troca de jogo animada (decisão 106); site em página única rolando (decisão 105); agentes site e divulgador, Codex e Gemini nos agentes
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 

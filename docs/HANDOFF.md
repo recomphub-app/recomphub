@@ -5,6 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
+- **Publicada em 15/12/2026:** v0.67.0, biblioteca mais enxuta e Modo TV com a arte em tela cheia e troca de jogo animada (decisão 106); site novo em página única (decisão 105, cuidado pelo agente site); plano de divulgação em docs/DIVULGACAO.md (agente divulgador). Agentes usam o Codex e o Gemini (pesquisar.sh, codex-revisar.sh, mesa.sh em C:\Users\User\Desktop\calude).
 - **Publicada em 14/12/2026:** v0.66.0, Biblioteca abre como tela de console (decisão 103, medidas em docs/DESIGN_CONSOLE.md) e Comunidade sempre em dia pelo feed da branch `feed`, feito a cada 2 horas pelo workflow community-feed.yml, com as iscas escondidas (decisão 104). Agentes do projeto em .claude/agents: pesquisador-recomp (radar em docs/RADAR_RECOMPS.md), designer, verificador e publicador.
 - **Publicada em 02/12/2026:** v0.65.0, biblioteca com a cara de cada emulador (decisão 102, pesquisa em docs/EMULADORES_VISUAL.md), também na Biblioteca ao filtrar Emulados por console.
 - **Publicada em 02/12/2026:** v0.64.1, logo novo (decisão 101): a vitrine de caixas numa estante com o bichinho de pixel na capa.
