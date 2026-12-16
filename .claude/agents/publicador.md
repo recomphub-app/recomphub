@@ -17,6 +17,8 @@ português do Brasil.
 4. Se a mudança aparece no site (`site/`), ajuste o texto e avise que as fotos podem precisar de captura nova.
 5. Pare antes de publicar e mostre o que vai sair. **Tag, push e `gh release` só com o "pode publicar" do Gustavo
    na conversa**, e quem roda é o Claude principal, não você.
+6. Depois de publicada, acrescente a versão na seção "A roteirizar" de `docs/roteiro/LINHA-DO-TEMPO.md`: data,
+   versão e de 1 a 3 linhas do que o jogador vê de diferente (o agente `roteirista` incorpora depois ao roteiro).
 
 ## Codex (ChatGPT) e Gemini
 
