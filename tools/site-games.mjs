@@ -369,7 +369,8 @@ function sgdbUrl(u) {
 
 async function download(url, max) {
   const r = await fetch(url);
-  if (!r.ok || Number(r.headers.get('content-length') || 0) > max) return null;
+  // A redirect must still end on SteamGridDB's servers.
+  if (!r.ok || (r.url && !sgdbUrl(r.url)) || Number(r.headers.get('content-length') || 0) > max) return null;
   const bytes = Buffer.from(await r.arrayBuffer());
   return bytes && bytes.length <= max ? bytes : null;
 }
@@ -412,8 +413,10 @@ async function keep(list, file, width) {
 
 let lookups = 0;
 let upgrades = 0;
-const present = (a) => a && existsSync(join(out, a.src));
-const fullPresent = (a) => !a || (a.full && existsSync(join(out, a.full)));
+// Paths from the kept index stay inside img/games.
+const kept = (src) => typeof src === 'string' && /^img\/games\/[\w.-]+$/.test(src) && !src.includes('..') && existsSync(join(out, src));
+const present = (a) => a && kept(a.src);
+const fullPresent = (a) => !a || kept(a.full);
 
 async function lookup(slug, title, hero) {
   lookups++;
@@ -478,7 +481,7 @@ async function art(slug, title, hero) {
 }
 
 // The sharpest copy of a kept image: the full picture of a hero, the thumb otherwise.
-const best = (img) => (!img ? '' : img.full && existsSync(join(out, img.full)) ? img.full : img.src);
+const best = (img) => (!img ? '' : kept(img.full) ? img.full : img.src);
 
 // ---- Markup ----
 
@@ -503,7 +506,7 @@ function coverArt(g, { sharp: crisp = false, lazy = true } = {}) {
   }
   const h = seed(g.title);
   // A long single word ("RecompLauncher") is set smaller rather than broken in the middle.
-  const long = Math.max(...g.title.split(/\s+/).map((w) => w.length)) > 11;
+  const long = Math.max(0, ...String(g.title || '').split(/\s+/).map((w) => w.length)) > 11;
   return `<span class="gen" style="--c:${g.color};--x:${h % 70 + 15}%" aria-hidden="true">${g.console ? `<small>${esc(g.console)}</small>` : ''}<b${long ? ' class="long"' : ''}>${esc(g.title)}</b></span>`;
 }
 
@@ -673,7 +676,8 @@ function stage(list, total) {
 const miniCover = (g, cls) => `<span class="${cls}">${coverArt(g)}</span>`;
 
 function discoverPage(all, built) {
-  const verified = all.filter((g) => g.verified);
+  // The verified ports with art first, so the stage never opens on an empty picture.
+  const verified = all.filter((g) => g.verified).sort((a, b) => !!(b.art && (b.art.banner || b.art.cover)) - !!(a.art && (a.art.banner || a.art.cover)));
   const byTrend = [...all].sort((a, b) => trending(b) - trending(a));
   const hot = onePerGame(byTrend.filter((g) => g.art && g.art.cover && !isTool(g) && !notForPcPort(g))).slice(0, 10);
   let fresh = newPorts(all).filter((g) => g.art && g.art.cover);
