@@ -99,7 +99,7 @@ const CONSOLES = [
   [/\bwii\b/i, 'Wii', '#9aa5b1'],
   [/switch 2/i, 'Nintendo Switch 2', '#e60012'],
   // "Switch" alone is a common word ("switch between..."): only as a name.
-  [/nintendo switch|^switch$|\bswitch (game|port|version|recomp)/i, 'Nintendo Switch', '#e60012'],
+  [/nintendo switch|^switch$|\(switch\b|\bswitch (game|port|version|recomp)/i,'Nintendo Switch', '#e60012'],
   [/super nintendo|snes/i, 'Super Nintendo', '#8c7ae6'],
   [/game boy advance|gba/i, 'Game Boy Advance', '#5c6bc0'],
   [/game boy/i, 'Game Boy', '#8bac0f'],
@@ -506,8 +506,6 @@ function coverArt(g, { sharp: crisp = false, lazy = true } = {}) {
   const long = Math.max(...g.title.split(/\s+/).map((w) => w.length)) > 11;
   return `<span class="gen" style="--c:${g.color};--x:${h % 70 + 15}%" aria-hidden="true">${g.console ? `<small>${esc(g.console)}</small>` : ''}<b${long ? ' class="long"' : ''}>${esc(g.title)}</b></span>`;
 }
-// The old page's cover box (until the game page is redone).
-const cover = (g, { big = false } = {}) => `<div class="gc-art${big ? ' big' : ''}">${coverArt(g, { sharp: big })}</div>`;
 
 const starsPt = (n) => (n ? `★ ${numberPt(n)}` : '');
 // The line under a card's title: the port (when it is not the title), the console, the stars.
@@ -554,10 +552,9 @@ function head(title, description, path, image, current, { over = false, preload 
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>${preload ? `
   <link rel="preload" href="${esc(preload)}" as="image" fetchpriority="high">` : ''}
   <link rel="stylesheet" href="style.css?v=4">
-  <link rel="stylesheet" href="ports.css?v=4">
-  <link rel="stylesheet" href="games.css?v=2">
+  <link rel="stylesheet" href="games.css?v=3">
   <script>document.documentElement.classList.add('js');</script>
-  <script src="games.js?v=2" defer></script>
+  <script src="games.js?v=3" defer></script>
 </head>
 <body class="vit">
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -591,7 +588,7 @@ function artCredit(a) {
   if (!a || !(a.cover || a.banner)) return '';
   const by = (x, word) => (x.author ? ` ${word} por ${esc(x.author)}` : '');
   const parts = [a.cover && `capa${by(a.cover, 'enviada')}`, a.banner && `banner${by(a.banner, 'enviado')}`].filter(Boolean);
-  return `<p class="muted art-credit">Imagens da <a href="https://www.steamgriddb.com/">SteamGridDB</a>: ${parts.join('; ')}.</p>`;
+  return `<p class="fine">Imagens da <a href="https://www.steamgriddb.com/">SteamGridDB</a>: ${parts.join('; ')}.</p>`;
 }
 
 // ---- Curation: what Descobrir and Novidades put forward ----
@@ -627,7 +624,7 @@ const newPorts = (all, days = NEW_DAYS) => all.filter((g) => !g.verified && g.cr
   .sort((a, b) => b.created - a.created);
 // The new versions of the verified ports in the last NEW_DAYS, newest first.
 const newReleases = (all) => all.filter((g) => g.verified && g.facts).flatMap((g) => g.facts.notes
-  .filter((n) => n.when && now - Date.parse(n.when) < NEW_DAYS * DAY).map((n) => ({ g, ...n, at: Date.parse(n.when) }))).sort((a, b) => b.at - a.at);
+  .filter((n) => n.when && Date.parse(n.when) <= now && now - Date.parse(n.when) < NEW_DAYS * DAY).map((n) => ({ g, ...n, at: Date.parse(n.when) }))).sort((a, b) => b.at - a.at);
 // What a new version brought, in one sentence: the catalog's own line in Portuguese ("news_pt":
 // { "<tag>": "..." } in the port's entry), or else the first sentence of the notes.
 function releaseLine(g, n) {
@@ -810,82 +807,104 @@ function allPage(all, built) {
   </main>${foot(built)}`;
 }
 
-function side(g) {
-  const row2 = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
-  const f = g.facts;
-  return `
-    <aside class="game-side" aria-label="Ficha">
-      <div class="side-top">${cover(g)}<div><b>${esc(g.name)}</b><span class="muted">${esc(g.console || 'Port')}</span></div></div>
-      <a class="button wide" href="${APP}/releases/latest">Baixar o Shelfport</a>
-      <p class="muted side-how">${g.verified ? `No Shelfport, em <b>Instalar ports</b>, o ${esc(g.name)} instala com um clique e o programa confere os arquivos da sua cópia.`
-        : `No Shelfport, abra <b>Comunidade</b> e procure ${esc(g.name)}. A instalação é experimental: o Shelfport não verificou este port.`}</p>
-      <div class="side-links">
-        <a href="https://github.com/${esc(g.repo)}">Ver no GitHub</a>
-        <a href="https://github.com/${esc(g.repo)}/releases">Todas as versões</a>
-        <a href="https://github.com/${esc(g.repo)}/issues">Relatar um problema no port</a>
-      </div>
-      <dl>
-        ${f && f.latest ? row2('Versão', esc(version(f.latest.tag))) : ''}
-        ${row2('Atualizado', g.pushed ? `${ago(g.pushed)}<small>${datePt(g.pushed)}</small>` : '')}
-        ${f && f.latest && f.latest.size ? row2('Download', `${Math.max(1, Math.round(f.latest.size / 1048576))} MB`) : ''}
-        ${f && f.releases ? row2('Downloads', numberPt(f.downloads)) : ''}
-        ${row2('Estrelas no GitHub', g.stars ? numberPt(g.stars) : '')}
-        ${f && f.releases ? row2('Versões publicadas', String(f.releases)) : ''}
-        ${row2('Criado em', datePt(g.created))}
-        ${f ? row2('Problemas abertos', numberPt(f.issues)) : ''}
-        ${row2('Licença', esc(g.license || (f && f.license) || 'não informada'))}
-      </dl>
-      ${artCredit(g.art)}
-    </aside>`;
-}
+// A big thin number with its unit small: "5,2 mil" -> 5,2<small>mil</small>.
+const statNumber = (text) => esc(text).replace(/^([\d.,]+)\s+(.+)$/, '$1<small>$2</small>');
+// How long ago, for a stat: "hoje", "ontem", or the number with its unit small.
+const agoStat = (t) => { const a = ago(t).replace(/^há /, ''); return /^\d/.test(a) ? statNumber(a) : esc(a); };
+const stat = ([n, label, sub]) => `<li><b class="stat-n">${n}</b><span class="stat-l">${label}</span>${sub ? `<span class="stat-s">${sub}</span>` : ''}</li>`;
 
 function gamePage(g, all, built) {
-  const more = all.filter((x) => x !== g && x.console && x.console === g.console).sort((a, b) => trending(b) - trending(a)).slice(0, 12);
   const p = g.port;
   const f = g.facts;
-  const chips = [g.console ? `<span><i style="background:${g.color}"></i>${esc(g.console)}</span>` : '',
-    g.verified ? '<span class="ok">Verificado pelo Shelfport</span>' : '<span class="warn">Comunidade: não verificado</span>',
-    g.recommended ? '<span>Recomendado pela lista</span>' : '',
-    ...(p ? (p.tags || []).filter((t) => t.toLowerCase() !== p.family.toLowerCase()).map((t) => `<span>${esc(t)}</span>`) : [])].join('');
-  const verifiedBody = p ? `
-        <section class="block needs"><h2>Você fornece</h2><p>${esc(p.needs)}</p><p class="muted">O Shelfport nunca baixa arquivos de jogos. ${esc(p.files_help || '')}</p></section>
-        <section class="block"><h2>Como jogar</h2><ol class="steps">
-          <li><b>Baixe o Shelfport</b> e abra a seção Instalar ports.</li>
-          <li><b>Escolha ${esc(p.title)}</b> e clique em Instalar: ele baixa o ${esc(p.port_name)} da página oficial do projeto.</li>
-          <li><b>Aponte a sua cópia.</b> O Shelfport confere os arquivos e diz o que falta. Depois é só jogar.</li></ol>
-          <p class="muted">Requisitos: ${esc(p.requirements)}</p></section>
-        ${(p.guide || []).length ? `<section class="block"><h2>Bom saber</h2><ul class="guide">${p.guide.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-        ${f && f.notes.length ? `<section class="block"><h2>O que mudou</h2>${f.notes.map((n, i) => `
-          <details ${i === 0 ? 'open' : ''}><summary><b>${esc(version(n.tag))}</b><span class="muted">${datePt(n.when)}</span></summary>
-          <div class="note-body">${n.body ? notesText(n.body) : '<span class="muted">Sem notas nesta versão.</span>'}</div></details>`).join('')}</section>` : ''}` : `
-        <section class="block"><h2>Como jogar</h2><ol class="steps">
-          <li><b>Baixe o Shelfport</b> e abra a aba Comunidade.</li>
-          <li><b>Procure ${esc(g.name)}</b> e clique em Instalar: ele baixa a versão para Windows da página do projeto no GitHub.</li>
-          <li><b>Leia o README do projeto</b> para saber que cópia do jogo ele pede. Se o port trouxer instruções para launchers, o Shelfport já pede a cópia certa.</li></ol>
-          <p class="muted">Este port não foi verificado pelo Shelfport. Só instale se confiar no projeto.</p></section>`;
+  const owner = g.owner || g.repo.split('/')[0];
+  const gh = `https://github.com/${g.repo}`;
+  const banner = g.art && g.art.banner;
+  const coverImg = g.art && g.art.cover;
+  const heroSrc = banner ? best(banner) : coverImg ? best(coverImg) : '';
+  const consoleCount = g.console ? all.filter((x) => x.console === g.console).length : 0;
+  const more = onePerGame(all.filter((x) => x !== g && g.console && x.console === g.console && gameKey(x) !== gameKey(g) && x.art && x.art.cover)
+    .sort((a, b) => trending(b) - trending(a))).slice(0, 12);
+
+  const stats = (p ? [
+    f && f.latest && [esc(version(f.latest.tag)), 'versão', `saiu ${ago(f.latest.when)}`],
+    f && f.releases && [statNumber(numberPt(f.downloads)), 'downloads', 'de todas as versões'],
+    g.stars && [statNumber(numberPt(g.stars)), 'estrelas', 'no GitHub'],
+    f && f.latest && f.latest.size && [`${Math.max(1, Math.round(f.latest.size / 1048576))}<small>MB</small>`, 'download', 'para Windows'],
+    f && f.releases && [String(f.releases), f.releases === 1 ? 'versão publicada' : 'versões publicadas', f.first ? `desde ${monthYear(f.first)}` : ''],
+  ] : [
+    g.stars && [statNumber(numberPt(g.stars)), 'estrelas', 'no GitHub'],
+    g.pushed && [agoStat(g.pushed), 'última atualização', datePt(g.pushed)],
+    g.created && [agoStat(g.created), 'de projeto', `criado em ${datePt(g.created)}`],
+  ]).filter(Boolean);
+
+  const steps = (list) => `<ol class="gsteps">${list.map(([b, t], i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><b>${b}</b><p>${t}</p></li>`).join('')}</ol>`;
+  const latest = f && f.notes[0];
+  const tagUrl = (tag) => `${gh}/releases/tag/${encodeURIComponent(tag)}`;
+  const body = p ? `
+    <section class="wrap gsec" aria-labelledby="s-como">
+      <div class="gsec-h"><p class="kicker">Como jogar</p><h2 class="title-thin" id="s-como">Três passos.</h2></div>
+      ${steps([['Baixe o Shelfport', 'E abra a seção Instalar ports.'],
+    [`Instale o ${esc(p.port_name)}`, 'Ele vem da página oficial do projeto, já na versão mais nova.'],
+    ['Aponte a sua cópia', 'O Shelfport confere os arquivos e diz o que falta. Depois é só jogar.']])}
+      <div class="gneed">
+        <div><p class="kicker">Você fornece</p><p class="gneed-main">${esc(p.needs)}</p><p class="muted">O Shelfport nunca baixa arquivos de jogos. ${esc(p.files_help || '')}</p></div>
+        ${(p.guide || []).length ? `<ul class="checks">${p.guide.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      </div>
+      <p class="fine">Requisitos: ${esc(p.requirements)}${(p.guide_links || []).map((l) => ` <a href="${esc(l.url)}">${esc(l.label)} ↗</a>`).join('')}</p>
+    </section>
+    ${latest ? `
+    <section class="wrap gsec gnotes" aria-labelledby="s-mudou">
+      <div><p class="kicker">O que mudou</p><h2 class="title-thin" id="s-mudou">${esc(version(latest.tag))}<small>${datePt(latest.when)}</small></h2>
+        <div class="gnote-body">${latest.body ? notesText(latest.body) : '<span class="muted">Sem notas nesta versão.</span>'}</div>
+        <a class="link-arrow go" href="${esc(tagUrl(latest.tag))}">Ler as notas inteiras</a></div>
+      <aside class="upnext" aria-label="Versões"><h3>Versões</h3><ul>${f.notes.map((n) => `<li><a href="${esc(tagUrl(n.tag))}">${esc(version(n.tag))}</a><span>${n.when ? `${dayMonth(Date.parse(n.when))} ${new Date(n.when).getUTCFullYear()}` : ''}</span></li>`).join('')}</ul>
+        <a class="muted" href="${gh}/releases">Todas as ${f.releases} versões ↗</a></aside>
+    </section>` : ''}` : `
+    <section class="wrap gsec" aria-labelledby="s-como">
+      <div class="gwarn"><p class="kicker">Port da Comunidade</p><p>Achado no GitHub e listado como veio. O Shelfport não testou este port nem confere a sua cópia: leia o README do projeto antes de instalar e só instale se confiar nele.</p></div>
+      <div class="gsec-h"><p class="kicker">Como jogar</p><h2 class="title-thin" id="s-como">Três passos.</h2></div>
+      ${steps([['Baixe o Shelfport', 'E abra a aba Comunidade.'],
+    [`Procure ${esc(g.name)}`, 'Instalar baixa a versão para Windows da página do projeto no GitHub.'],
+    ['Leia o README', 'Ele diz que cópia do jogo o port pede. Se o port trouxer instruções para launchers, o Shelfport já pede a cópia certa.']])}
+      ${g.description ? `<figure class="gquote"><blockquote>${esc(g.description)}</blockquote><figcaption>Descrição do projeto no GitHub</figcaption></figure>` : ''}
+    </section>`;
+
+  const sheet = (p ? [
+    ['Port', esc(p.port_name)], ['Autores', esc(p.port_authors)], ['Criado em', datePt(g.created)], ['Atualizado', g.pushed ? ago(g.pushed) : ''],
+    ['Problemas abertos', f ? numberPt(f.issues) : ''], ['Licença', esc(g.license || (f && f.license) || 'não informada')],
+  ] : [
+    ['Port', esc(g.name)], ['Autor', esc(owner)], ['Criado em', datePt(g.created)], ['Atualizado', g.pushed ? ago(g.pushed) : ''],
+    ['Licença', esc(g.license || 'não informada')], ['Na lista da comunidade', g.recommended ? 'recomendado' : g.fromList ? 'sim' : ''],
+  ]).filter(([, v]) => v);
+
   const title = g.verified ? `${g.game} no PC: ${g.name} | Shelfport` : `${g.name}${g.game ? `: ${g.game} no PC` : ''} | Shelfport`;
   const desc = `${g.name}${g.game && plain(g.game) !== plain(g.name) ? `, ${g.game}` : ''} rodando nativo no PC. ${g.description ? g.description.slice(0, 140) : 'Você fornece a sua própria cópia do jogo.'}`;
-  return `${head(title, desc, g.page, g.art && (g.art.banner || g.art.cover) && (g.art.banner || g.art.cover).src)}
-  ${g.art && g.art.banner ? `<div class="port-banner" aria-hidden="true"><img src="${esc(best(g.art.banner))}" alt=""></div>` : ''}
-  <main id="conteudo" class="game-page${g.art && g.art.banner ? ' over-banner' : ''}">
-    <a class="back" href="todos.html">← Todos os jogos</a>
-    <div class="game-grid">
-      <div class="game-main">
-        <div class="game-head">
-          ${cover(g, { big: true })}
-          <div>
-            <p class="chips">${chips}</p>
-            <h1>${esc(g.name)}</h1>
-            ${g.game && plain(g.game) !== plain(g.name) ? `<p class="from">Reconstruído a partir de <b>${esc(g.game)}</b></p>` : ''}
-            <p class="by">Por <a href="https://github.com/${esc(g.owner || g.repo.split('/')[0])}">${esc(p ? p.port_authors : g.owner || g.repo.split('/')[0])}</a></p>
+  return `${head(title, desc, g.page, heroSrc, '', { over: true, preload: heroSrc })}
+  <main class="gpage" id="conteudo">
+    <section class="ghero${heroSrc ? '' : ' bare'}">
+      ${heroSrc ? `<img class="gh-bg${banner ? '' : ' blur'}" src="${esc(heroSrc)}" alt="" width="1600" height="517" fetchpriority="high" decoding="async">` : ''}
+      <div class="wrap gh-in">
+        <span class="gh-cover">${coverArt(g, { sharp: true, lazy: false })}</span>
+        <div class="gh-text">
+          <p class="gh-k">${g.console ? `<span class="dot" style="background:${g.color}"></span>${esc(g.console)}<i aria-hidden="true"></i>` : ''}${g.verified ? '<span class="okk">Verificado pelo Shelfport</span>' : '<span class="warnk">Comunidade, não verificado</span>'}</p>
+          <h1 class="gh-title">${esc(g.title)}</h1>
+          <p class="gh-by">${plain(g.title) !== plain(g.name) ? `<b>${esc(g.name)}</b>, por` : 'Por'} <a href="https://github.com/${esc(owner)}">${esc(p ? p.port_authors : owner)}</a></p>
+          <div class="cta left">
+            <a class="button big" href="${APP}/releases/latest">Baixar o Shelfport</a>
+            <a class="link-arrow go" href="${esc(gh)}">Ver no GitHub</a>
           </div>
+          <p class="gh-how">${g.verified ? `No Shelfport, em <b>Instalar ports</b>: instala com um clique e confere a sua cópia.` : `No Shelfport, na aba <b>Comunidade</b>. Instalação experimental: só se confiar no projeto.`}</p>
         </div>
-        ${g.description ? `<p class="lead game-desc">${esc(g.description)}</p>` : ''}
-        ${verifiedBody}
       </div>
-      ${side(g)}
-    </div>
-    ${more.length ? `<div class="more-like">${row(`Mais de ${g.console}`, 'Do mesmo console.', more, { more: `todos.html?console=${encodeURIComponent(g.console)}` })}</div>` : ''}
+    </section>
+    ${stats.length ? `<ul class="stats gstats" style="--n:${stats.length}">${stats.map(stat).join('')}</ul>` : ''}
+    ${body}
+    <section class="wrap gsec gsheet" aria-label="Ficha">
+      <dl>${sheet.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <p class="gl"><a href="${esc(gh)}">Ver no GitHub ↗</a><a href="${esc(gh)}/releases">Todas as versões ↗</a><a href="${esc(gh)}/issues">Relatar um problema no port ↗</a></p>
+      ${artCredit(g.art)}
+    </section>
+    ${more.length ? row(`Mais de ${g.console}`, 'Do mesmo console.', more, { more: `todos.html?console=${encodeURIComponent(g.console)}`, moreLabel: `Ver os ${consoleCount}` }) : ''}
   </main>${foot(built)}`;
 }
 
