@@ -1817,5 +1817,9 @@ window.SHELFPORT_EN = {
 "Ctrl+K busca em tudo": "Ctrl+K searches everything",
 "Loja": "Store",
 "Sem loja": "No store",
-"Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogo de PC para escolher o programa (.exe) de um jogo instalado.": "No PC games yet. Use Add > Steam, Epic and GOG games, or Add > PC game to pick the program (.exe) of an installed game."
+"Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogo de PC para escolher o programa (.exe) de um jogo instalado.": "No PC games yet. Use Add > Steam, Epic and GOG games, or Add > PC game to pick the program (.exe) of an installed game.",
+"Protetor de tela no Modo TV": "TV mode screensaver",
+"Depois de {} minutos": "After {} minutes",
+"No protetor de tela, só os favoritos.": "In the screensaver, favorites only.",
+"O protetor passa a arte dos jogos jogados por último quando ninguém mexe no Modo TV, sem jogo aberto. Qualquer botão tira o protetor, sem fazer mais nada.": "When nobody touches TV mode and no game is open, the screensaver shows the art of the games played last. Any button takes it away and does nothing else."
 };

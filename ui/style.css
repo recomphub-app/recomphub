@@ -1948,3 +1948,60 @@ body.no-motion .tv-art.fade-in, body.no-motion .tv-info.swap > * { animation: no
 .tv-tray { align-items: center; }
 .tv-tray span { white-space: nowrap; }
 .tv-tray .tv-main { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Top 5 de 16/12/2026: the tokens of DESIGN_CONSOLE.md part 4 that these screens use ---- */
+:root {
+  --text-2: #c9c4b8;           /* secondary text over art and over panels */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .25);
+  --shadow-2: 0 6px 18px rgba(0, 0, 0, .45);
+  --shadow-3: 0 24px 60px rgba(0, 0, 0, .6);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --h-sm: 32px; --h-md: 40px; --h-lg: 48px; --h-xl: 56px;
+}
+
+/* ---- Protetor de tela do Modo TV (ideia 11): the art passes slowly, no interface, no logo ---- */
+.tv-saver {
+  --ss-fade: 1.2s;
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #000; cursor: none;
+  opacity: 0; transition: opacity .5s var(--ease-soft);
+}
+.tv-saver.in { opacity: 1; }
+.ss-layer { position: absolute; inset: 0; opacity: 0; transition: opacity var(--ss-fade) var(--ease-soft); }
+.ss-layer.on { opacity: 1; }
+.ss-bg { position: absolute; inset: 0; background: center 30% / cover no-repeat; transform: scale(1.04); }
+/* a slow drift of 3% across the 14 s a picture stays */
+.ss-layer.on .ss-bg { animation: ss-drift 15.2s linear both; }
+@keyframes ss-drift { from { transform: scale(1.04) translate3d(1.5%, .5%, 0); } to { transform: scale(1.04) translate3d(-1.5%, -.5%, 0); } }
+/* a cover only: blurred behind, the cover itself standing on the right */
+.ss-layer.poster .ss-bg { filter: blur(40px) saturate(1.3) brightness(.55); transform: scale(1.2); animation: none; }
+.ss-poster {
+  position: absolute; right: 9vw; top: 12vh; height: 62vh; aspect-ratio: 2 / 3; object-fit: cover;
+  border-radius: var(--r-lg); box-shadow: var(--shadow-3), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+.ss-layer:not(.poster) .ss-poster, .ss-poster:not([src]) { display: none; }
+.ss-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .35) 32%, transparent 58%),
+    linear-gradient(90deg, rgba(0, 0, 0, .5) 0%, transparent 46%);
+}
+.ss-info { position: absolute; left: var(--stage-x); bottom: 9vh; max-width: min(62vw, 1100px); }
+.ss-title {
+  margin: 0; font: 900 clamp(40px, 7.2vh, 92px) / .96 var(--wide); font-stretch: 125%; letter-spacing: -.012em;
+  text-wrap: balance; text-shadow: 0 4px 30px rgba(0, 0, 0, .6);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .06em;
+}
+.ss-line { margin: 1.6vh 0 0; display: flex; flex-wrap: wrap; gap: .4em 0; font: 500 max(18px, 2.5vh) / 1.35 var(--wide); color: var(--text-2); }
+.ss-line span + span::before { content: '·'; margin: 0 .6em; color: var(--gold); }
+.ss-clock { position: absolute; right: var(--stage-x); bottom: 9vh; font: 700 max(18px, 2.6vh) var(--wide); font-variant-numeric: tabular-nums; color: rgba(244, 241, 233, .66); }
+.ss-info.swap > * { animation: ss-info-in .9s var(--ease-soft) both; }
+.ss-info.swap > :nth-child(2) { animation-delay: .12s; }
+@keyframes ss-info-in { from { opacity: 0; transform: translateY(12px); } }
+/* After 30 minutes the picture goes down to 40%. */
+.tv-saver::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 6s linear; }
+.tv-saver.dim::after { opacity: .6; }
+/* Less motion: the pictures only change, nothing drifts or rises. */
+body.no-motion .ss-layer.on .ss-bg, body.no-motion .ss-info.swap > * { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ss-layer.on .ss-bg, .ss-info.swap > * { animation: none; }
+}

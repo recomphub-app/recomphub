@@ -844,3 +844,11 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     como filtro; abas vazias somem. A tela inicial fica no alto em qualquer aba da estante; título, abas e busca
     dividem uma linha. No cartão, o tempo jogado só aparece no escolhido. O código do disco sai do nome
     ("SLUS_216.78.DBZ BT3" → "DBZ BT3"). No Modo TV a arte do jogo cobre a tela, com degradês no lugar do véu.
+
+107. **Protetor de tela no Modo TV (ideia R11 da rodada de 16/12/2026, [dupla]).** Desligado por padrão; em Perfil >
+    Aparência, 2, 5 ou 10 minutos, e "só os favoritos". Só no Modo TV, sem jogo aberto e com o Shelfport na frente:
+    a arte larga dos jogos jogados por último passa uma por vez (14 s, troca de 1,2 s, deslocamento lento de 3%),
+    com o nome, o tempo jogado e o recado do "Onde eu parei"; relógio pequeno embaixo à direita, nenhum logo. O
+    primeiro botão, tecla ou clique só tira o protetor e o Modo TV volta escolhido no jogo que estava na tela.
+    Depois de 30 minutos a imagem cai para 40% (telas OLED). Com menos movimento, só a troca. Inspiração: o
+    protetor do ES-DE (MIT) e o do Kodi; nada copiado.

@@ -1827,6 +1827,12 @@ function profileLookHtml(x) {
     <label class="check"><input type="checkbox" id="look-motion" ${l.motion !== false ? 'checked' : ''}> Animações (capas que crescem, telas que deslizam).</label>
     <label class="check"><input type="checkbox" id="look-sounds" ${l.sounds !== false ? 'checked' : ''}> Sons e vibração do controle no Modo TV.</label>
     <label class="check"><input type="checkbox" id="look-tv" ${l.start_tv ? 'checked' : ''}> Abrir direto no Modo TV.</label>
+    <div class="look-grid">
+      <label>Protetor de tela no Modo TV <select id="look-saver">${[[0, 'Desligado'], [2, 'Depois de 2 minutos'], [5, 'Depois de 5 minutos'], [10, 'Depois de 10 minutos']]
+        .map(([v, label]) => opt(String(v), label, String(l.screensaver || 0))).join('')}</select></label>
+    </div>
+    <label class="check"><input type="checkbox" id="look-saver-favs" ${l.screensaver_favs ? 'checked' : ''}> No protetor de tela, só os favoritos.</label>
+    <p class="muted small-text">O protetor passa a arte dos jogos jogados por último quando ninguém mexe no Modo TV, sem jogo aberto. Qualquer botão tira o protetor, sem fazer mais nada.</p>
     <p class="muted">Abas que aparecem:</p>
     <div class="tags-edit">${Object.entries(TAB_NAMES).filter(([k]) => k !== 'all').map(([k, v]) =>
       `<label class="check inline"><input type="checkbox" class="look-tab" value="${k}" ${(l.hidden_tabs || []).includes(k) ? '' : 'checked'}> ${v}</label>`).join('')}</div>`;
@@ -1847,6 +1853,8 @@ function lookFromForm() {
     banner_pos: $('#look-banner-pos') ? $('#look-banner-pos').value : 'center',
     banner_home: $('#look-banner-home').checked,
     page_bg: $('#look-page-bg').value,
+    screensaver: Number($('#look-saver').value) || 0,
+    screensaver_favs: $('#look-saver-favs').checked,
   };
 }
 
@@ -5703,6 +5711,7 @@ async function tvOpen() {
     const c = document.querySelector('#tv .tv-clock');
     if (c) c.textContent = tvClockText();
   }, 10000);
+  ssWatch(true);
   try { await invoke('set_fullscreen', { on: true }); } catch { /* windowed is fine */ }
   requestAnimationFrame(tvPoll);
 }
@@ -5712,6 +5721,7 @@ async function tvClose() {
   tvOn = false;
   tvGuide = null;
   clearInterval(tvClock);
+  ssWatch(false);
   $('#tv').hidden = true;
   try { await invoke('set_fullscreen', { on: false }); } catch { /* ignore */ }
 }
@@ -5719,6 +5729,12 @@ async function tvClose() {
 function tvPoll(t) {
   if (!tvOn) return;
   const p = readPad();
+  if (p && ssPadPress(p)) {
+    // The press that takes the screensaver away does nothing else.
+    padEdges(tvPad, p, t);
+    requestAnimationFrame(tvPoll);
+    return;
+  }
   if (p) {
     const e = padEdges(tvPad, p, t);
     // "Quem vai jogar?" and the "Onde você parou?" question on top read the controller themselves.
@@ -5787,6 +5803,203 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('#btn-tv').addEventListener('click', tvOpen);
+
+// ---- Protetor de tela do Modo TV (ideia 11 da rodada de 16/12/2026, docs/ideias) ----
+// After the minutes the profile chose with no press, with no game open and Shelfport in front,
+// the art of the games played last (or only the favourites) passes slowly, one at a time, with
+// the name, the time played and the "Onde eu parei" note. No logo. The first press, key or click
+// only takes it away, and the TV comes back on the game that was showing. Inspired by the
+// slideshow screensaver of ES-DE (MIT) and Kodi; nothing of theirs is used.
+const SS_SLIDE = 14000;            // each picture, in ms
+const SS_DIM_AFTER = 30 * 60000;   // then the picture goes down to 40%, for OLED screens
+const SS_MAX = 12;                 // pictures in one round
+let ssOn = false;
+let ssIdleAt = 0;                  // the last press, key, click or mouse move (performance.now)
+let ssList = [];
+let ssIdx = 0;
+let ssStarted = 0;
+let ssSlideTimer = null;
+let ssCheck = null;
+let ssMoved = 0;                   // how far the mouse went while the screensaver is on
+
+function ssMinutes() {
+  const l = profiles && profiles.active && profiles.active.look;
+  return (l && Number(l.screensaver)) || 0;
+}
+
+const ssUsable = (url) => url && !url.startsWith('data:image/svg');
+
+// The wide art of a game, else its cover (shown as a poster over a blurred copy of itself).
+function ssArt(g) {
+  const m = metaCache[g.id];
+  const wide = [g.background, m && typeof m === 'object' ? m.banner : null].find(ssUsable);
+  if (wide) return { url: wide, poster: false };
+  return ssUsable(g.cover) ? { url: g.cover, poster: true } : null;
+}
+
+function ssPool() {
+  const l = (profiles && profiles.active && profiles.active.look) || {};
+  const all = tvGames().filter((g) => ssArt(g));
+  const favs = all.filter((g) => g.favorite);
+  const pool = l.screensaver_favs && favs.length ? favs : all.filter((g) => g.last_played);
+  return (pool.length ? pool : all)
+    .sort((a, b) => (b.last_played || 0) - (a.last_played || 0))
+    .slice(0, SS_MAX);
+}
+
+function ssInfoHtml(g) {
+  const line = [
+    g.total_seconds ? `${playTime(g.total_seconds)} jogadas` : 'Ainda não jogado',
+    g.resume && g.resume.text ? g.resume.text : '',
+  ].filter(Boolean);
+  return `<h2 class="ss-title">${esc(g.title)}</h2>
+    <p class="ss-line">${line.map((x) => `<span>${esc(x)}</span>`).join('')}</p>`;
+}
+
+function ssShow() {
+  const el = $('#tv-saver');
+  const g = ssList[ssIdx];
+  if (!el || !g) return;
+  const art = ssArt(g);
+  const layers = [...el.querySelectorAll('.ss-layer')];
+  const front = layers.find((x) => x.classList.contains('on'));
+  const next = front === layers[0] ? layers[1] : layers[0];
+  const put = () => {
+    next.classList.toggle('poster', art.poster);
+    next.querySelector('.ss-bg').style.backgroundImage = `url("${art.url.replace(/"/g, '%22')}")`;
+    const img = next.querySelector('.ss-poster');
+    if (art.poster) img.src = art.url; else img.removeAttribute('src');
+    next.classList.remove('on');
+    void next.offsetWidth;
+    next.classList.add('on');
+    if (front) front.classList.remove('on');
+    const info = el.querySelector('.ss-info');
+    info.innerHTML = ssInfoHtml(g);
+    info.classList.remove('swap');
+    void info.offsetWidth;
+    info.classList.add('swap');
+    el.querySelector('.ss-clock').textContent = tvClockText();
+  };
+  // The picture changes once it is decoded, so it never comes in half-drawn.
+  const pic = new Image();
+  pic.src = art.url;
+  (pic.decode ? pic.decode() : Promise.resolve()).then(put, put);
+}
+
+function ssOpen() {
+  if (ssOn || !tvOn) return false;
+  ssList = ssPool();
+  if (!ssList.length) return false;
+  ssOn = true;
+  ssIdx = 0;
+  ssMoved = 0;
+  ssStarted = performance.now();
+  const layer = '<div class="ss-layer"><div class="ss-bg"></div><img class="ss-poster" alt=""></div>';
+  const el = document.createElement('div');
+  el.id = 'tv-saver';
+  el.className = 'tv-saver';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `${layer}${layer}<div class="ss-shade"></div><div class="ss-info"></div><div class="ss-clock"></div>`;
+  el.addEventListener('click', (e) => { e.stopPropagation(); ssClose(); });
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  ssShow();
+  clearInterval(ssSlideTimer);
+  ssSlideTimer = setInterval(() => {
+    ssIdx = (ssIdx + 1) % ssList.length;
+    if (ssList.length > 1) ssShow();
+  }, SS_SLIDE);
+  return true;
+}
+
+// `back`: the TV comes back chosen on the game that was showing.
+function ssClose(back = true) {
+  if (!ssOn) return;
+  ssOn = false;
+  clearInterval(ssSlideTimer);
+  ssIdleAt = performance.now();
+  const el = $('#tv-saver');
+  if (el) {
+    el.classList.remove('in');
+    setTimeout(() => el.remove(), motionOn() ? 220 : 0);
+  }
+  const g = ssList[ssIdx];
+  if (back && g && tvOn) ssFocusGame(g);
+}
+
+function ssFocusGame(g) {
+  const jogos = TV_SECTIONS.findIndex(([k]) => k === 'jogos');
+  const find = () => tvItems().findIndex((x) => x.game && x.game.id === g.id);
+  if (!TV_PLAYABLE.includes(TV_SECTIONS[tvSection][0])) tvSection = jogos;
+  let i = find();
+  if (i < 0) {
+    tvSection = jogos;
+    tvFilter = 0;
+    i = find();
+  }
+  if (i >= 0) tvSel[TV_SECTIONS[tvSection][0]] = i;
+  tvGuide = null;
+  renderTv();
+}
+
+// Any button or stick on the controller: true when the screensaver was on (that press is spent).
+function ssPadPress(p) {
+  const any = Object.entries(p).some(([k, v]) => k !== 'changed' && v);
+  if (any) ssIdleAt = performance.now();
+  if (!ssOn || !any) return false;
+  ssClose();
+  return true;
+}
+
+function ssTick() {
+  if (!tvOn) return;
+  const now = performance.now();
+  const playing = games.some((g) => IN_GAME.includes(g.status));
+  if (ssOn) {
+    if (playing) return ssClose(false);
+    const el = $('#tv-saver');
+    if (el) {
+      el.querySelector('.ss-clock').textContent = tvClockText();
+      el.classList.toggle('dim', now - ssStarted >= SS_DIM_AFTER);
+    }
+    return;
+  }
+  const mins = ssMinutes();
+  // A game open, Shelfport behind another window, a question on screen: the clock starts again.
+  if (!mins || playing || document.hidden || !document.hasFocus() || !$('#who').hidden || resumeAsk) {
+    ssIdleAt = now;
+    return;
+  }
+  if (now - ssIdleAt >= mins * 60000) ssOpen();
+}
+
+function ssWatch(on) {
+  clearInterval(ssCheck);
+  ssIdleAt = performance.now();
+  if (on) ssCheck = setInterval(ssTick, 5000);
+  else ssClose(false);
+}
+
+// Keys and the mouse: they count as a press, and the one that takes the screensaver away stops there.
+window.addEventListener('keydown', (e) => {
+  ssIdleAt = performance.now();
+  if (!ssOn) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  ssClose();
+}, true);
+window.addEventListener('pointerdown', () => { ssIdleAt = performance.now(); }, { capture: true, passive: true });
+window.addEventListener('wheel', () => {
+  ssIdleAt = performance.now();
+  if (ssOn) ssClose();
+}, { capture: true, passive: true });
+window.addEventListener('mousemove', (e) => {
+  ssIdleAt = performance.now();
+  if (!ssOn) return;
+  // A table knock moves the mouse a little: only a real move wakes the TV.
+  ssMoved += Math.abs(e.movementX) + Math.abs(e.movementY);
+  if (ssMoved > 40) ssClose();
+}, { passive: true });
 
 // "Mais" and "Adicionar": one list open at a time; any click closes it.
 document.querySelectorAll('.menu > [data-menu]').forEach((b) => b.addEventListener('click', (e) => {

@@ -83,7 +83,17 @@ pub struct Look {
     /// last) or "nenhum". A game's own page always uses that game's art.
     #[serde(default = "profile_bg")]
     pub page_bg: String,
+    /// Modo TV screensaver: minutes without a press before the games' art starts passing
+    /// (0, 2, 5 or 10; 0 is off, the default).
+    #[serde(default)]
+    pub screensaver: u32,
+    /// The screensaver shows only the favourites (else the games played last).
+    #[serde(default)]
+    pub screensaver_favs: bool,
 }
+
+/// The screensaver waits these minutes; 0 keeps it off.
+pub const SCREENSAVER_MINUTES: &[u32] = &[0, 2, 5, 10];
 
 fn profile_bg() -> String {
     "perfil".into()
@@ -103,7 +113,7 @@ fn all_tab() -> String {
 
 impl Default for Look {
     fn default() -> Self {
-        Self { cards: medium(), big_text: false, list: false, home: all_tab(), hidden_tabs: Vec::new(), sounds: true, motion: true, start_tv: false, boxes: true, banner_pos: center(), banner_home: true, page_bg: profile_bg() }
+        Self { cards: medium(), big_text: false, list: false, home: all_tab(), hidden_tabs: Vec::new(), sounds: true, motion: true, start_tv: false, boxes: true, banner_pos: center(), banner_home: true, page_bg: profile_bg(), screensaver: 0, screensaver_favs: false }
     }
 }
 
@@ -129,6 +139,9 @@ impl Look {
         }
         if self.hidden_tabs.contains(&self.home) {
             self.home = all_tab();
+        }
+        if !SCREENSAVER_MINUTES.contains(&self.screensaver) {
+            self.screensaver = 0;
         }
         self
     }
@@ -452,6 +465,10 @@ mod tests {
         let gone = Look { home: "discover".into(), ..Default::default() }.cleaned();
         assert_eq!(gone.home, "all", "Descobrir is no longer a tab");
         assert_eq!(Look { page_bg: "neon".into(), ..Default::default() }.cleaned().page_bg, "perfil");
+        assert_eq!(old.look.screensaver, 0, "the screensaver starts off");
+        assert_eq!(Look { screensaver: 5, ..Default::default() }.cleaned().screensaver, 5);
+        assert_eq!(Look { screensaver: 1, ..Default::default() }.cleaned().screensaver, 0, "only 2, 5 or 10 minutes");
+        assert_eq!(Look { screensaver: 600, ..Default::default() }.cleaned().screensaver, 0);
     }
 
     #[test]
