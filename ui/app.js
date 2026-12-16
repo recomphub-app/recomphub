@@ -5906,8 +5906,11 @@ function ssPool() {
   const l = (profiles && profiles.active && profiles.active.look) || {};
   const all = tvGames().filter((g) => ssArt(g));
   const favs = all.filter((g) => g.favorite);
-  const pool = l.screensaver_favs && favs.length ? favs : all.filter((g) => g.last_played);
-  return (pool.length ? pool : all)
+  // "Só os favoritos" means only them: with none, there is no screensaver. Otherwise the games
+  // played last, or, before anything was played, every game with art.
+  const played = all.filter((g) => g.last_played);
+  const pool = l.screensaver_favs ? favs : played.length ? played : all;
+  return pool
     .sort((a, b) => (b.last_played || 0) - (a.last_played || 0))
     .slice(0, SS_MAX);
 }
@@ -5931,7 +5934,7 @@ function ssShow() {
   const next = front === layers[0] ? layers[1] : layers[0];
   const put = () => {
     next.classList.toggle('poster', art.poster);
-    next.querySelector('.ss-bg').style.backgroundImage = `url("${art.url.replace(/"/g, '%22')}")`;
+    next.querySelector('.ss-bg').style.backgroundImage = `url("${art.url.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
     const img = next.querySelector('.ss-poster');
     if (art.poster) img.src = art.url; else img.removeAttribute('src');
     next.classList.remove('on');

@@ -19,10 +19,10 @@ Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o desi
 
 | # | Ideia | De quem | Esforço | Situação |
 |---|---|---|---|---|
-| R11 | Protetor de tela no Modo TV com a arte dos jogos e o recado "onde eu parei"; o primeiro toque só tira o protetor | [dupla] | P | proposta |
-| D-D | Sala dos consoles: a tela Emuladores com cara de Início, uma trilha de 3 passos (emulador, BIOS, jogos) e o botão do próximo passo | designer | M | proposta |
+| R11 | Protetor de tela no Modo TV com a arte dos jogos e o recado "onde eu parei"; o primeiro toque só tira o protetor | [dupla] | P | feita (branch top5) |
+| D-D | Sala dos consoles: a tela Emuladores com cara de Início, uma trilha de 3 passos (emulador, BIOS, jogos) e o botão do próximo passo | designer | M | feita (branch top5) |
 | D-B + R8 | Resumo da sessão ao fechar o jogo: tempo, conquistas da sessão, backup feito, recado, e "Contar como foi" (relato de como rodou no seu PC) | [dupla] | M | proposta |
-| R6 + R7 | Avisos em três tons: "este port saiu do ar" (o jogo instalado e os saves continuam) e "o Steam Input está atrapalhando o controle", com passos | [dupla] | P | proposta (técnico: o programa hoje não separa "saiu do ar" de falha de rede) |
+| R6 + R7 | Avisos em três tons: "este port saiu do ar" (o jogo instalado e os saves continuam) e "o Steam Input está atrapalhando o controle", com passos | [dupla] | P | feita (branch top5): os três tons e o "saiu do GitHub" (só 404/451 do próprio repositório marcam). O aviso do Steam Input ficou de fora: não dá para detectar de fora do jogo, só lendo (decisão 108) |
 | D-C | Página do jogo em palco: arte em tela cheia e cartões de atividade | designer | G | proposta |
 
 ### Ideias de recomp (pesquisador)
