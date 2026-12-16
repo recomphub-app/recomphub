@@ -1605,30 +1605,174 @@ async function artChanged(g, view) {
   setGame(await call('get_game', { id: g.id }));
 }
 
-// ---- Onde eu parei: a note when the game closes, shown when you come back ----
+// ---- Fim da sessão (decisão 110): the time, what the session earned, whether the saves are
+// safe, the "Onde eu parei" note and, for ports, "Contar como foi". The note is shown when you
+// come back to the game. ----
 
 const RESUME_CHIPS = ['Num chefe', 'Explorando', 'Começando um capítulo novo', 'Fazendo missões secundárias', 'Juntando itens', 'Perto do fim'];
 const RESUME_MIN_SECONDS = 120;
-let resumeAsk = null;   // { id, title, seconds } while the question is open
+// "Contar como foi": only for ports, after a real session, once per version, never after a crash.
+const TELL_MIN_SECONDS = 600;
+const TELL_WAIT_MS = 2500;   // the crash check (lib.rs check_crash) answers within this
+const TOLD_KEY = 'shelfport-told';
+const TELL_VERDICTS = [['ok', 'Rodou bem'], ['fix', 'Rodou com ajuste'], ['bad', 'Não rodou bem']];
+let resumeAsk = null;   // the session summary while it is open (sessionOpen)
+const backupNews = {};  // id -> { result, at }: the last backup outcome lib.rs told (backup_news)
 
 function daysAgo(at) {
   const days = Math.floor((Date.now() / 1000 - at) / 86400);
   return days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
 }
 
-function resumeOpen(g, seconds) {
-  resumeAsk = { id: g.id, title: g.title, seconds };
+function toldVersions() {
+  try { return JSON.parse(localStorage.getItem(TOLD_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+function markTold(a) {
+  const told = toldVersions();
+  told[a.id] = a.version || '?';
+  try { localStorage.setItem(TOLD_KEY, JSON.stringify(told)); } catch { /* asked again next time */ }
+}
+
+function canTell(a) {
+  return (a.kind === 'port' || a.kind === 'community') && a.seconds >= TELL_MIN_SECONDS && !a.crashed
+    && toldVersions()[a.id] !== (a.version || '?');
+}
+
+// The video card people compare with: the first one that is not Windows' basic adapter.
+function pcGpu(pc) {
+  const list = (pc && pc.gpus) || [];
+  const g = list.find((x) => !/basic|microsoft/i.test(x.name)) || list[0];
+  return g ? g.name.replace(/\((R|TM)\)/gi, '').replace(/\s+/g, ' ').trim() : '';
+}
+
+const SESSION_CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+function sessionTiles(a) {
+  const tile = (k, v, tone = '', sub = '') => `
+    <div class="session-tile${tone ? ` ${tone}` : ''}"><span class="k">${k}</span><b>${v}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div>`;
+  const out = [];
+  if (a.ach === 'loading') out.push(tile('Conquistas', '…', 'wait'));
+  else if (Array.isArray(a.ach)) {
+    out.push(a.ach.length
+      ? tile('Conquistas', `+${a.ach.length} nesta sessão`, 'gold', a.ach.slice(0, 2).map((x) => esc(x.title)).join(' · '))
+      : tile('Conquistas', 'Nenhuma nova', 'quiet'));
+  }
+  const backup = {
+    loading: ['Guardando…', 'wait'],
+    created: [`${SESSION_CHECK}Backup feito`, 'ok'],
+    unchanged: [`${SESSION_CHECK}Já estavam guardados`, 'ok', 'Nada mudou desde o último backup'],
+    empty: ['Nenhum save ainda', 'quiet'],
+    off: ['Backup automático desligado', 'quiet'],
+    error: ['O backup falhou', 'bad', 'O aviso embaixo diz por quê'],
+  }[a.backup];
+  if (backup) out.push(tile('Saves', backup[0], backup[1], backup[2]));
+  out.push(tile('Total no jogo', playTime(a.total)));
+  return out.join('');
+}
+
+function sessionTellRow(a) {
+  if (a.told) return `<p class="session-told">${SESSION_CHECK}<span>${a.told}</span></p>`;
+  if (!a.tellReady || !canTell(a)) return '';
+  const gpu = pcGpu(a.pc);
+  return `
+    <div class="session-tell">
+      <p>Ajude quem tem um PC parecido com o seu.${gpu ? ` <span class="session-pc" translate="no">${esc(gpu)}</span>` : ''}</p>
+      <button class="link" data-resume="tell">Contar como foi ›</button>
+      <span class="muted small-text">Nada é enviado daqui.</span>
+    </div>`;
+}
+
+// The report the player reads before copying it or opening the draft: nothing else goes.
+function tellReport(a) {
+  const T = (s) => (window.i18n ? i18n.t(s) : s);
+  const verdict = TELL_VERDICTS.find(([k]) => k === a.tell.verdict);
+  const pc = a.pc || {};
+  const gpus = (pc.gpus || []).map((x) => `${x.name}${x.driver_version ? ` (driver ${x.driver_version})` : ''}`).join('; ');
+  const port = `${a.port || a.title}${a.version ? ` ${a.version}` : ''}`;
+  const body = [
+    `${T('Jogo')}: ${a.title}`,
+    `${T('Port')}: ${port}${a.repo ? ` (github.com/${a.repo})` : ''}`,
+    `${T('Como rodou')}: ${verdict ? T(verdict[1]) : T('(escolha acima)')}`,
+    `${T('Sessão')}: ${T(playTime(a.seconds))}`,
+    '',
+    a.tell.text.trim() || T('(sem comentário)'),
+    '',
+    `${T('Sistema')}: ${pc.windows || '—'}`,
+    `${T('Processador')}: ${pc.cpu || '—'}`,
+    `${T('Memória')}: ${pc.ram_gb ? `${pc.ram_gb} GB` : '—'}`,
+    `${T('Placa de vídeo')}: ${gpus || '—'}`,
+    `Shelfport: ${settings.version || '?'}`,
+  ].join('\n');
+  return { title: `${T('Relato')}: ${a.title} (${port})${verdict ? `, ${T(verdict[1]).toLowerCase()}` : ''}`, body };
+}
+
+function sessionTellBox(a) {
+  const t = a.tell;
+  const ready = t.verdict ? '' : 'disabled';
+  return `
+    <h3 id="tell-title">Contar como foi</h3>
+    <p class="muted">Monte o relato aqui. O Shelfport não envia nada: você copia o texto, ou abre um rascunho no GitHub do
+      Shelfport, revê e só publica se quiser, com a sua conta.</p>
+    <div class="tell-verdict" role="group" aria-label="Como rodou">${TELL_VERDICTS.map(([k, label]) =>
+      `<button class="tag" data-verdict="${k}" aria-pressed="${t.verdict === k}">${label}</button>`).join('')}</div>
+    <textarea id="tell-text" maxlength="600" rows="2" placeholder="O que você fez ou notou (opcional). Ex.: liguei o V-Sync e parou de travar.">${esc(t.text)}</textarea>
+    <span class="k">O que vai no relato</span>
+    <pre class="tell-preview" id="tell-preview">${esc(tellReport(a).body)}</pre>
+    <div class="row">
+      <button class="primary" data-tell="copy" ${ready}>Copiar o relato</button>
+      <button data-tell="github" ${ready}>Abrir rascunho no GitHub</button>
+      <button class="ghost" data-tell="back">Voltar</button>
+    </div>
+    <p class="muted small-text">O rascunho abre no GitHub do Shelfport, nunca no do port: os autores do port não pediram relatos daqui.</p>`;
+}
+
+// Only the parts that change are drawn again, so the note being typed is kept.
+function sessionPaint(a) {
+  if (resumeAsk !== a) return;
+  const el = $('#resume');
+  const tiles = el.querySelector('.session-tiles');
+  if (tiles) tiles.innerHTML = sessionTiles(a);
+  const row = el.querySelector('.session-tell-slot');
+  if (row) row.innerHTML = sessionTellRow(a);
+  const box = el.querySelector('.session-tellbox');
+  const note = el.querySelector('.session-note');
+  if (a.tell && (a.crashed || a.told)) a.tell = null;
+  if (box && note) {
+    box.hidden = !a.tell;
+    note.hidden = !!a.tell;
+    if (!a.tell) box.innerHTML = '';
+  }
+}
+
+function sessionOpen(g, seconds) {
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - seconds;
+  const d = diagnoses[g.id];
+  const a = {
+    id: g.id, title: g.title, seconds, start, total: g.total_seconds, kind: g.kind, version: g.version || null,
+    port: g.port_name || '', repo: g.repo || null, ach: 'loading', backup: 'loading', pc: null,
+    crashed: !!(d && typeof d === 'object' && d.at >= start - 5), tellReady: false, tell: null, told: null,
+  };
+  resumeAsk = a;
   const el = $('#resume');
   el.innerHTML = `
-    <div class="resume-card">
-      <h2>Onde você parou?</h2>
-      <p class="muted">${esc(g.title)} · sessão de ${playTime(seconds).toLowerCase()}. Um recado para você do futuro, que aparece quando voltar a este jogo.</p>
-      <div class="resume-chips">${RESUME_CHIPS.map((c) => `<button class="tag" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-      <input type="text" id="resume-text" maxlength="140" placeholder="Ex.: no chefe do trem, falta a chave azul" value="${esc((g.resume && g.resume.text) || '')}">
-      <div class="row">
-        <button class="primary" data-resume="save">Guardar recado</button>
-        <button class="ghost" data-resume="skip">Agora não</button>
+    <div class="resume-card session-card" role="dialog" aria-modal="true" aria-labelledby="session-time" tabindex="-1">
+      <p class="session-kicker"><span>Fim da sessão</span> · <span translate="no">${esc(g.title)}</span></p>
+      <h2 id="session-time" class="session-time">${playTime(seconds)}</h2>
+      <div class="session-tiles">${sessionTiles(a)}</div>
+      <div class="session-note">
+        <h3>Onde você parou?</h3>
+        <p class="muted">Um recado para você do futuro, que aparece quando voltar a este jogo.</p>
+        <div class="resume-chips">${RESUME_CHIPS.map((c) => `<button class="tag" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <input type="text" id="resume-text" maxlength="140" aria-label="Recado" placeholder="Ex.: no chefe do trem, falta a chave azul" value="${esc((g.resume && g.resume.text) || '')}">
+        <div class="row">
+          <button class="primary" data-resume="save">Guardar recado</button>
+          <button class="ghost" data-resume="skip">Agora não</button>
+        </div>
+        <div class="session-tell-slot"></div>
       </div>
+      <div class="session-tellbox" hidden></div>
     </div>`;
   el.hidden = false;
   el.querySelectorAll('[data-chip]').forEach((b) => b.addEventListener('click', () => {
@@ -1637,7 +1781,96 @@ function resumeOpen(g, seconds) {
   }));
   el.querySelector('[data-resume="save"]').addEventListener('click', resumeSave);
   el.querySelector('[data-resume="skip"]').addEventListener('click', resumeClose);
+  // The tell row and box are drawn again and again: one listener on the card for them.
+  el.querySelector('.session-card').addEventListener('click', (e) => sessionClick(a, e));
+  el.querySelector('.session-card').addEventListener('input', (e) => {
+    if (e.target.id !== 'tell-text' || !a.tell) return;
+    a.tell.text = e.target.value;
+    $('#tell-preview').textContent = tellReport(a).body;
+  });
   if (document.body.classList.contains('pad-on')) setTimeout(() => padFocus(el.querySelector('[data-chip]')), 0);
+  else el.querySelector('.session-card').focus({ preventScroll: true });
+  sessionLoad(a);
+}
+
+// Each part arrives on its own; whatever comes first is drawn first.
+function sessionLoad(a) {
+  const paint = () => sessionPaint(a);
+  invoke('get_achievements', { id: a.id })
+    .then((r) => { a.ach = ((r && r.list) || []).filter((x) => x.unlocked_at && x.unlocked_at >= a.start - 5); })
+    .catch(() => { a.ach = null; })
+    .finally(paint);
+  invoke('get_backups', { id: a.id })
+    .then((b) => {
+      if (a.backup !== 'loading') return;   // lib.rs already told
+      const heard = backupNews[a.id];
+      const newest = b && Array.isArray(b.backups) && b.backups[0];
+      if (heard && heard.at >= a.start) a.backup = heard.result;
+      else if (!b || !b.sources || !b.sources.length) a.backup = null;
+      else if (!b.auto_backup) a.backup = 'off';
+      else if (newest && newest.created >= a.start) a.backup = 'created';
+      // Otherwise the backup is still being made: the "backup" event finishes the tile.
+    })
+    .catch(() => { a.backup = null; })
+    .finally(paint);
+  setTimeout(() => {
+    if (a.backup !== 'loading') return;
+    a.backup = null;
+    paint();
+  }, 30000);
+  if (a.kind === 'port' || a.kind === 'community') {
+    invoke('get_pc_info', { refresh: false }).then((p) => { a.pc = (p && p.info) || null; }).catch(() => {}).finally(paint);
+    setTimeout(() => { a.tellReady = true; paint(); }, TELL_WAIT_MS);
+  }
+}
+
+async function sessionClick(a, e) {
+  const b = e.target.closest('button');
+  if (!b || resumeAsk !== a) return;
+  if (b.dataset.resume === 'tell') {
+    a.tell = { verdict: null, text: '' };
+    const box = $('#resume .session-tellbox');
+    box.innerHTML = sessionTellBox(a);
+    sessionPaint(a);
+    const first = box.querySelector('[data-verdict]');
+    if (document.body.classList.contains('pad-on')) padFocus(first);
+    else first.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (b.dataset.verdict && a.tell) {
+    a.tell.verdict = b.dataset.verdict;
+    $('#resume').querySelectorAll('[data-verdict]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('#resume').querySelectorAll('[data-tell="copy"], [data-tell="github"]').forEach((x) => (x.disabled = false));
+    $('#tell-preview').textContent = tellReport(a).body;
+    return;
+  }
+  if (!b.dataset.tell || !a.tell) return;
+  if (b.dataset.tell === 'back') {
+    a.tell = null;
+    sessionPaint(a);
+    const link = $('#resume [data-resume="tell"]');
+    if (link) (document.body.classList.contains('pad-on') ? padFocus(link) : link.focus({ preventScroll: true }));
+    return;
+  }
+  const report = tellReport(a);
+  try {
+    if (b.dataset.tell === 'copy') {
+      await navigator.clipboard.writeText(`${report.title}\n\n${report.body}`);
+      a.told = 'Relato copiado. Cole onde quiser: no GitHub do Shelfport, num fórum, para um amigo.';
+    } else {
+      await invoke('open_report_draft', { title: report.title, body: report.body });
+      a.told = 'O rascunho abriu no navegador. Ele só é publicado se você clicar em publicar lá.';
+    }
+  } catch (err) {
+    toast(String(err), true);
+    return;
+  }
+  markTold(a);
+  a.tell = null;
+  sessionPaint(a);
+  const save = $('#resume [data-resume="save"]');
+  if (save) (document.body.classList.contains('pad-on') ? padFocus(save) : save.focus({ preventScroll: true }));
 }
 
 function resumeClose() {
@@ -1657,6 +1890,19 @@ async function resumeSave() {
     toast(String(e), true);
   }
 }
+
+// Esc: from the report back to the summary; from the summary, closes it (as "Agora não").
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !resumeAsk) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (resumeAsk.tell) {
+    const back = $('#resume [data-tell="back"]');
+    if (back) back.click();
+  } else {
+    resumeClose();
+  }
+}, true);
 
 // On the game page: the note, standing out after a few days away.
 function resumeBox(g) {
@@ -2887,6 +3133,11 @@ listen('crash', (e) => {
   const d = e.payload;
   diagnoses[d.id] = d;
   delete shaderInfo[d.id];
+  // The game broke: the session summary does not ask how it ran (the error box has the report).
+  if (resumeAsk && resumeAsk.id === d.id) {
+    resumeAsk.crashed = true;
+    sessionPaint(resumeAsk);
+  }
   const g = games.find((x) => x.id === d.id);
   toast(`${g ? g.title : d.id} fechou com erro. A página do jogo diz o que tentar.`, true);
   if (openId === d.id) render();
@@ -4524,7 +4775,7 @@ listen('session', async (e) => {
   if (state === 'ended' && seconds > 0) {
     const g = games.find((x) => x.id === id);
     toast(`Sessão de ${playTime(seconds).toLowerCase()} somada a ${g ? g.title : id}.`);
-    if (g && seconds >= RESUME_MIN_SECONDS) resumeOpen(g, seconds);
+    if (g && seconds >= RESUME_MIN_SECONDS) sessionOpen(g, seconds);
   }
 });
 
@@ -4555,13 +4806,28 @@ listen('stores', async (e) => {
 listen('achievement', (e) => {
   const { id, game, unlocked, complete } = e.payload;
   for (const a of unlocked) toast(`🏆 Conquista: ${a.title} (${game}, ${a.points} pts)`);
+  // Unlocked while the session summary is open: it counts them too.
+  const sum = resumeAsk;
+  if (sum && sum.id === id && Array.isArray(sum.ach)) {
+    for (const a of unlocked) if (!sum.ach.some((x) => x.key === a.key)) sum.ach.push(a);
+    sessionPaint(sum);
+  }
   if (complete) toast(`💯 Todas as conquistas de ${game}!`);
   delete achCache[id];
   if (openId === id) render();
 });
 listen('backup', (e) => {
   const { id, result, message } = e.payload;
-  toast(message, result === 'error');
+  // "unchanged" and "empty" come without a message: only the session summary hears them.
+  if (message) toast(message, result === 'error');
+  if (result !== 'synced') {
+    const kind = result === 'ludusavi' ? 'created' : result;
+    backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
+    if (resumeAsk && resumeAsk.id === id) {
+      resumeAsk.backup = kind;
+      sessionPaint(resumeAsk);
+    }
+  }
   delete syncCache[id];
   reloadBackups(id);
 });
@@ -5202,7 +5468,9 @@ function padBack() {
     return;
   }
   if (resumeAsk) {
-    resumeClose();
+    const back = resumeAsk.tell && $('#resume [data-tell="back"]');
+    if (back) back.click();
+    else resumeClose();
     return;
   }
   const menu = document.querySelector('.menu-list:not([hidden])');

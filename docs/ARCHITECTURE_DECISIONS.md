@@ -879,3 +879,23 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Focar uma peça troca só o palco e o fundo (o foco não se perde); setas, Home/End, roda do mouse e controle
     andam pela fileira; Enter ou A numa peça leva ao botão dourado, e nada é instalado sem esse botão. Com
     movimento reduzido, sem deslize nem fade. As abas de cada emulador não mudaram.
+
+110. **Fim da sessão e "Contar como foi" (ideias B e 8 da rodada de 16/12/2026, [dupla]).** O "Onde você parou?"
+    cresceu num cartão de fim de partida, para sessões de 2 minutos ou mais (a regra de antes): o tempo da sessão
+    em Archivo 900, três peças (Conquistas: "+N nesta sessão" com os nomes, das conquistas do Shelfport com
+    `unlocked_at` dentro da sessão; Saves: backup feito, já estavam guardados, nenhum save ainda, backup desligado
+    ou falhou; Total no jogo) e, embaixo, os chips e o recado, que continuam sendo o principal. Cada peça chega por
+    conta própria, sem prender o cartão. No Rust, `backup_news` passa a contar todo resultado do backup ao fechar
+    o jogo ("unchanged" e "empty" sem mensagem, então sem aviso), para o cartão não ficar esperando. "Contar como
+    foi" é uma linha de texto, não um botão dourado: só para ports (catálogo e Comunidade), depois de 10 minutos,
+    uma vez por versão do port (`shelfport-told` no localStorage) e nunca quando o jogo fechou com erro (aí manda
+    a caixa de erro; a linha só aparece 2,5 s depois, o tempo da procura do erro). Ela abre, no mesmo cartão, o
+    relato: como rodou (três palavras), um comentário opcional e o texto inteiro que vai (jogo, port e versão,
+    sessão, Windows, processador, memória, placa de vídeo e driver, versão do Shelfport; nenhum caminho do PC).
+    Nada é enviado: "Copiar o relato" ou "Abrir rascunho no GitHub", que abre uma issue nova já preenchida no
+    repositório do próprio Shelfport (`open_report_draft`; o endereço é montado no Rust, `report_draft_url`, e
+    nunca aponta para outro repositório). Nunca no GitHub do port: a equipe do Zelda64Recomp já recusou launchers
+    feitos com IA (issue #743), e os autores não pediram relatos. O repositório está sem Discussions; quando o
+    Gustavo ligar, com uma categoria de relatos, basta trocar o endereço em `report_draft_url`. Fica para depois:
+    juntar os relatos na página do port no site ("Em PCs como o seu"), que depende de ler o GitHub pelo Actions.
+    Esc e o botão Voltar do controle saem do relato para o resumo, e do resumo fecham.
