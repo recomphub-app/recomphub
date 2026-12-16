@@ -386,6 +386,14 @@ footer a:hover { color: var(--text); }
 .split .frame { border-radius: 18px; }
 .split-text > p { margin: 14px 0 0; color: var(--soft); }
 .split-text h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
+/* Conquistas: the notice over the game, then the two lists side by side */
+.ach-stage { border-radius: 18px; }
+.ach-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 64px); margin-top: clamp(56px, 8vh, 96px); align-items: start; }
+.ach-duo .frame { border-radius: 16px; margin-bottom: 26px; }
+.ach-duo .kicker { margin-bottom: 10px; }
+.ach-duo h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 400; font-stretch: 120%; }
+.ach-duo article > p:last-child { margin: 12px 0 0; color: var(--soft); max-width: 34em; }
+.ach-steam { margin-top: clamp(32px, 5vh, 52px); text-align: center; }
 .checks { list-style: none; margin: 26px 0 0; padding: 0; }
 .checks li { padding: 14px 0; border-top: 1px solid var(--hair); color: var(--muted); }
 .checks b { color: var(--text); font-weight: 650; }
@@ -464,7 +472,7 @@ a.donate-card:hover { border-color: var(--rule); }
 @media (max-width: 900px) {
   .top-links { display: none; }
   .topbar > .button { margin-left: auto; }
-  .feat, .split, .news-grid { grid-template-columns: minmax(0, 1fr); }
+  .feat, .split, .news-grid, .ach-duo { grid-template-columns: minmax(0, 1fr); }
   .feat-list button { padding: 16px 0; }
 }
 @media (max-width: 640px) {

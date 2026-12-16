@@ -20,7 +20,7 @@
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/biblioteca.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport",
@@ -101,9 +101,9 @@
           <img src="img/verso.jpg" alt="A caixa do jogo virada, com o tempo de jogo e o estado no verso" loading="lazy" decoding="async" width="1600" height="880">
           <div class="card-text"><h3>Frente e verso</h3><p>Vire a caixa: o verso guarda as suas horas.</p></div>
         </article>
-        <article class="card fit">
-          <img src="img/conquista.png" alt="Aviso de conquista desbloqueada por cima do jogo" loading="lazy" decoding="async" width="440" height="160">
-          <div class="card-text"><h3>Conquistas na hora</h3><p>Steam, RetroAchievements e as do próprio Shelfport.</p></div>
+        <article class="card">
+          <img src="img/conquista.jpg" alt="Aviso de conquista do RetroAchievements aparecendo no canto da tela, por cima do Ben 10" loading="lazy" decoding="async" width="1600" height="880">
+          <div class="card-text"><h3>Conquistas na hora</h3><p>As do Shelfport e as do RetroAchievements, por cima do jogo.</p></div>
         </article>
         <article class="card">
           <img src="img/modo-tv.jpg" alt="O Modo TV com a arte do jogo escolhido cobrindo a tela e a fileira de caixas" loading="lazy" decoding="async" width="1600" height="880">
@@ -153,7 +153,38 @@
       </div>
     </section>
 
-    <!-- ============ 04 Em números ============ -->
+    <!-- ============ 04 Conquistas ============ -->
+    <section class="chapter" id="conquistas" data-chapter="Conquistas">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Conquistas</p>
+        <h2 class="title-thin">Ganhou? Aparece na hora.</h2>
+        <p>Um aviso no canto da tela, por cima do jogo, com o ícone e os pontos. Vale para as conquistas do próprio Shelfport e para as do RetroAchievements.</p>
+      </header>
+      <div class="wrap">
+        <figure class="frame ach-stage rv">
+          <video src="video/conquista.webm" poster="img/conquista.jpg" width="1600" height="880" muted loop playsinline preload="none"
+            aria-label="Dois avisos aparecem no canto da tela: uma conquista do RetroAchievements no Ben 10 e a conquista Uma hora de aventura, do Shelfport"></video>
+        </figure>
+      </div>
+      <div class="wrap ach-duo">
+        <article class="rv">
+          <figure class="frame"><img src="img/conquistas-shelfport.jpg" alt="A aba Conquistas de um jogo: Primeiros passos, Uma hora de aventura e Dedicação desbloqueadas, Veterano e Maratona com a barra de progresso" loading="lazy" decoding="async" width="900" height="740"></figure>
+          <p class="kicker">Do Shelfport</p>
+          <h3>Todo jogo tem as suas.</h3>
+          <p>Primeira sessão, horas jogadas, maratona, dias diferentes. Em Banjo-Kazooie, Majora’s Mask e Harvest Moon 64 tem mais, lidas do seu save sem mexer nele. Cada perfil ganha as suas.</p>
+        </article>
+        <article class="rv" style="--d: 1">
+          <figure class="frame"><img src="img/conquistas-ra.jpg" alt="A lista do RetroAchievements na página do Ben 10: 9 de 73 conquistas, com o ícone de cada uma e a data em que foi ganha" loading="lazy" decoding="async" width="900" height="740"></figure>
+          <p class="kicker">RetroAchievements</p>
+          <h3>A sua conta, dentro do programa.</h3>
+          <p>Entre com a sua conta no PCSX2 e cada conquista ganha aparece por cima do jogo. Ponha o seu usuário e a chave do RetroAchievements no perfil e a página do jogo mostra a lista inteira, com os ícones, o que já foi ganho e o modo hardcore. O Shelfport só lê; a chave fica no seu PC.</p>
+        </article>
+      </div>
+      <p class="wrap fine ach-steam rv">Jogos da Steam também avisam na hora, com as conquistas lidas do seu PC.</p>
+    </section>
+
+    <!-- ============ 05 Em números ============ -->
     <section class="chapter" id="numeros" data-chapter="Em números">
       <header class="opening rv">
         <span class="beam" aria-hidden="true"></span>
