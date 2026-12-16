@@ -41,6 +41,12 @@ jobs:
           path: site/img/games
           key: game-art-${{ github.run_id }}
           restore-keys: game-art-
+      # sharp turns the full SteamGridDB pictures of the heroes (verified and most watched games) into
+      # WebP; kept out of package.json so the app's build does not carry it. Without it the pages
+      # keep the small thumbs.
+      - name: Image tools
+        run: npm install --prefix tools --no-save --no-package-lock --no-audit --no-fund sharp@0.34
+        continue-on-error: true
       # The showcase (ports.html), every game (todos.html) and a page per game: the verified ports
       # with their facts sheet, and the community ones the program lists. Art from SteamGridDB when
       # the SGDB_KEY secret is set.
