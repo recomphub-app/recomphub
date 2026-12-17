@@ -204,6 +204,36 @@ rail.addEventListener('scroll', () => { if (!railTick) { railTick = true; reques
 addEventListener('resize', railState);
 railState();
 
+// ---- Pictures that open big: the cards of Destaques and the pictures of Emuladores, in a <dialog>
+// (Esc or the button closes it; focus goes back to the picture that opened it). ----
+const zoom = $('#zoom');
+if (zoom && typeof zoom.showModal === 'function') {
+  const zImg = $('img', zoom);
+  const zCap = $('figcaption', zoom);
+  let opener = null;
+  $$('.card img, .emu-steps .frame img, .emu-shelf picture').forEach((el) => {
+    const img = el.tagName === 'IMG' ? el : $('img', el);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'zoom-btn';
+    btn.setAttribute('aria-label', `Ampliar a imagem: ${img.alt}`);
+    el.replaceWith(btn);
+    btn.append(el);
+    btn.addEventListener('click', () => {
+      opener = btn;
+      zImg.src = img.getAttribute('src'); // the big file, also where a <picture> shows a smaller one
+      zImg.alt = img.alt;
+      ['width', 'height'].forEach((k) => zImg.setAttribute(k, img.getAttribute(k) || ''));
+      const card = btn.closest('.card');
+      zCap.textContent = card ? `${$('h3', card).textContent}. ${$('.card-text p', card).textContent}` : img.alt;
+      zoom.showModal();
+    });
+  });
+  // A click on the dark around the picture closes it too.
+  zoom.addEventListener('click', (e) => { if (!e.target.closest('img, form')) zoom.close(); });
+  zoom.addEventListener('close', () => { if (opener) opener.focus(); opener = null; });
+}
+
 // ---- Old links (#visao, #galeria, #sobre) land on the chapter that has that now ----
 const OLD = { visao: 'inicio', galeria: 'destaques', sobre: 'perguntas' };
 function oldHash() {
