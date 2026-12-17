@@ -13,7 +13,7 @@ Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o desi
 
 | # | O quê | De quem | Esforço | Situação |
 |---|---|---|---|---|
-| T1 | A escolha de placa de vídeo por jogo sobrescreve a configuração de gráficos do Windows daquele jogo e apaga o Auto HDR e as "Otimizações para jogos em janela" (`pcinfo.rs`, `set_gpu_preference`). O Codex confirmou | técnico | P | proposta |
+| T1 | A escolha de placa de vídeo por jogo sobrescreve a configuração de gráficos do Windows daquele jogo e apaga o Auto HDR e as "Otimizações para jogos em janela" (`pcinfo.rs`, `set_gpu_preference`). O Codex confirmou | técnico | P | feita (branch top5, a5d6a0e) |
 
 ### Mais indicadas (o top 5 da dupla, com a viabilidade do técnico)
 
