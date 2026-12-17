@@ -2,16 +2,16 @@
 
 Mantida pelo agente `roteirista`. Só fatos com prova: commit curto, release (`gh release view vX`) ou
 documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdível).
-Última revisão: 16/12/2026 (até o commit `15a76a1`, v0.67.0).
+Última revisão: 16/12/2026 (até o commit `922a876`, v0.68.0).
 
 ## Números de referência (16/12/2026, conferir antes de gravar)
 
 | O quê | Valor | Prova |
 |---|---|---|
 | Período | 19/10/2026 a 16/12/2026 (59 dias) | `git log` |
-| Commits | 145 | `git log --oneline \| wc -l` |
+| Commits | 164 | `git log --oneline \| wc -l` |
 | Versões | 0.1 a 0.67 (a 0.36–0.39 não existem: da 0.35.1 pulou para a 0.40.0) | `git log` |
-| Releases no GitHub | 12 (da 0.18.0 à 0.67.0) | `gh release list` |
+| Releases no GitHub | 13 (da 0.18.0 à 0.68.0) | `gh release list` |
 | Nomes | 3: RecompHUB, Black Flag, Shelfport | decisões 63 e 100 |
 | Ícones do programa | 6 versões do `app-icon.png` | `git log -- app-icon.png` |
 | Downloads somados | 38 | `gh api .../releases` (soma dos assets) |
@@ -105,6 +105,16 @@ documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdí
 | 14/12 | agentes | Agentes do projeto em `.claude/agents`: pesquisador-recomp, designer, verificador, publicador; depois site e divulgador; em 16/12, o roteirista (este roteiro) | | `f91e50d`, `8d949c2`, `.claude/agents/` | 2 |
 | 14/12 | site | Site em página única que "se conta rolando": "Seus jogos. Uma estante." | Inspirado em páginas de produto, nada copiado | `0cd6951`, decisão 105 | 3 |
 | 15/12 | 0.67 | Biblioteca mais enxuta (uma aba Jogos de PC; "SLUS_216.78.DBZ BT3" vira "DBZ BT3"); Modo TV com a arte em tela cheia e troca de jogo animada | | `8d949c2`, `3fcfab5`, release v0.67.0 | 2 |
+| 16/12 | 0.68 | **Primeira "rodada de ideias" entre agentes.** O designer e o pesquisador-recomp propõem em dupla, o agente técnico confere a viabilidade; o publicador foi apagado (agora são 7 agentes). As ideias ficam num quadro com a decisão do Gustavo. Ele aprovou o top 5 | Em vez de uma ideia solta por vez, uma rodada com quadro e decisão registrada | `docs/ideias/QUADRO.md`, `.claude/agents/` | 3 |
+| 16/12 | 0.68 | **O bug que só o técnico achou:** escolher a placa de vídeo de um jogo sobrescrevia a configuração de gráficos do Windows e apagava o Auto HDR e as "Otimizações para jogos em janela". O Codex confirmou; corrigido na mesma versão | Correção, não ideia | `docs/ideias/QUADRO.md` (T1), `a5d6a0e`, release v0.68.0 | 3 |
+| 16/12 | 0.68 | **Página do jogo em palco:** arte em tela cheia, caixa à esquerda, Jogar igual ao da tela inicial, e cartões (onde você parou, conquista mais perto, último backup, mods, capturas) | Ideia D-C do designer | `f7d39b4`, decisão 111, release v0.68.0 | 3 |
+| 16/12 | 0.68 | **Resumo da sessão** ao fechar o jogo (tempo, conquistas da sessão, backup, recado) e **"Contar como foi"**: relato do seu PC, sem nenhuma pasta, para copiar ou abrir como rascunho no GitHub do Shelfport. Nada é enviado sozinho | Ideias B e 8 (dupla) | `41bd957`, decisão 110, release v0.68.0 | 3 |
+| 16/12 | 0.68 | **Sala dos consoles:** a tela Emuladores vira um palco com o console em foco, na cor do emulador, uma trilha de três passos (emulador, BIOS, jogos) e um botão dourado que leva ao próximo passo; nada é instalado sem o botão | Ideia D do designer | `978901a`, decisão 109 | 3 |
+| 16/12 | 0.68 | **Protetor de tela no Modo TV** com a arte dos jogos e o recado "onde eu parei"; desligado por padrão, o primeiro toque só o tira | Ideia R11 (dupla) | decisão 107, release v0.68.0 | 2 |
+| 16/12 | 0.68 | **Avisos em três tons** (calmo, pede ação, erro): se o projeto de um port sai do GitHub, o programa diz com calma que o jogo instalado e os saves continuam e oferece o backup. Só 404/451 do próprio repositório contam; queda de internet nunca vira esse aviso. O aviso do Steam Input ficou de fora de propósito: não dá para detectar de fora do jogo | Ideias R6 e R7 (dupla) | `8832139`, decisão 108 | 2 |
+| 16/12 | bastidor | Uma aba de prévia travada chegou a ocupar 13 GB de RAM durante o trabalho; passou a regra de fechar a aba depois de cada captura | Trabalho com agentes e capturas | memória do projeto (`fechar-abas-do-navegador`) | 1 |
+| 16/12 | 0.68 publicada | Release v0.68.0, notas em português e inglês | | release v0.68.0 (`gh release view v0.68.0`) | 1 |
+| 16/12 | site | Capítulo Emuladores ("Instala. Prepara. Joga."): cinco capturas novas (`emu-instala`, `emu-pronto`, `emu-falta`, `emu-estante`, `emu-estante-m`). As fotos de "Sua cópia" e "Antes de jogar" foram regravadas sem a pasta do PC (um caminho com nome de usuário aparecia) | Achado do próprio roteirista | `4256097`, `3ece048`, `docs/SITE-CAPTURAS.md` | 2 |
 | 16/12 | site | Capítulo Conquistas com o aviso de verdade; vitrine nova (Descobrir, Todos os jogos, Novidades, página de jogo) | | `75666e1`, `72173db` | 1 |
 
 ## Fora do vídeo de propósito (nota 0)
@@ -115,5 +125,4 @@ coautor dos commits 0.56 a 0.60 ser outro modelo; o pulo da 0.35 para a 0.40 (se
 
 ## A roteirizar
 
-- **16/12/2026, v0.68.0:** primeira "rodada de ideias" entre agentes (designer + pesquisador-recomp em dupla, o novo agente técnico conferindo; o publicador foi apagado). O Gustavo aprovou o top 5: página do jogo em palco, resumo da sessão com "Contar como foi", Sala dos consoles, protetor de tela no Modo TV e avisos em três tons ("o projeto saiu do GitHub"). O técnico achou um bug real: escolher a placa de vídeo apagava o Auto HDR do Windows. Bastidor: uma aba de prévia travada chegou a ocupar 13 GB de RAM. Provas: `docs/ideias/QUADRO.md`, release v0.68.0, decisões 107 a 111.
-- **16/12/2026, site:** capítulo Emuladores ("Instala. Prepara. Joga.") e fotos de "Sua cópia" e "Antes de jogar" regravadas sem a pasta do PC (achado do próprio roteirista).
+(vazio)

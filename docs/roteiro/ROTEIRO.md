@@ -1,6 +1,6 @@
 # Roteiro: "Shelfport, dois meses e três nomes"
 
-Versão 1, 16/12/2026, até a v0.67.0. Narração em primeira pessoa (Gustavo), frases curtas, para ler em voz
+Versão 2, 16/12/2026, até a v0.68.0 (16/12/2026). Narração em primeira pessoa (Gustavo), frases curtas, para ler em voz
 alta. Cada fato tem prova em `LINHA-DO-TEMPO.md`; o material de cada cena está em `MATERIAL.md` (mesmo
 número de cena). Números marcados com **[conferir]** mudam com o tempo: atualize antes de gravar.
 
@@ -15,7 +15,7 @@ Regras de tela para o vídeo inteiro:
 
 ---
 
-## Versão longa (cerca de 11 min, 16:9)
+## Versão longa (cerca de 12 min, 16:9)
 
 ### Gancho (0:00 a 0:20)
 
@@ -129,7 +129,7 @@ Regras de tela para o vídeo inteiro:
 - **Narração:** "E o uso de IA foi para o README, com todas as letras. Sem esconder, e sem postar onde ela não é bem-vinda."
 - **Na tela:** README em inglês, a frase sobre IA.
 
-### Ato 6: cara de console (9:15 a 10:35)
+### Ato 6: cara de console (9:15 a 11:05)
 
 **Cena 6.1** (30 s)
 - **Narração:** "A aba Comunidade passou a se atualizar sozinha, a cada duas horas, pelo próprio GitHub. E apareceu um problema de verdade: ondas de projetos com cara de golpe. 'GTA 6 PC port' sem nenhuma versão. Dezenas de contas com o mesmo texto. Agora eles ficam escondidos, numa lista que avisa: parecem isca."
@@ -139,15 +139,20 @@ Regras de tela para o vídeo inteiro:
 - **Narração:** "Aí eu pedi requinte. O modo janela mais parecido com um videogame. Virou isso. E o Modo TV ganhou a arte do jogo na tela inteira, e trocar de jogo virou uma animação."
 - **Na tela:** a tela Início da 0.67 com o foco andando na fileira; depois o Modo TV trocando de jogo.
 
-**Cena 6.3** (25 s)
-- **Narração:** "Hoje o projeto tem uma pequena equipe de agentes de IA. Um procura ports novos. Um cuida do design. Um confere cada mudança antes de chegar em mim. Um cuida do site. E um escreveu o roteiro deste vídeo."
-- **Na tela:** a pasta `.claude/agents` com os sete arquivos; o cursor para em `roteirista.md`.
+**Cena 6.3** (35 s)
+- **Narração:** "Hoje o projeto tem uma pequena equipe de agentes de IA. Um procura ports novos. Um cuida do design. Um confere cada mudança antes de chegar em mim. Um cuida do site. E um escreveu o roteiro deste vídeo. Nesta semana eu testei isso numa rodada de ideias. O designer e o pesquisador propõem em dupla, e o agente técnico confere se dá para fazer. Eu aprovei cinco: a página do jogo em palco, um resumo ao fechar o jogo, uma sala para os consoles, um protetor de tela no Modo TV e avisos claros quando um port some do GitHub."
+- **Na tela:** a pasta `.claude/agents` com os sete arquivos; o quadro `docs/ideias/QUADRO.md` com a coluna "Situação"; o cursor para em `roteirista.md`.
 
-### Fecho (10:35 a 11:25)
+**Cena 6.4** (30 s)
+- **Narração:** "O técnico ainda achou um bug que eu nem sabia que tinha. Escolher a placa de vídeo de um jogo apagava o Auto HDR do Windows daquele jogo. Corrigido na mesma versão, a 0.68. E o programa ganhou a página do jogo em palco, com a arte na tela inteira, e uma sala dos consoles: emulador, BIOS, jogos, e um botão que sempre leva ao próximo passo."
+- **Na tela:** o trecho do quadro com o item de correção; a página do jogo em palco; a Sala dos consoles (`emu-*.jpg` do site ou gravação). Sem close na BIOS e nada de onde baixar.
+
+
+### Fecho (11:05 a 11:55)
 
 **Cena 7.1** (20 s)
-- **Narração:** "Três nomes. Seis ícones. Quatro sites. Da versão 0.1 à 0.67 em cinquenta e nove dias."
-- **Na tela:** a faixa dos ícones; os quatro sites em grade; a biblioteca 0.18, 0.48 e 0.67 lado a lado.
+- **Narração:** "Três nomes. Seis ícones. Quatro sites. Da versão 0.1 à 0.68 em cinquenta e nove dias."
+- **Na tela:** a faixa dos ícones; os quatro sites em grade; a biblioteca 0.18, 0.48 e 0.68 lado a lado.
 
 **Cena 7.2** (10 s)
 - **Narração:** "E trinta e oito downloads. Zero estrelas. **[conferir]** Esse capítulo eu quero escrever com quem usa."
@@ -171,7 +176,7 @@ usar a captura inteira sobre fundo desfocado.
 | C3 | 15–28 s | "Virou Black Flag: Steam, Epic, GOG, dezesseis emuladores. Preto e dourado." | A casca vermelha vira a dourada; a biblioteca de demonstração da 0.48 |
 | C4 | 28–42 s | "Depois de quinze versões sem publicar, o relatório: zero estrelas, quatro visitas. E o nome batia com um Assassin's Creed." | A tabela "Onde estamos" com os números; "BLACK FLAG" riscado |
 | C5 | 42–56 s | "Virou Shelfport. Estante e port. As capas viraram caixas, e a caixa vira." | O bichinho de pixel; a caixa virando na estante |
-| C6 | 56–68 s | "Hoje ele tem cara de console. A maior parte do código é escrita com IA, e isso está no README." | Tela Início da 0.67; o Modo TV trocando de jogo; a frase do README |
+| C6 | 56–68 s | "Hoje ele tem cara de console. A maior parte do código é escrita com IA, e isso está no README. Até a rodada de ideias é feita por agentes." | Tela Início da 0.68; a Sala dos consoles; o Modo TV trocando de jogo; a frase do README |
 | C7 | 68–75 s | "É grátis e aberto. Link na bio." | Logo atual e o endereço do site |
 
 ## Notas de produção

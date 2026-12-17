@@ -1,7 +1,7 @@
 # Material de cena
 
 Os arquivos extraídos ficam em `C:\Users\User\Desktop\calude\roteiro-video\` (fora do repositório). O número no
-começo do nome é o grupo de material, não a cena. "Gravar" = gravar a tela do Shelfport atual (0.67), em
+começo do nome é o grupo de material, não a cena. "Gravar" = gravar a tela do Shelfport atual (0.68), em
 1600x880 só na região da janela, como o agente `site` faz, com uma biblioteca de nomes limpos.
 
 ## Já extraído (16/12/2026)
@@ -74,10 +74,21 @@ Avisos sobre o material:
 | 5.6 | Frase sobre IA no README em inglês | gravar o README |
 | 6.1 | Escondidos, parecem isca | gravar Comunidade > Situação; borrar os nomes dos projetos |
 | 6.2 | Tela Início e Modo TV | `08-biblioteca-5-tela-inicio-v0.67.jpg`, `08-video-atual-modo-tv.webm` ou gravar |
-| 6.3 | Pasta dos agentes | gravar `.claude/agents` no explorador ou no GitHub |
+| 6.3 | Pasta dos agentes e o quadro de ideias | gravar `.claude/agents` no explorador ou no GitHub; gravar `docs/ideias/QUADRO.md` (rodada de 16/12, coluna "Situação"; nada pessoal nele) |
+| 6.4 | Bug da placa de vídeo; página do jogo em palco; Sala dos consoles | quadro: linha T1 de `docs/ideias/QUADRO.md`. Palco e Sala dos consoles: gravar na 0.68 (Início, abrir um jogo, aba Emuladores > Visão geral). Para a Sala, imagens prontas e já sem pasta do PC em `site/img/emu-instala.jpg`, `emu-pronto.jpg`, `emu-falta.jpg`, `emu-estante.jpg` e `emu-estante-m.jpg` (capítulo Emuladores do site, `4256097`). Nota da release: `gh release view v0.68.0` (a página da release serve de fundo do letreiro "0.68") |
 | 7.1 | Comparações | `01-comparacao-logos-6-versoes.png`, `02-comparacao-site-4-fases.jpg`, `03-comparacao-biblioteca-v0.18-v0.48-v0.67.jpg` |
 | 7.2 | Números | letreiro no editor (conferir no dia) |
 | 7.3 | Site atual e endereço | `02-site-4-shelfport-pagina-unica-16dez.png` ou gravar o site no ar |
+
+## Acréscimo de 16/12/2026 (v0.68.0 e capítulo Emuladores do site)
+
+- As capturas `emu-*.jpg` e `emuladores.jpg` do site são atuais, saíram com biblioteca de demonstração e são
+  seguras para o vídeo. Copiar de `site/img/` para `roteiro-video\06-emu-*.jpg` ao montar; não precisa do histórico.
+- `sua-copia.jpg` e `antes-de-jogar.jpg` foram regravadas em `3ece048` sem o caminho do PC. Se usar, pegar
+  essas, nunca as de antes dele (`git show 3ece048^:site/img/sua-copia.jpg` mostra a pasta do usuário: não extrair).
+- Não há captura pronta do resumo da sessão, do "Contar como foi", do protetor de tela e dos avisos em três tons:
+  gravar na 0.68 (o relato não leva pasta nenhuma; mesmo assim conferir antes de mostrar).
+- As cenas 7.x passam a mostrar a biblioteca da 0.68 no lugar da 0.67 quando a regravação existir.
 
 ## O que não existe no histórico (e como contornar)
 
