@@ -700,3 +700,18 @@ a.donate-card:hover { border-color: var(--rule); }
 .zoom-close i { position: relative; width: 16px; height: 16px; }
 .zoom-close i::before, .zoom-close i::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; background: var(--text); transform: rotate(45deg); }
 .zoom-close i::after { transform: rotate(-45deg); }
+
+/* ---- Jogos: who made the verified ports ---- */
+.makers { margin-top: clamp(48px, 7vh, 72px); }
+.makers ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px 28px; list-style: none; margin: 0; padding: 0; }
+.makers a { display: flex; align-items: center; gap: 14px; padding: 10px 0; color: var(--text); text-decoration: none; }
+.makers a > span:last-child { display: grid; min-width: 0; }
+.makers b { font-weight: 600; font-size: 15.5px; line-height: 1.3; transition: color .2s var(--ease); }
+.makers small { color: var(--muted); font-size: 13.5px; }
+.makers a:hover b { color: var(--gold-hi); }
+.mk-av {
+  position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+  background: var(--raised); border: 1px solid var(--line); color: var(--gold); font-weight: 700;
+}
+.mk-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.makers .fine { margin-top: 18px; }

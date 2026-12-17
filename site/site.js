@@ -409,6 +409,21 @@ async function ports() {
   if (!list || !list.length) return;
   $('#vports').innerHTML = list.map((p) => `
     <li><a href="port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
+  // "Feito por": who made each verified port (the catalog's authors) and their GitHub, with the picture
+  // GitHub shows for them; the letter stays when the picture does not come.
+  const owner = (p) => String(p.repo || '').split('/')[0];
+  $('#makers').innerHTML = list.filter((p) => /^[\w.-]+$/.test(owner(p))).map((p) => {
+    const by = String(p.port_authors || owner(p));
+    const base = by.replace(/\s*\(([^)]*)\)\s*$/, '');
+    return `<li><a href="https://github.com/${esc(owner(p))}"><span class="mk-av" aria-hidden="true">${esc(owner(p)[0].toUpperCase())}<img src="https://github.com/${esc(owner(p))}.png?size=80" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><b>${esc(base)}</b><small>${esc(p.port_name)}</small></span></a></li>`;
+  }).join('');
+  // The project several of them are built on ("(N64: Recompiled)" at the end of the authors), credited once.
+  const engines = list.map((p) => (String(p.port_authors || '').match(/\(([^)]*)\)\s*$/) || [])[1]).filter(Boolean);
+  const [engine, many] = [...new Set(engines)].map((e) => [e, engines.filter((x) => x === e).length]).sort((x, y) => y[1] - x[1])[0] || [];
+  $('#makers-engine').textContent = !engine ? ''
+    : many === 1 ? `Um deles é feito com o ${engine}.` : `${many === list.length ? 'Todos' : `${many} deles`} são feitos com o ${engine}.`;
+  $('#makers').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+
   const n = $('#stat-ports');
   n.dataset.to = String(list.length);
   $('#stat-ports-sr').textContent = String(list.length);
