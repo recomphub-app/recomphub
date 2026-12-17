@@ -11,8 +11,14 @@ const API = `https://api.github.com/repos/${REPO}`;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
-const date = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+// The page's language: the English copy lives in en/ and loads this same file from one level up. It
+// sets the texts made here, the dates and numbers, and where the site's own files are.
+const EN = document.documentElement.lang.startsWith('en');
+const LOCALE = EN ? 'en-US' : 'pt-BR';
+const ROOT = EN ? '../' : '';
+const t = (pt, en) => (EN ? en : pt);
+const mb = (n) => `${EN ? (n / 1048576).toFixed(1) : (n / 1048576).toFixed(1).replace('.', ',')} MB`;
+const date = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: 'long', year: 'numeric' });
 const two = (n) => String(n).padStart(2, '0');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => motion.matches;
@@ -101,7 +107,7 @@ const reveal = IO && !calm() ? new IntersectionObserver((entries) => {
 $$('.rv').forEach((el) => (reveal ? reveal.observe(el) : el.classList.add('seen')));
 
 // ---- Numbers that count when they arrive ----
-const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+const fmt = (n) => Math.round(n).toLocaleString(LOCALE);
 function count(el) {
   const to = Number(el.dataset.to);
   const from = Number(el.dataset.from || 0);
@@ -153,7 +159,7 @@ const heroStopped = () => hero.dataset.user === 'pause' || (calm() && hero.datas
 function heroButton() {
   const stopped = heroStopped();
   toggle.setAttribute('aria-pressed', String(stopped));
-  toggle.setAttribute('aria-label', stopped ? 'Tocar o vídeo' : 'Pausar o vídeo');
+  toggle.setAttribute('aria-label', stopped ? t('Tocar o vídeo', 'Play the video') : t('Pausar o vídeo', 'Pause the video'));
 }
 toggle.addEventListener('click', () => {
   hero.dataset.user = heroStopped() ? 'play' : 'pause';
@@ -208,7 +214,10 @@ railState();
 // (Esc or the button closes it; focus goes back to the picture that opened it). ----
 const zoom = $('#zoom');
 if (zoom && typeof zoom.showModal === 'function') {
-  const zImg = $('img', zoom);
+  // The picture is made here, so the page never holds an image with no file.
+  const zImg = document.createElement('img');
+  zImg.alt = '';
+  $('figure', zoom).prepend(zImg);
   const zCap = $('figcaption', zoom);
   let opener = null;
   $$('.card img, .emu-steps .frame img, .emu-shelf picture').forEach((el) => {
@@ -216,7 +225,7 @@ if (zoom && typeof zoom.showModal === 'function') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'zoom-btn';
-    btn.setAttribute('aria-label', `Ampliar a imagem: ${img.alt}`);
+    btn.setAttribute('aria-label', `${t('Ampliar a imagem', 'Enlarge the picture')}: ${img.alt}`);
     el.replaceWith(btn);
     btn.append(el);
     btn.addEventListener('click', () => {
@@ -240,14 +249,17 @@ function oldHash() {
   // "Apoie" only shows up when doacoes.json has something; until then its link lands on Baixar.
   const to = OLD[location.hash.slice(1)];
   if (to) { history.replaceState(null, '', `#${to}`); $(`#${to}`).scrollIntoView(); }
-  else if (location.hash === '#apoie' && $('#apoie').hidden) $('#baixar').scrollIntoView();
+  else if (location.hash === '#apoie' && (!$('#apoie') || $('#apoie').hidden)) $('#baixar').scrollIntoView();
 }
 oldHash();
 
 // ---- From the project ----
-const catalog = fetch('catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const artIndex = fetch('img/games/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-const artSrc = (x) => [x && x.src, x && x.full].find((s) => /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(s || '')) || '';
+const catalog = fetch(`${ROOT}catalog.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const artIndex = fetch(`${ROOT}img/games/index.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const artSrc = (x) => {
+  const s = [x && x.src, x && x.full].find((p) => /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(p || ''));
+  return s ? ROOT + s : '';
+};
 
 // ---- Destaques: a small shelf to try. Arrows (or the pad's d-pad) walk it and the backdrop follows the
 // cover chosen, as in the program; Enter (or A) opens the game's page. Focus moves with the choice
@@ -265,7 +277,7 @@ async function tryShelf() {
       const cover = artSrc(idx[p.id] && idx[p.id].cover);
       // The same name as the cover on the game's page: it travels there (style.css, view transitions).
       const vt = /^[a-z0-9-]+$/.test(p.id) ? `view-transition-name: cover-${p.id}` : '';
-      return `<li><a href="port-${esc(p.id)}.html" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-by="${esc(`${p.port_name} · ${p.family}`)}"${i ? ' tabindex="-1"' : ' aria-current="true"'}>${cover
+      return `<li><a href="${ROOT}port-${esc(p.id)}.html" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-by="${esc(`${p.port_name} · ${p.family}`)}"${i ? ' tabindex="-1"' : ' aria-current="true"'}>${cover
         ? `<span class="try-cover" style="${vt}"><img src="${esc(cover)}" alt="" width="267" height="400" decoding="async"></span>`
         : `<span class="try-cover gen" style="--h: ${hue(p.title)}; ${vt}"><small>${esc(p.family)}</small><b>${esc(p.title)}</b></span>`}<span class="sr">${esc(p.title)}, ${esc(p.port_name)}</span></a></li>`;
     }).join('');
@@ -339,7 +351,8 @@ const releases = fetch(`${API}/releases?per_page=6`)
   .then((r) => (r.ok ? r.json() : null))
   .then((list) => (Array.isArray(list) ? list.filter((x) => !x.draft && !x.prerelease) : null))
   .catch(() => null);
-const shortDate = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
+const shortDate = (iso) => (EN ? new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+  : new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' '));
 
 // Baixar: every button goes to the installer; the version, its date, its size and its SHA-256 (the
 // release's own "digest") come from the release. Whatever is missing stays hidden.
@@ -349,9 +362,9 @@ async function download() {
   if (!exe) return; // offline: the buttons still go to the releases page
   const ver = rel.tag_name.replace(/^v/, '');
   $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
-  $('#download-info').textContent = `Instalador para Windows 10 e 11. Versão ${ver}, ${mb(exe.size)}.`;
+  $('#download-info').textContent = t(`Instalador para Windows 10 e 11. Versão ${ver}, ${mb(exe.size)}.`, `Installer for Windows 10 and 11. Version ${ver}, ${mb(exe.size)}.`);
   const hv = $('#hero-version');
-  hv.innerHTML = `<i></i>Versão ${esc(ver)}${rel.published_at ? `, ${esc(shortDate(rel.published_at))}` : ''}`;
+  hv.innerHTML = `<i></i>${t('Versão', 'Version')} ${esc(ver)}${rel.published_at ? `, ${esc(shortDate(rel.published_at))}` : ''}`;
   hv.hidden = false;
 
   const box = $('#dl-facts');
@@ -365,8 +378,8 @@ async function download() {
     $('code', row).textContent = sha[1].toLowerCase();
     const copy = $('.copy', row);
     copy.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(sha[1].toLowerCase()); copy.textContent = 'Copiado'; } catch { copy.textContent = 'Selecione e copie'; }
-      setTimeout(() => { copy.textContent = 'Copiar'; }, 2500);
+      try { await navigator.clipboard.writeText(sha[1].toLowerCase()); copy.textContent = t('Copiado', 'Copied'); } catch { copy.textContent = t('Selecione e copie', 'Select and copy'); }
+      setTimeout(() => { copy.textContent = t('Copiar', 'Copy'); }, 2500);
     });
     $('code', fact('check', 1)).textContent = `Get-FileHash .\\${exe.name}`;
   }
@@ -390,11 +403,11 @@ async function liveNumbers() {
     .filter((a) => /\.exe$/i.test(a.name || '')).reduce((n, a) => n + (Number(a.download_count) || 0), 0);
   const stars = repo ? Number(repo.stargazers_count) || 0 : 0;
   const parts = [];
-  if (downloads >= LIVE_MIN.downloads) parts.push(`<span><b>${fmt(downloads)}</b> downloads do instalador</span>`);
-  if (stars >= LIVE_MIN.stars) parts.push(`<span><b>${fmt(stars)}</b> estrelas no GitHub</span>`);
+  if (downloads >= LIVE_MIN.downloads) parts.push(`<span><b>${fmt(downloads)}</b> ${t('downloads do instalador', 'installer downloads')}</span>`);
+  if (stars >= LIVE_MIN.stars) parts.push(`<span><b>${fmt(stars)}</b> ${t('estrelas no GitHub', 'stars on GitHub')}</span>`);
   if (!parts.length) return;
   const box = $('#live-n');
-  box.innerHTML = `${parts.join('<i aria-hidden="true"></i>')}<a href="https://github.com/${REPO}/releases">contados agora pela API do GitHub</a>`;
+  box.innerHTML = `${parts.join('<i aria-hidden="true"></i>')}<a href="https://github.com/${REPO}/releases">${t('contados agora pela API do GitHub', 'counted just now by the GitHub API')}</a>`;
   box.hidden = false;
 }
 if (IO) {
@@ -408,7 +421,7 @@ async function ports() {
   const list = c && Array.isArray(c.ports) ? c.ports : null;
   if (!list || !list.length) return;
   $('#vports').innerHTML = list.map((p) => `
-    <li><a href="port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
+    <li><a href="${ROOT}port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
   // "Feito por": who made each verified port (the catalog's authors) and their GitHub, with the picture
   // GitHub shows for them; the letter stays when the picture does not come.
   const owner = (p) => String(p.repo || '').split('/')[0];
@@ -420,7 +433,8 @@ async function ports() {
   // The project several of them are built on ("(N64: Recompiled)" at the end of the authors), credited once.
   const engines = list.map((p) => (String(p.port_authors || '').match(/\(([^)]*)\)\s*$/) || [])[1]).filter(Boolean);
   const [engine, many] = [...new Set(engines)].map((e) => [e, engines.filter((x) => x === e).length]).sort((x, y) => y[1] - x[1])[0] || [];
-  $('#makers-engine').textContent = !engine ? ''
+  $('#makers-engine').textContent = !engine ? '' : EN
+    ? `${many === 1 ? 'One of them is' : many === list.length ? 'All of them are' : `${many} of them are`} built on ${engine}.`
     : many === 1 ? `Um deles é feito com o ${engine}.` : `${many === list.length ? 'Todos' : `${many} deles`} são feitos com o ${engine}.`;
   $('#makers').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 
@@ -441,7 +455,7 @@ async function shelf() {
     const idx = await artIndex;
     items = Object.entries(idx)
       .filter(([, a]) => a && a.cover && /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(a.cover.src || ''))
-      .map(([slug, a]) => ({ slug, src: a.cover.src }))
+      .map(([slug, a]) => ({ slug, src: ROOT + a.cover.src }))
       .sort((a, b) => Number(verified.some((p) => p.id === b.slug)) - Number(verified.some((p) => p.id === a.slug)))
       .slice(0, 32);
   } catch { /* no art yet */ }
@@ -487,17 +501,19 @@ async function news() {
         <h3>${esc(x.name || x.tag_name)}</h3>
         <span class="date">${date(x.published_at)}</span>
         ${notes(x.body)}
-      </div>`).join('') + `<p class="fine"><a href="https://github.com/${REPO}/releases">Todas as versões</a></p>`;
+      </div>`).join('') + `<p class="fine"><a href="https://github.com/${REPO}/releases">${t('Todas as versões', 'All versions')}</a></p>`;
   } catch {
-    box.innerHTML = `<p class="fine">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`;
+    box.innerHTML = t(`<p class="fine">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`,
+      `<p class="fine">What each version brought is on the <a href="https://github.com/${REPO}/releases">releases page</a>.</p>`);
   }
 }
 
 // "Apoie o projeto": filled from doacoes.json; hidden while it has nothing.
 async function donations() {
+  if (!$('#apoie')) return; // the English page has no "Apoie" (its ways to give are Brazilian)
   let d;
   try {
-    d = await (await fetch('doacoes.json')).json();
+    d = await (await fetch(`${ROOT}doacoes.json`)).json();
   } catch {
     return;
   }

@@ -757,3 +757,13 @@ a.donate-card:hover { border-color: var(--rule); }
   .press-texts article { padding: 20px; }
   .press-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* ---- The language switch on the bar (Português / English) ---- */
+.lang {
+  flex: none; display: inline-grid; place-items: center; height: 30px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--line); color: var(--soft); text-decoration: none; font: 700 12.5px var(--wide); letter-spacing: .08em;
+  transition: border-color .2s var(--ease), color .2s var(--ease);
+}
+.lang:hover { border-color: var(--gold); color: var(--gold-hi); }
+.top-links + .lang { margin-left: 4px; }
+@media (max-width: 900px) { .topbar > .lang { margin-left: auto; } .topbar > .lang + .button { margin-left: 0; } }

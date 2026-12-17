@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shelfport: all your games on one shelf, console style</title>
+  <meta name="description" content="A free launcher for Windows: Steam, Epic and GOG games, native ports and emulators in one library, with controller support and a TV mode. No account and no data collection.">
+  <link rel="canonical" href="https://recomphub-app.github.io/recomphub/en/">
+  <link rel="alternate" hreflang="pt-BR" href="https://recomphub-app.github.io/recomphub/">
+  <link rel="alternate" hreflang="en" href="https://recomphub-app.github.io/recomphub/en/">
+  <link rel="alternate" hreflang="x-default" href="https://recomphub-app.github.io/recomphub/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Shelfport">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:url" content="https://recomphub-app.github.io/recomphub/en/">
+  <meta property="og:title" content="Shelfport">
+  <meta property="og:description" content="Your PC games, native ports and console games on one shelf, console style.">
+  <meta property="og:image" content="https://recomphub-app.github.io/recomphub/img/biblioteca.jpg">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="880">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#08080a">
+  <link rel="icon" href="../img/icone.png">
+  <link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../img/biblioteca.jpg" as="image">
+  <link rel="stylesheet" href="../style.css?v=11">
+  <script>document.documentElement.classList.add('js');</script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport", "inLanguage": "en",
+   "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "GameApplication",
+   "url": "https://recomphub-app.github.io/recomphub/en/", "license": "https://opensource.org/licenses/MIT",
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+  </script>
+</head>
+<!-- The English copy of the home page (index.html one level up): the same chapters and the same site.js,
+     which reads the page's language. The game pages (ports.html, port-*.html...) are in Portuguese only. -->
+<body class="home">
+  <a class="skip" href="#conteudo">Skip to content</a>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#inicio"><img class="logo" src="../img/logo.svg" alt="" width="34" height="34"><span class="brand-word">Shelf<span>port</span></span></a>
+    <div class="chap">
+      <button class="chap-btn" type="button" aria-expanded="false" aria-controls="chap-menu">
+        <span class="sr">Current chapter: </span><span class="chap-num">01</span><span class="chap-name">Home</span><i aria-hidden="true"></i>
+      </button>
+      <nav class="chap-menu" id="chap-menu" aria-label="Chapters" hidden><ol></ol></nav>
+    </div>
+    <nav class="top-links" aria-label="Other pages">
+      <a href="../ports.html" hreflang="pt-BR">Games</a>
+      <a href="https://github.com/recomphub-app/recomphub">Code</a>
+    </nav>
+    <a class="lang" href="../" hreflang="pt-BR" lang="pt-BR" aria-label="Versão em português">PT</a>
+    <a class="button small" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Download</a>
+    <span class="progress" aria-hidden="true"></span>
+  </header>
+
+  <main id="conteudo">
+    <!-- ============ 01 Home ============ -->
+    <section class="hero" id="inicio" data-chapter="Home">
+      <div class="hero-copy">
+        <h1>Your games.<br><strong>One shelf.</strong></h1>
+        <p class="hero-sub">A free launcher for Windows: PC games, native ports and emulators together, console style.</p>
+        <div class="cta">
+          <a class="button big" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Download for free</a>
+          <a class="link-arrow" href="#destaques">See what it looks like</a>
+        </div>
+        <p class="hero-facts">Windows 10 and 11 <span id="hero-version" hidden></span><i></i> Open source <i></i> No account</p>
+      </div>
+      <figure class="hero-media">
+        <video id="hero-video" src="../video/foco.webm" poster="../img/biblioteca.jpg" width="1600" height="880" autoplay muted loop playsinline
+          aria-label="The Shelfport library: the background changes to the art of the game the cursor stops on"></video>
+        <button class="vid-toggle" type="button" aria-label="Pause the video" aria-pressed="false"><i aria-hidden="true"></i></button>
+      </figure>
+    </section>
+
+    <div class="onshelf" aria-label="What goes in the library">
+      <span>On the same shelf</span>
+      <ul>
+        <li>Steam</li><li>Epic Games</li><li>GOG</li><li>Native ports</li><li>PlayStation 1, 2 and 3</li><li>GameCube and Wii</li><li>Nintendo 64</li><li>PSP</li><li>PC games</li>
+      </ul>
+    </div>
+
+    <!-- ============ 02 Highlights ============ -->
+    <section class="chapter" id="destaques" data-chapter="Highlights">
+      <div class="wrap rail-head">
+        <div>
+          <p class="kicker">Highlights</p>
+          <h2 class="title-thin">The feel of a console.</h2>
+        </div>
+        <div class="rail-arrows">
+          <button class="nav-arrow" type="button" data-dir="-1" aria-label="Previous highlight" aria-controls="rail"></button>
+          <button class="nav-arrow next" type="button" data-dir="1" aria-label="Next highlight" aria-controls="rail"></button>
+        </div>
+      </div>
+      <div class="rail" id="rail" tabindex="0" role="region" aria-label="Highlights, scroll sideways">
+        <article class="card">
+          <img src="../img/biblioteca.jpg" alt="The Shelfport home screen: God of War in the spotlight, the game's art filling the window and the last played games in a row" loading="lazy" decoding="async" width="1600" height="880">
+          <div class="card-text"><h3>All on one shelf</h3><p>Steam, Epic, GOG, ports and emulated games, side by side.</p></div>
+        </article>
+        <article class="card">
+          <img src="../img/jogo.jpg" alt="The God of War page with its banner, the play time, a note on where you stopped and the Play button" loading="lazy" decoding="async" width="1600" height="880">
+          <div class="card-text"><h3>A page for each game</h3><p>Play time, last session and a Play button.</p></div>
+        </article>
+        <article class="card">
+          <img src="../img/verso.jpg" alt="The game box turned around, with the play time and the status on the back" loading="lazy" decoding="async" width="1600" height="880">
+          <div class="card-text"><h3>Front and back</h3><p>Turn the box over: the back keeps your hours.</p></div>
+        </article>
+        <article class="card">
+          <img src="../img/conquista-card.jpg" alt="A RetroAchievements notice in the corner of the screen, over the Ben 10 art" loading="lazy" decoding="async" width="1080" height="676">
+          <div class="card-text"><h3>Achievements right away</h3><p>Shelfport's own and RetroAchievements', over the game.</p></div>
+        </article>
+        <article class="card">
+          <img src="../img/modo-tv.jpg" alt="TV mode, with the chosen game's art covering the screen and the row of boxes" loading="lazy" decoding="async" width="1600" height="880">
+          <div class="card-text"><h3>Controller in hand</h3><p>Xbox or PlayStation, just as they come.</p></div>
+        </article>
+      </div>
+      <div class="wrap rail-bar" aria-hidden="true"><span></span></div>
+
+      <div class="wrap try rv">
+        <div class="try-head">
+          <p class="kicker">Try it here</p>
+          <h3>Walk along the shelf.</h3>
+          <p>Arrow keys or your controller's d-pad: the background switches to the chosen game, as in the program. Enter or A opens its page (in Portuguese).</p>
+        </div>
+        <div class="try-stage" id="try">
+          <div class="try-bg" aria-hidden="true"></div>
+          <p class="try-info" aria-hidden="true"><b>God of War III Remastered</b><span>SpartanPort · PS4</span></p>
+          <ul class="try-row" aria-label="Test shelf: use the arrow keys to choose and Enter to open">
+            <li><a href="../port-gow3.html" data-id="gow3" aria-current="true"><span class="try-cover gen" style="--h: 18; view-transition-name: cover-gow3"><small>PS4</small><b>God of War III Remastered</b></span><span class="sr">God of War III Remastered, SpartanPort</span></a></li>
+            <li><a href="../port-banjo.html" data-id="banjo" tabindex="-1"><span class="try-cover gen" style="--h: 42; view-transition-name: cover-banjo"><small>N64</small><b>Banjo-Kazooie</b></span><span class="sr">Banjo-Kazooie, Banjo: Recompiled</span></a></li>
+            <li><a href="../port-mm.html" data-id="mm" tabindex="-1"><span class="try-cover gen" style="--h: 268; view-transition-name: cover-mm"><small>N64</small><b>The Legend of Zelda: Majora's Mask</b></span><span class="sr">The Legend of Zelda: Majora's Mask, Zelda 64: Recompiled</span></a></li>
+            <li><a href="../port-dk64.html" data-id="dk64" tabindex="-1"><span class="try-cover gen" style="--h: 30; view-transition-name: cover-dk64"><small>N64</small><b>Donkey Kong 64</b></span><span class="sr">Donkey Kong 64, Donkey Kong 64: Recompiled</span></a></li>
+            <li><a href="../port-hm64.html" data-id="hm64" tabindex="-1"><span class="try-cover gen" style="--h: 110; view-transition-name: cover-hm64"><small>N64</small><b>Harvest Moon 64</b></span><span class="sr">Harvest Moon 64, Harvest Moon 64: Recompiled</span></a></li>
+          </ul>
+        </div>
+        <p class="fine try-credit" hidden>Covers and backgrounds from SteamGridDB, uploaded by its community.</p>
+      </div>
+    </section>
+
+    <!-- ============ 03 Features ============ -->
+    <section class="chapter" id="recursos" data-chapter="Features">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Features</p>
+        <h2 class="title-thin">From the couch or the desk.</h2>
+        <p>Mouse, keyboard or controller. It takes care of the rest.</p>
+      </header>
+
+      <div class="wrap feat rv">
+        <div class="feat-media">
+          <figure class="on" data-item="tv"><video src="../video/modo-tv.webm" poster="../img/modo-tv.jpg" width="1600" height="880" muted loop playsinline preload="none" aria-label="TV mode being browsed with a controller"></video></figure>
+          <figure data-item="antes"><img src="../img/antes-de-jogar.jpg" alt="The page of a PlayStation 2 game: Shelfport found the emulator and the BIOS and says nothing stops the game from running" loading="lazy" decoding="async" width="1600" height="880"></figure>
+          <figure data-item="perfis"><img src="../img/perfis.jpg" alt="The Who's playing? screen when the program opens" loading="lazy" decoding="async" width="1600" height="880"></figure>
+          <figure data-item="saves"><img src="../img/jogo.jpg" alt="A game's page, where the save backups come from" loading="lazy" decoding="async" width="1600" height="880"></figure>
+        </div>
+        <ol class="feat-list">
+          <li class="on"><button type="button" aria-expanded="true" aria-controls="f-tv" data-item="tv"><span class="n">01</span>TV mode</button>
+            <div class="feat-more" id="f-tv"><p>The library in full screen, on the d-pad. Hold the controller's button and Shelfport comes back over the game.</p></div></li>
+          <li><button type="button" aria-expanded="false" aria-controls="f-antes" data-item="antes"><span class="n">02</span>Before you play</button>
+            <div class="feat-more" id="f-antes"><p>Missing Visual C++? Game only in the OneDrive cloud? It tells you and fixes it before opening.</p></div></li>
+          <li><button type="button" aria-expanded="false" aria-controls="f-perfis" data-item="perfis"><span class="n">03</span>Profiles</button>
+            <div class="feat-more" id="f-perfis"><p>“Who's playing?” when it opens. Each person with their own time, saves and achievements.</p></div></li>
+          <li><button type="button" aria-expanded="false" aria-controls="f-saves" data-item="saves"><span class="n">04</span>Saves</button>
+            <div class="feat-more" id="f-saves"><p>A copy of the save every time the game closes. Restoring keeps what was there first.</p></div></li>
+        </ol>
+      </div>
+
+      <div class="moment">
+        <h2 class="title-thin rv">Pick one. The cover takes<br>you to the game.</h2>
+        <figure class="moment-media">
+          <video src="../video/abrir-jogo.webm" poster="../img/jogo.jpg" width="1600" height="880" muted loop playsinline preload="none"
+            aria-label="A game being opened: the cover travels from the shelf to the game's page"></video>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ 04 Emulators ============ -->
+    <section class="chapter" id="emuladores" data-chapter="Emulators">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Emulators</p>
+        <h2 class="title-thin">Install. Set up.<br>Play.</h2>
+        <p>16 emulators for 24 consoles, each from the project's official page. Shelfport installs them, tells you what's missing and opens the game in full screen.</p>
+      </header>
+      <ol class="wrap emu-steps">
+        <li class="rv">
+          <figure class="frame"><img src="../img/emu-instala.jpg" alt="The Nintendo 64 card: a choice between RMG and ares, a note that RMG is not on the PC and the Install button" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>01</span>Install</p>
+          <h3>One click, from the official page.</h3>
+          <p>The newest version comes from the project's site, into a folder of its own. Updating keeps saves and memory cards. A console with two emulators? You choose, even game by game.</p>
+        </li>
+        <li class="rv" style="--d: 1">
+          <figure class="frame"><img src="../img/emu-falta.jpg" alt="The Xbox card: xemu installed by Shelfport and, in red, the console files still missing from the BIOS folder" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>02</span>Set up</p>
+          <h3>And tells you what's missing.</h3>
+          <p>When it installs them, the eight marked below open with the controller on player 1 and, if the console needs it, the BIOS folder set. BIOS, firmware and keys are yours: it checks the folder and tells you what's missing. It never downloads them.</p>
+        </li>
+        <li class="rv" style="--d: 2">
+          <figure class="frame"><img src="../img/emu-pronto.jpg" alt="The PlayStation 2 card: the PCSX2 already on the PC, found, with the BIOS and RetroAchievements in order" loading="lazy" decoding="async" width="760" height="558"></figure>
+          <p class="kicker"><span>03</span>Already have yours?</p>
+          <h3>It finds it and leaves it alone.</h3>
+          <p>An emulator already installed on the PC usually shows up by itself; if not, you point to it with “I already have it”. Your settings stay yours. In PCSX2, <a href="#conquistas">achievements</a> show up over the game.</p>
+        </li>
+      </ol>
+
+      <div class="wrap emu-shelf rv">
+        <figure class="frame">
+          <picture>
+            <source media="(max-width: 640px)" srcset="../img/emu-estante-m.jpg" width="956" height="800">
+            <img src="../img/emu-estante.jpg" alt="The PCSX2 tab in Shelfport: PlayStation 2 games in boxes, in a row over the emulator's blue" loading="lazy" decoding="async" width="2068" height="800">
+          </picture>
+        </figure>
+        <div class="emu-shelf-text">
+          <h3>Each emulator, its own shelf.</h3>
+          <p>Put the game in the console's folder: it shows up by itself, recognized by its file. Each emulator gets a tab in its own color, and the game opens in full screen.</p>
+        </div>
+      </div>
+
+      <div class="wrap emu-map rv">
+        <p class="kicker">What opens what</p>
+        <ul>
+          <li class="ready"><b>DuckStation<small class="sr">, set up by Shelfport</small></b><span>PlayStation</span></li>
+          <li class="ready"><b>PCSX2<small class="sr">, set up by Shelfport</small></b><span>PlayStation 2</span></li>
+          <li class="ready"><b>RPCS3<small class="sr">, set up by Shelfport</small></b><span>PlayStation 3</span></li>
+          <li><b>shadPS4</b><span>PlayStation 4</span></li>
+          <li class="ready"><b>PPSSPP<small class="sr">, set up by Shelfport</small></b><span>PSP</span></li>
+          <li class="ready"><b>Dolphin<small class="sr">, set up by Shelfport</small></b><span>GameCube and Wii</span></li>
+          <li><b>Cemu</b><span>Wii U</span></li>
+          <li><b>Ryujinx</b><span>Nintendo Switch</span></li>
+          <li class="ready"><b>RMG<small class="sr">, set up by Shelfport</small></b><span>Nintendo 64</span></li>
+          <li class="ready"><b>mGBA<small class="sr">, set up by Shelfport</small></b><span>Game Boy, Game Boy Color and Game Boy Advance</span></li>
+          <li><b>melonDS</b><span>Nintendo DS</span></li>
+          <li><b>Azahar</b><span>Nintendo 3DS</span></li>
+          <li class="ready"><b>xemu<small class="sr">, set up by Shelfport</small></b><span>Xbox</span></li>
+          <li><b>Xenia Canary</b><span>Xbox 360</span></li>
+          <li><b>Flycast</b><span>Dreamcast</span></li>
+          <li><b>ares</b><span>Nintendo 64, NES, Super Nintendo, Game Boy, Game Boy Color, Mega Drive, Master System, Game Gear and PC Engine</span></li>
+        </ul>
+        <p class="fine"><i class="dot" aria-hidden="true"></i>Set up by Shelfport when it is the one installing: controller on player 1 and, if the console needs it, the BIOS folder. You install Ryujinx from its official page; Shelfport finds it.</p>
+      </div>
+    </section>
+
+    <!-- ============ 05 Achievements ============ -->
+    <section class="chapter" id="conquistas" data-chapter="Achievements">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Achievements</p>
+        <h2 class="title-thin">Unlocked? You see it right away.</h2>
+        <p>A notice over the game, with the icon and the points. For Shelfport's own achievements and RetroAchievements'.</p>
+      </header>
+      <div class="wrap">
+        <figure class="ach-stage rv">
+          <img class="ach-art" src="../img/conquista-arte.jpg" alt="" loading="lazy" decoding="async" width="1440" height="466">
+          <div class="ach-toasts">
+            <img src="../img/aviso-ra.webp" alt="A RetroAchievements notice in Ben 10: achievement unlocked, The Mountain Lying Down, 5 points" loading="lazy" decoding="async" width="1140" height="400">
+            <img src="../img/aviso-shelfport.webp" alt="A Shelfport notice: achievement unlocked, one hour of adventure, 10 points" loading="lazy" decoding="async" width="1140" height="400">
+          </div>
+        </figure>
+      </div>
+      <div class="wrap ach-duo">
+        <article class="rv">
+          <figure class="frame ach-list"><img src="../img/lista-shelfport.jpg" alt="An example of Shelfport's list in a game: first steps, one hour of adventure and dedication unlocked, veteran with its progress bar" loading="lazy" decoding="async" width="1000" height="880"></figure>
+          <p class="kicker">Shelfport's own</p>
+          <h3>Every game has some.</h3>
+          <p>First session, hours played, marathons, different days. Banjo-Kazooie, Majora’s Mask and Harvest Moon 64 have more, read from the save without touching it. Each profile earns its own.</p>
+        </article>
+        <article class="rv" style="--d: 1">
+          <figure class="frame ach-list"><img src="../img/lista-ra.jpg" alt="An example of the RetroAchievements list in Ben 10: 9 of 73 achievements, each with its icon, the ones not yet earned in gray" loading="lazy" decoding="async" width="1000" height="880"></figure>
+          <p class="kicker">RetroAchievements</p>
+          <h3>Your account, inside the program.</h3>
+          <p>With your account signed in to PCSX2, each achievement shows up over the game. With your RetroAchievements username and key in your profile, the game's page shows the list: icons, what you've earned and hardcore. Shelfport only reads.</p>
+        </article>
+      </div>
+      <p class="wrap fine ach-steam rv">Steam games also show up right away, with the achievements read from your PC.</p>
+    </section>
+
+    <!-- ============ 06 By the numbers ============ -->
+    <section class="chapter" id="numeros" data-chapter="By the numbers">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">By the numbers</p>
+        <h2 class="title-thin">A full shelf.</h2>
+        <p>And empty of accounts, ads and data collection.</p>
+      </header>
+      <ul class="stats">
+        <li class="rv"><b class="stat-n"><span class="num" data-to="5" id="stat-ports" aria-hidden="true">5</span><span class="sr" id="stat-ports-sr">5</span></b>
+          <span class="stat-l">verified ports</span><span class="stat-s">install with one click</span></li>
+        <li class="rv" style="--d: 1"><b class="stat-n"><small>~</small><span class="num" data-to="2000" aria-hidden="true">2,000</span><span class="sr">about 2,000</span></b>
+          <span class="stat-l">Community projects</span><span class="stat-s">found on GitHub, with a warning</span></li>
+        <li class="rv" style="--d: 2"><b class="stat-n"><span class="num" data-to="16" aria-hidden="true">16</span><span class="sr">16</span></b>
+          <span class="stat-l">emulators</span><span class="stat-s">for 24 consoles</span></li>
+        <li class="rv" style="--d: 3"><b class="stat-n"><span class="num" data-to="0" data-from="99" aria-hidden="true">0</span><span class="sr">0</span></b>
+          <span class="stat-l">accounts and data collected</span><span class="stat-s">everything stays on your PC</span></li>
+        <li class="rv" style="--d: 4"><b class="stat-n"><small>$</small><span class="num" data-to="0" data-from="60" aria-hidden="true">0</span><span class="sr">0 dollars</span></b>
+          <span class="stat-l">free</span><span class="stat-s">and open source</span></li>
+      </ul>
+      <p class="wrap live-n" id="live-n" hidden></p>
+    </section>
+
+    <!-- ============ 07 Games ============ -->
+    <section class="chapter" id="jogos" data-chapter="Games">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Games</p>
+        <h2 class="title-thin">Native ports.<br>And more on the way.</h2>
+        <p>Console games remade to run on the PC, with no emulator. You bring your own copy.</p>
+      </header>
+      <div class="marquee pending" id="marquee" aria-hidden="true"></div>
+      <div class="wrap">
+        <ul class="vports rv" id="vports">
+          <li><a href="../port-gow3.html"><b>God of War III Remastered</b><span>SpartanPort · PS4</span></a></li>
+          <li><a href="../port-banjo.html"><b>Banjo-Kazooie</b><span>Banjo: Recompiled · N64</span></a></li>
+          <li><a href="../port-mm.html"><b>The Legend of Zelda: Majora's Mask</b><span>Zelda 64: Recompiled · N64</span></a></li>
+          <li><a href="../port-dk64.html"><b>Donkey Kong 64</b><span>Donkey Kong 64: Recompiled · N64</span></a></li>
+          <li><a href="../port-hm64.html"><b>Harvest Moon 64</b><span>Harvest Moon 64: Recompiled · N64</span></a></li>
+        </ul>
+        <div class="cta left rv">
+          <a class="button" href="../ports.html" hreflang="pt-BR">See the showcase</a>
+          <a class="button ghost" href="../todos.html" hreflang="pt-BR">All games</a>
+        </div>
+        <p class="fine">The game pages are in Portuguese for now.</p>
+        <p class="fine" id="art-credit" hidden>Covers from SteamGridDB, uploaded by its community.</p>
+
+        <div class="makers rv">
+          <p class="kicker">Made by</p>
+          <ul id="makers">
+            <li><a href="https://github.com/FelipePrado0"><span class="mk-av" aria-hidden="true">F</span><span><b>FelipePrado0 e colaboradores</b><small>SpartanPort</small></span></a></li>
+            <li><a href="https://github.com/BanjoRecomp"><span class="mk-av" aria-hidden="true">B</span><span><b>equipe Banjo: Recompiled</b><small>Banjo: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/Zelda64Recomp"><span class="mk-av" aria-hidden="true">Z</span><span><b>equipe Zelda64Recomp</b><small>Zelda 64: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/Rainchus"><span class="mk-av" aria-hidden="true">R</span><span><b>Rainchus e colaboradores</b><small>Donkey Kong 64: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/HarvestMoon64Recomp"><span class="mk-av" aria-hidden="true">H</span><span><b>equipe HarvestMoon64Recomp</b><small>Harvest Moon 64: Recompiled</small></span></a></li>
+          </ul>
+          <p class="fine">The ports belong to the people who made them: the code and the credit are theirs. Shelfport only installs them, checks your copy and opens the game. <span id="makers-engine">4 of them are built on N64: Recompiled.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 08 Safety ============ -->
+    <section class="chapter" id="seguranca" data-chapter="Safety">
+      <header class="opening rv">
+        <span class="beam" aria-hidden="true"></span>
+        <p class="kicker">Safety</p>
+        <h2 class="title-thin">No downloaded games.</h2>
+        <p>No ROMs, no BIOS, no firmware. Ever.</p>
+      </header>
+      <div class="wrap split">
+        <figure class="frame parallax rv"><img src="../img/sua-copia.jpg" alt="The Banjo-Kazooie port's page asking for the ROM of the person's own copy and saying Shelfport never downloads game files" loading="lazy" decoding="async" width="1600" height="880"></figure>
+        <div class="split-text rv" style="--d: 1">
+          <h3>Your copy, and only yours.</h3>
+          <p>The port says what it needs. You point to your game's file and Shelfport checks the version.</p>
+          <ul class="checks">
+            <li><b>Official downloads.</b> Ports and emulators come from each project's page.</li>
+            <li><b>Everything on your PC.</b> Saves, profiles and play time never leave it.</li>
+            <li><b>Code in the open.</b> The installer is built on GitHub. <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 09 Questions ============ -->
+    <section class="chapter" id="perguntas" data-chapter="Questions">
+      <div class="wrap narrow">
+        <p class="kicker">Questions</p>
+        <h2 class="title-thin">Before you download.</h2>
+        <div class="faq">
+          <details>
+            <summary>Is this piracy?</summary>
+            <p>No. The ports are open source projects and none of them ships game files. You use your own copy; Shelfport never
+              downloads, hosts or points to where to download games.</p>
+          </details>
+          <details>
+            <summary>Why does Windows show a warning when installing?</summary>
+            <p>The installer doesn't have a digital signature yet. It is built by GitHub Actions from the open source code. Click
+              <b>More info</b> and then <b>Run anyway</b>. See the
+              <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">code signing policy</a>.</p>
+          </details>
+          <details>
+            <summary>Does it work with a controller?</summary>
+            <p>Yes. Xbox and PlayStation controllers move through the whole program, and TV mode was made for the couch.</p>
+          </details>
+          <details>
+            <summary>Where do the achievements come from?</summary>
+            <p>From Steam, read from your PC; from RetroAchievements, through PCSX2 with your account; and from Shelfport itself,
+              read from the save of some ports.</p>
+          </details>
+          <details>
+            <summary>Does it collect my data?</summary>
+            <p>No. There is no Shelfport account or server. It only talks to the projects' GitHub and, when you use them, to
+              Thunderstore, SteamGridDB, IGDB and RetroAchievements.</p>
+          </details>
+          <details>
+            <summary>What about Playnite or LaunchBox?</summary>
+            <p>They are great launchers, with many years behind them and far more integrations and extensions. If you already use
+              one and you're happy, there's no need to switch. Shelfport was made with a different focus: installing the verified
+              native ports with one click, checking your copy, setting up emulators and showing it all console style, with no
+              account. Both can live on the same PC.</p>
+          </details>
+          <details>
+            <summary>Is the program in English?</summary>
+            <p>Yes. It comes in English and Portuguese: it follows your system's language, and you can switch in Settings, under
+              General. The pictures on this page show it in Portuguese, and each version's notes are written in Portuguese.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 What's new ============ -->
+    <section class="chapter" id="novidades" data-chapter="What's new">
+      <div class="wrap news-grid">
+        <div>
+          <p class="kicker">What's new</p>
+          <h2 class="title-thin">What changed.</h2>
+          <div id="releases" class="news"><p class="fine">Loading the latest versions…</p></div>
+        </div>
+        <aside class="upnext rv">
+          <h3>Coming next</h3>
+          <ul>
+            <li>Configuring emulators from the program</li>
+            <li>Emulator saves in the backup</li>
+            <li>More achievements read from the save</li>
+            <li>More ports in the catalog</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 11 Download ============ -->
+    <section class="chapter finale" id="baixar" data-chapter="Download">
+      <span class="beam" aria-hidden="true"></span>
+      <img class="finale-logo rv" src="../img/logo.svg" alt="" width="72" height="72">
+      <h2 class="title-thin rv">Build your shelf.</h2>
+      <p class="rv" id="download-info">Installer for Windows 10 and 11, from the GitHub releases page.</p>
+      <div class="cta rv">
+        <a class="button big" id="download" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Download Shelfport</a>
+      </div>
+      <p class="fine rv"><a href="https://github.com/recomphub-app/recomphub/releases">All versions</a>
+        <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a></p>
+
+      <div class="wrap dl-more">
+        <div class="dl-facts rv" id="dl-facts" hidden>
+          <p class="kicker">The installer</p>
+          <dl>
+            <div data-f="version" hidden><dt>Version</dt><dd></dd></div>
+            <div data-f="date" hidden><dt>Published</dt><dd></dd></div>
+            <div data-f="size" hidden><dt>Size</dt><dd></dd></div>
+            <div data-f="sha" hidden><dt>SHA-256</dt><dd><code></code><button class="copy" type="button">Copy</button></dd></div>
+          </dl>
+          <p class="fine" data-f="check" hidden>To check the downloaded file, in PowerShell: <code></code></p>
+        </div>
+        <figure class="dl-warn rv" style="--d: 1">
+          <div class="ss" aria-hidden="true">
+            <div class="ss-win">
+              <b>Windows protected your PC</b>
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-link">More info</span>
+              <i class="ss-n">1</i>
+            </div>
+            <div class="ss-win">
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-btns"><span class="ss-btn go">Run anyway</span><span class="ss-btn">Don't run</span></span>
+              <i class="ss-n">2</i>
+            </div>
+          </div>
+          <figcaption>
+            <h3>If Windows warns you</h3>
+            <p>The installer doesn't have a digital signature yet, so Windows may show a blue warning. Click <b>More info</b>
+              and then <b>Run anyway</b>.</p>
+            <p class="fine">A drawing of the warning, not a screenshot. The only official downloads of Shelfport are this site and
+              the <a href="https://github.com/recomphub-app/recomphub/releases">project's GitHub</a>.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Shelfport is an independent open source project. The ports belong to their authors, credited on each page. Trademarks
+      and games belong to their owners; Shelfport has no connection with Nintendo, Sony, Microsoft, Valve, Epic or any other
+      company and does not distribute game files.</p>
+    <p><a href="../ports.html" hreflang="pt-BR">Game showcase</a>
+      <a href="../todos.html" hreflang="pt-BR">All games</a>
+      <a href="https://github.com/recomphub-app/recomphub">Code on GitHub</a>
+      <a href="https://github.com/recomphub-app/recomphub/issues">Report a problem</a>
+      <a href="https://github.com/recomphub-app/recomphub/releases">All versions</a>
+      <a href="../imprensa.html" hreflang="pt-BR">Press kit (Portuguese)</a>
+      <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a>
+      <a href="../" hreflang="pt-BR" lang="pt-BR">Português</a></p>
+  </footer>
+
+  <dialog class="zoom" id="zoom" aria-labelledby="zoom-cap">
+    <figure><figcaption id="zoom-cap"></figcaption></figure>
+    <form method="dialog"><button class="zoom-close" type="submit" aria-label="Close the picture"><i aria-hidden="true"></i></button></form>
+  </dialog>
+
+  <script src="../site.js?v=8"></script>
+</body>
+</html>
