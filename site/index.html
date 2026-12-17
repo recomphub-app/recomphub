@@ -20,7 +20,7 @@
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/biblioteca.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport",
@@ -111,6 +111,28 @@
         </article>
       </div>
       <div class="wrap rail-bar" aria-hidden="true"><span></span></div>
+
+      <!-- A small shelf to try here: the verified ports, as the program shows them. site.js puts in the
+           covers and backdrops the CI fetched (img/games); without them, covers drawn in CSS. -->
+      <div class="wrap try rv">
+        <div class="try-head">
+          <p class="kicker">Experimente aqui</p>
+          <h3>Ande pela estante.</h3>
+          <p>Setas do teclado ou direcional do controle: o fundo troca para o jogo escolhido, como no programa. Enter ou A abre a página dele.</p>
+        </div>
+        <div class="try-stage" id="try">
+          <div class="try-bg" aria-hidden="true"></div>
+          <p class="try-info" aria-hidden="true"><b>God of War III Remastered</b><span>SpartanPort · PS4</span></p>
+          <ul class="try-row" aria-label="Estante de teste: use as setas para escolher e Enter para abrir">
+            <li><a href="port-gow3.html" data-id="gow3" aria-current="true"><span class="try-cover gen" style="--h: 18"><small>PS4</small><b>God of War III Remastered</b></span><span class="sr">God of War III Remastered, SpartanPort</span></a></li>
+            <li><a href="port-banjo.html" data-id="banjo" tabindex="-1"><span class="try-cover gen" style="--h: 42"><small>N64</small><b>Banjo-Kazooie</b></span><span class="sr">Banjo-Kazooie, Banjo: Recompiled</span></a></li>
+            <li><a href="port-mm.html" data-id="mm" tabindex="-1"><span class="try-cover gen" style="--h: 268"><small>N64</small><b>The Legend of Zelda: Majora's Mask</b></span><span class="sr">The Legend of Zelda: Majora's Mask, Zelda 64: Recompiled</span></a></li>
+            <li><a href="port-dk64.html" data-id="dk64" tabindex="-1"><span class="try-cover gen" style="--h: 30"><small>N64</small><b>Donkey Kong 64</b></span><span class="sr">Donkey Kong 64, Donkey Kong 64: Recompiled</span></a></li>
+            <li><a href="port-hm64.html" data-id="hm64" tabindex="-1"><span class="try-cover gen" style="--h: 110"><small>N64</small><b>Harvest Moon 64</b></span><span class="sr">Harvest Moon 64, Harvest Moon 64: Recompiled</span></a></li>
+          </ul>
+        </div>
+        <p class="fine try-credit" hidden>Capas e fundos da SteamGridDB, enviados pela comunidade dela.</p>
+      </div>
     </section>
 
     <!-- ============ 03 Recursos ============ -->
@@ -412,6 +434,6 @@
       <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a></p>
   </footer>
 
-  <script src="site.js?v=5"></script>
+  <script src="site.js?v=6"></script>
 </body>
 </html>

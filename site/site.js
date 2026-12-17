@@ -216,6 +216,91 @@ oldHash();
 
 // ---- From the project ----
 const catalog = fetch('catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const artIndex = fetch('img/games/index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const artSrc = (x) => [x && x.src, x && x.full].find((s) => /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(s || '')) || '';
+
+// ---- Destaques: a small shelf to try. Arrows (or the pad's d-pad) walk it and the backdrop follows the
+// cover chosen, as in the program; Enter (or A) opens the game's page. Focus moves with the choice
+// (one cover in the tab order), so the keys only act while the shelf has focus; the pad, only while
+// the shelf is on screen. Nothing moves by itself. ----
+const tryBox = $('#try');
+async function tryShelf() {
+  const c = await catalog;
+  const idx = await artIndex;
+  const list = c && Array.isArray(c.ports) && c.ports.length ? c.ports : null;
+  const row = $('.try-row', tryBox);
+  if (list) {
+    const hue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+    row.innerHTML = list.slice(0, 6).map((p, i) => {
+      const cover = artSrc(idx[p.id] && idx[p.id].cover);
+      return `<li><a href="port-${esc(p.id)}.html" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-by="${esc(`${p.port_name} · ${p.family}`)}"${i ? ' tabindex="-1"' : ' aria-current="true"'}>${cover
+        ? `<span class="try-cover"><img src="${esc(cover)}" alt="" width="267" height="400" decoding="async"></span>`
+        : `<span class="try-cover gen" style="--h: ${hue(p.title)}"><small>${esc(p.family)}</small><b>${esc(p.title)}</b></span>`}<span class="sr">${esc(p.title)}, ${esc(p.port_name)}</span></a></li>`;
+    }).join('');
+  }
+  const links = $$('a', row);
+  // The backdrops: the banner, or the cover blurred, or only a colour.
+  let art = false;
+  $('.try-bg', tryBox).innerHTML = links.map((a) => {
+    const g = idx[a.dataset.id] || {};
+    const banner = artSrc(g.banner);
+    const src = banner || artSrc(g.cover);
+    if (src) art = true;
+    return `<figure data-id="${esc(a.dataset.id)}"${src && !banner ? ' class="blur"' : ''}>${src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : ''}</figure>`;
+  }).join('');
+  if (art) $('.try-credit').hidden = false;
+  // A picture that fails to load leaves its cover drawn in CSS or the colour behind it.
+  tryBox.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+
+  let at = 0;
+  function pick(i, { focus = false } = {}) {
+    at = (i + links.length) % links.length;
+    links.forEach((a, k) => {
+      a.tabIndex = k === at ? 0 : -1;
+      if (k === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    $$('.try-bg figure', tryBox).forEach((f, k) => f.classList.toggle('on', k === at));
+    const a = links[at];
+    const [title, by] = a.dataset.title ? [a.dataset.title, a.dataset.by] : $('.sr', a).textContent.split(', ');
+    $('.try-info', tryBox).innerHTML = `<b>${esc(title)}</b><span>${esc(by || '')}</span>`;
+    if (focus) a.focus({ preventScroll: true });
+  }
+  links.forEach((a, i) => {
+    a.addEventListener('mouseenter', () => pick(i));
+    a.addEventListener('focus', () => pick(i));
+    // On a touch screen the first tap chooses, the second opens.
+    a.addEventListener('pointerdown', (e) => { a.dataset.tap = e.pointerType === 'touch' && i !== at ? '1' : ''; });
+    a.addEventListener('click', (e) => { if (a.dataset.tap === '1') { e.preventDefault(); a.dataset.tap = ''; pick(i); } });
+  });
+  row.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { e.preventDefault(); pick(at + step, { focus: true }); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); pick(e.key === 'Home' ? 0 : links.length - 1, { focus: true }); }
+  });
+  pick(0);
+
+  // The pad: read only while a pad is connected and the shelf is on screen.
+  let visible = false;
+  let held = {};
+  let loop = 0;
+  const pressed = (b) => !!(b && (b.pressed || b.value > 0.5));
+  function poll() {
+    loop = 0;
+    if (!visible || !document.hasFocus()) return;
+    const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+    if (!pad) return;
+    const x = pad.axes[0] || 0;
+    const now = { left: pressed(pad.buttons[14]) || x < -0.5, right: pressed(pad.buttons[15]) || x > 0.5, a: pressed(pad.buttons[0]) };
+    if (now.left && !held.left) pick(at - 1, { focus: tryBox.contains(document.activeElement) });
+    if (now.right && !held.right) pick(at + 1, { focus: tryBox.contains(document.activeElement) });
+    if (now.a && !held.a) location.href = links[at].href;
+    held = now;
+    loop = requestAnimationFrame(poll);
+  }
+  const start = () => { if (!loop && visible) loop = requestAnimationFrame(poll); };
+  addEventListener('gamepadconnected', start);
+  if (IO) new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }, { threshold: 0.5 }).observe(tryBox);
+}
 
 async function download() {
   try {
@@ -250,8 +335,7 @@ async function shelf() {
   const verified = c && Array.isArray(c.ports) ? c.ports : [];
   let items = [];
   try {
-    const r = await fetch('img/games/index.json');
-    const idx = r.ok ? await r.json() : {};
+    const idx = await artIndex;
     items = Object.entries(idx)
       .filter(([, a]) => a && a.cover && /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(a.cover.src || ''))
       .map(([slug, a]) => ({ slug, src: a.cover.src }))
@@ -356,6 +440,7 @@ async function donations() {
 
 download();
 ports();
+tryShelf();
 shelf();
 news();
 donations();
