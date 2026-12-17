@@ -170,6 +170,9 @@ struct GameView {
     system: Option<&'static str>,
     /// Emulated game: the name of the emulator that opens it.
     emulator: Option<String>,
+    /// Port whose project GitHub says is gone (deleted, private or blocked): the game page says
+    /// so calmly, and there are no update notices.
+    gone: Option<github::Gone>,
 }
 
 /// The cover shown for a game, in order: the player's choice, their own files, a download.
@@ -241,6 +244,8 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
         },
         _ => false,
     };
+    let gone = entry.as_ref().and_then(|e| e.gone);
+    let update_available = update_available && gone.is_none();
 
     let (cover, cover_source) = pick_cover(state, &game.id, files::cover(game, dir.as_deref().filter(|_| installed)));
 
@@ -308,6 +313,7 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
         background: profile_background(state, game.id.as_str()),
         system: None,
         emulator: None,
+        gone,
     }
 }
 
@@ -366,6 +372,7 @@ fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
         install_dir: if community { Some(entry.install_dir.clone()) } else { exe.map(|p| p.display().to_string()).or_else(|| entry.store.as_ref().map(|_| entry.install_dir.clone())) },
         version: entry.version.clone().filter(|_| community),
         update_available: !entry.ignore_updates
+            && entry.gone.is_none()
             && latest.is_some()
             && latest != entry.version
             && latest != entry.skipped_version
@@ -396,6 +403,7 @@ fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
         background: profile_background(state, id),
         system: None,
         emulator: None,
+        gone: entry.gone.filter(|_| community),
     }
 }
 
@@ -814,8 +822,18 @@ async fn check_updates(app: AppHandle) -> Vec<GameView> {
         let _ = catalog_sync::refresh(&dir).await;
     }
     for game in catalog::games() {
-        if let Ok(release) = github::latest(game).await {
-            app.state::<AppState>().latest.lock().unwrap().insert(game.id.to_string(), release);
+        let in_library = app.state::<AppState>().library.lock().unwrap().games.contains_key(game.id.as_str());
+        match github::latest(game).await {
+            Ok(release) => {
+                app.state::<AppState>().latest.lock().unwrap().insert(game.id.to_string(), release);
+                mark_gone(&app.state::<AppState>(), &game.id, github::RepoState::There);
+            }
+            // Only for ports in the library: one more request, to the repository itself.
+            Err(_) if in_library => {
+                let answer = github::repo_state(&game.repo).await;
+                mark_gone(&app.state::<AppState>(), &game.id, answer);
+            }
+            Err(_) => {}
         }
     }
     // Community ports in the library: one GitHub call each.
@@ -830,12 +848,34 @@ async fn check_updates(app: AppHandle) -> Vec<GameView> {
         .filter_map(|(id, e)| Some((id.clone(), e.repo.clone()?)))
         .collect();
     for (id, repo) in community_ports {
-        if let Ok(Some(r)) = community::latest_release(&repo).await {
+        let answer = community::latest_release(&repo).await;
+        let state = match &answer {
+            Ok(_) => github::RepoState::There,
+            Err(_) => github::repo_state(&repo).await,
+        };
+        mark_gone(&app.state::<AppState>(), &id, state);
+        if let Ok(Some(r)) = answer {
             let release = github::Release { tag: r.tag, published: r.published, asset_url: String::new(), asset_size: 0, sha256_url: None, sha256: None };
             app.state::<AppState>().latest.lock().unwrap().insert(id, release);
         }
     }
     get_library(app)
+}
+
+/// Keeps a port's "saiu do GitHub" mark as GitHub answered (github::next_gone: no connection
+/// changes nothing). The library is saved only when the mark changed.
+fn mark_gone(state: &AppState, id: &str, answer: github::RepoState) {
+    let changed = {
+        let mut lib = state.library.lock().unwrap();
+        let Some(entry) = lib.games.get_mut(id) else { return };
+        let next = github::next_gone(entry.gone, answer, library::now());
+        let changed = next != entry.gone;
+        entry.gone = next;
+        changed
+    };
+    if changed {
+        let _ = save(state);
+    }
 }
 
 // Dialogs block until closed: only call these from async commands, never the main thread.
@@ -1490,6 +1530,36 @@ const APP_REPO: &str = "recomphub-app/recomphub";
 /// Where the project goes when the GitHub organization and repository take the new name
 /// (decision 63); GitHub then sends the old address there.
 const APP_REPO_NEXT: &[&str] = &["shelfport-app/shelfport", "blackflag-app/blackflag"];
+
+/// The longest address the draft of "Contar como foi" may have; GitHub refuses much longer ones.
+const DRAFT_URL_MAX: usize = 7000;
+
+/// "Contar como foi" (decision 110): a new issue on Shelfport's own GitHub, filled in with the
+/// report the player has just read on the session summary. Always this repository, never a
+/// port's: the port's authors did not ask for reports from a launcher. The text is cut, whole
+/// characters only, until the address fits.
+fn report_draft_url(title: &str, body: &str) -> String {
+    let base = format!("https://github.com/{APP_REPO}/issues/new");
+    let title: String = title.chars().take(120).collect();
+    let mut text: String = body.chars().take(3000).collect();
+    loop {
+        let url = reqwest::Url::parse_with_params(&base, &[("title", title.as_str()), ("body", text.as_str())])
+            .map(|u| u.to_string())
+            .unwrap_or_else(|_| base.clone());
+        let n = text.chars().count();
+        if url.len() <= DRAFT_URL_MAX || n == 0 {
+            return url;
+        }
+        text = text.chars().take(n * 9 / 10).collect();
+    }
+}
+
+/// Opens the draft in the browser. Nothing is sent by Shelfport: GitHub shows the text, and the
+/// player decides there whether to publish it.
+#[tauri::command]
+fn open_report_draft(app: AppHandle, title: String, body: String) -> Result<(), String> {
+    app.opener().open_url(report_draft_url(&title, &body), None::<&str>).map_err(|e| e.to_string())
+}
 
 /// A release page of this project, under the current or the next name.
 fn release_page(url: &str) -> bool {
@@ -2371,9 +2441,32 @@ pub(crate) fn save_sources(state: &AppState, id: &str) -> Vec<(String, PathBuf)>
 struct BackupEvent {
     id: String,
     title: String,
-    /// "created", "unchanged", "ludusavi" or "error"
+    /// "created", "unchanged", "empty", "synced", "sync_error", "ludusavi", "ludusavi_error" or "error"
     result: &'static str,
+    /// What the toast says; empty when there is nothing to tell aloud.
     message: String,
+}
+
+/// What the page hears about the backup made when a game closes. Every outcome is told, so the
+/// session summary (decision 110) can say whether the saves are safe; "unchanged" (the same as
+/// the newest backup) and "empty" (no save yet) carry no message, so no toast.
+fn backup_news(made: &Result<autosave::Made, String>, title: &str) -> (&'static str, String) {
+    match made {
+        Ok(autosave::Made::Created(_)) => ("created", format!("Backup dos saves de {title} feito.")),
+        Ok(autosave::Made::Unchanged) => ("unchanged", String::new()),
+        Ok(autosave::Made::Empty) => ("empty", String::new()),
+        Err(e) => ("error", format!("{title}: {e}")),
+    }
+}
+
+/// The copy of the newest backup for the player's other PCs. Its failure is "sync_error", not
+/// "error": the backup on this PC was made (or was already there), only the copy failed.
+fn sync_news(pushed: &Result<bool, String>, title: &str) -> Option<(&'static str, String)> {
+    match pushed {
+        Ok(true) => Some(("synced", format!("Save de {title} enviado para os seus outros PCs."))),
+        Ok(false) => None,
+        Err(e) => Some(("sync_error", format!("O save de {title} está guardado neste PC, mas não foi para os seus outros PCs: {e}"))),
+    }
 }
 
 /// After a session: a backup of the saves (when they changed), and for PC games, Ludusavi's
@@ -2389,17 +2482,13 @@ pub(crate) fn backup_after_session(app: AppHandle, id: String) {
         };
         let sources = save_sources(&state, &id);
         if settings.auto_backup && !sources.is_empty() {
-            match autosave::make(&state.auto_root, &id, &sources, "ao fechar o jogo", settings.backup_keep as usize, library::now()) {
-                Ok(autosave::Made::Created(_)) => emit("created", format!("Backup dos saves de {title} feito.")),
-                Ok(_) => {}
-                Err(e) => emit("error", format!("{title}: {e}")),
-            }
+            let made = autosave::make(&state.auto_root, &id, &sources, "ao fechar o jogo", settings.backup_keep as usize, library::now());
+            let (result, message) = backup_news(&made, &title);
+            emit(result, message);
             // And the copy for the player's other PCs, when a shared folder is chosen.
             if let Some(shared) = sync_config(&state).folder() {
-                match sync::push(&shared, &state.auto_root, &id, &sync::pc_name()) {
-                    Ok(true) => emit("synced", format!("Save de {title} enviado para os seus outros PCs.")),
-                    Ok(false) => {}
-                    Err(e) => emit("error", format!("{title}: {e}")),
+                if let Some((result, message)) = sync_news(&sync::push(&shared, &state.auto_root, &id, &sync::pc_name()), &title) {
+                    emit(result, message);
                 }
             }
         }
@@ -2408,7 +2497,8 @@ pub(crate) fn backup_after_session(app: AppHandle, id: String) {
                 match ludusavi_backup_now(&state, &id, &exe) {
                     Ok(o) if o.processed => emit("ludusavi", format!("Ludusavi: backup de {} ({} arquivo(s)).", o.name, o.files)),
                     Ok(_) => {}
-                    Err(e) => emit("error", format!("Ludusavi, {title}: {e}")),
+                    // Its own word: Shelfport's backup above may be fine.
+                    Err(e) => emit("ludusavi_error", format!("Ludusavi, {title}: {e}")),
                 }
             }
         }
@@ -5840,6 +5930,7 @@ pub fn run() {
             rename_game,
             set_tags,
             open_link,
+            open_report_draft,
             emu_overview,
             emu_install,
             emu_check_updates,
@@ -5976,6 +6067,38 @@ mod tests {
         assert!(super::help_page("https://www.nvidia.com/pt-br/drivers/"));
         assert!(super::help_page(super::pcinfo::VC_PAGE));
         assert!(!super::help_page("https://github.com/settings/tokens"));
+    }
+
+    #[test]
+    fn report_draft_goes_to_shelfport_only() {
+        let url = super::report_draft_url("Relato: Banjo & co #1", "Como rodou: bem?\nPlaca: GTX 1660 (driver 560.94)\n100% = ok");
+        assert!(url.starts_with(&format!("https://github.com/{}/issues/new?", super::APP_REPO)));
+        let parsed = reqwest::Url::parse(&url).unwrap();
+        assert_eq!(parsed.host_str(), Some("github.com"));
+        let q: std::collections::HashMap<String, String> = parsed.query_pairs().into_owned().collect();
+        assert_eq!(q["title"], "Relato: Banjo & co #1");
+        assert_eq!(q["body"], "Como rodou: bem?\nPlaca: GTX 1660 (driver 560.94)\n100% = ok");
+        // A very long text is cut until the address fits, whole characters only.
+        let long = super::report_draft_url("t", &"ação ".repeat(2000));
+        assert!(long.len() <= super::DRAFT_URL_MAX);
+        let body = reqwest::Url::parse(&long).unwrap().query_pairs().find(|(k, _)| k == "body").unwrap().1.into_owned();
+        assert!(!body.is_empty() && "ação ".repeat(2000).starts_with(&body));
+    }
+
+    #[test]
+    fn every_backup_outcome_is_told() {
+        use super::autosave::{BackupInfo, Made};
+        let info = BackupInfo { file: "a.zip".into(), created: 1, reason: "ao fechar o jogo".into(), files: 1, bytes: 1, locked: false };
+        assert_eq!(super::backup_news(&Ok(Made::Created(info)), "Banjo"), ("created", "Backup dos saves de Banjo feito.".to_string()));
+        assert_eq!(super::backup_news(&Ok(Made::Unchanged), "Banjo"), ("unchanged", String::new()));
+        assert_eq!(super::backup_news(&Ok(Made::Empty), "Banjo"), ("empty", String::new()));
+        assert_eq!(super::backup_news(&Err("disco cheio".into()), "Banjo"), ("error", "Banjo: disco cheio".to_string()));
+        // The copy for the other PCs failing is told apart: the backup here is fine.
+        assert_eq!(super::sync_news(&Ok(false), "Banjo"), None);
+        assert_eq!(super::sync_news(&Ok(true), "Banjo").unwrap().0, "synced");
+        let (kind, text) = super::sync_news(&Err("pasta fora do ar".into()), "Banjo").unwrap();
+        assert_eq!(kind, "sync_error");
+        assert!(text.contains("Banjo") && text.contains("pasta fora do ar"));
     }
 
     #[test]

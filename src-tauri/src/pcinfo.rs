@@ -293,13 +293,34 @@ pub fn parse_gpu_preference(v: &str) -> Option<u8> {
     v.split(';').find_map(|part| part.trim().strip_prefix("GpuPreference=")).and_then(|n| n.parse().ok()).filter(|n| *n <= 2)
 }
 
+/// Changes only the GpuPreference part: the same value keeps the other per-game graphics options
+/// Windows stores with it (Auto HDR, optimizations for windowed games, "SwapEffectUpgradeEnable=1;").
 pub fn set_gpu_preference(exe: &std::path::Path, pref: u8) -> Result<(), String> {
-    let name = exe.display().to_string();
-    match pref {
-        0 => reg::delete_user_value(GPU_PREF_KEY, &name),
-        1 | 2 => reg::set_user_string(GPU_PREF_KEY, &name, &format!("GpuPreference={pref};")),
-        _ => Err("Opção inválida.".into()),
+    if pref > 2 {
+        return Err("Opção inválida.".into());
     }
+    let name = exe.display().to_string();
+    let old = reg::get_string(Root::User, GPU_PREF_KEY, &name).unwrap_or_default();
+    let new = with_gpu_preference(&old, pref);
+    if new.is_empty() {
+        if old.is_empty() { Ok(()) } else { reg::delete_user_value(GPU_PREF_KEY, &name) }
+    } else {
+        reg::set_user_string(GPU_PREF_KEY, &name, &new)
+    }
+}
+
+/// The value with GpuPreference set to `pref` (0 takes it out), every other option kept in order.
+pub fn with_gpu_preference(old: &str, pref: u8) -> String {
+    let mut parts: Vec<String> = old
+        .split(';')
+        .map(str::trim)
+        .filter(|p| !p.is_empty() && !p.starts_with("GpuPreference="))
+        .map(String::from)
+        .collect();
+    if pref != 0 {
+        parts.push(format!("GpuPreference={pref}"));
+    }
+    parts.iter().map(|p| format!("{p};")).collect()
 }
 
 /// The video cards and their driver versions, to notice a driver update.
@@ -398,6 +419,16 @@ mod tests {
         assert_eq!(parse_gpu_preference("SwapEffectUpgradeEnable=1;GpuPreference=1;"), Some(1));
         assert_eq!(parse_gpu_preference("GpuPreference=9;"), None);
         assert_eq!(parse_gpu_preference(""), None);
+    }
+
+    #[test]
+    fn gpu_preference_keeps_other_options() {
+        assert_eq!(with_gpu_preference("", 2), "GpuPreference=2;");
+        assert_eq!(with_gpu_preference("GpuPreference=1;", 0), "");
+        assert_eq!(with_gpu_preference("SwapEffectUpgradeEnable=1;GpuPreference=1;", 2), "SwapEffectUpgradeEnable=1;GpuPreference=2;");
+        assert_eq!(with_gpu_preference("SwapEffectUpgradeEnable=1;GpuPreference=2;AutoHDREnable=1;", 0), "SwapEffectUpgradeEnable=1;AutoHDREnable=1;");
+        assert_eq!(with_gpu_preference("AutoHDREnable=1;", 1), "AutoHDREnable=1;GpuPreference=1;");
+        assert_eq!(parse_gpu_preference(&with_gpu_preference("SwapEffectUpgradeEnable=1;", 2)), Some(2));
     }
 
     #[test]

@@ -204,6 +204,7 @@ function boxBackHtml(g) {
   if (known && m.released) facts.push(['Lançamento', new Date(m.released * 1000).getFullYear()]);
   if (known && m.genres && m.genres.length) facts.push(['Gênero', esc(m.genres.slice(0, 2).join(', '))]);
   if (g.version) facts.push(['Versão', esc(g.version)]);
+  if (g.gone) facts.push(['Projeto', 'fora do GitHub']);
   return `
     <div class="gbox-back"${c.band ? ` style="--bb:${c.band[0]};--bf:${c.band[1]}"` : ''}>
       ${c.band ? `<div class="gbox-band"><span>${esc(c.band[2])}</span></div>` : ''}
@@ -257,8 +258,17 @@ function flipBox() {
   boxFlipped[openId] = !boxFlipped[openId];
   tvSound('flip');
   b.classList.toggle('flipped', boxFlipped[openId]);
-  const btn = document.querySelector('#detail [data-act="box-flip"]');
-  if (btn) btn.textContent = b.classList.contains('flipped') ? 'Ver a frente' : 'Virar a caixa';
+  const label = b.classList.contains('flipped') ? 'Ver a frente' : 'Virar a caixa';
+  const btn = document.querySelector('#detail .cover-actions [data-act="box-flip"]');
+  if (btn) btn.textContent = label;
+  const circle = document.querySelector('#detail .stage-circle[data-act="box-flip"]');
+  if (circle) {
+    // Through the dictionary, as the page's own text: the attributes are set by hand here.
+    const said = window.i18n ? i18n.t(label) : label;
+    circle.setAttribute('aria-label', said);
+    circle.title = said;
+    circle.setAttribute('aria-pressed', String(b.classList.contains('flipped')));
+  }
   return true;
 }
 
@@ -994,10 +1004,83 @@ function playRow(g, what) {
       <p class="muted">O tempo é contado enquanto ${what} estiver aberto e salvo a cada 30 segundos.</p>`;
   }
   return `
-    ${resumeBox(g)}
-    <div class="row">
+    <div class="row play-row">
       <button class="primary play" data-act="play" ${g.status !== 'ready' ? 'disabled' : ''}>Jogar</button>
+      ${stageCircles(g)}
     </div>`;
+}
+
+// Beside Jogar, as the round button beside it on the Início: favorite and, with boxes, the box's back.
+function stageCircles(g) {
+  if (!g.in_library) return '';
+  const star = g.favorite
+    ? '<path class="fill" d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'
+    : '<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>';
+  const fav = g.favorite ? 'Tirar dos favoritos' : 'Favoritar';
+  return `
+      <button class="stage-circle" data-act="favorite" data-v="circle" aria-pressed="${g.favorite ? 'true' : 'false'}" title="${fav}" aria-label="${fav}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${star}</svg></button>
+      ${boxesOn() ? `<button class="stage-circle" data-act="box-flip" data-v="circle" title="${boxFlipped[g.id] ? 'Ver a frente' : 'Virar a caixa'}" aria-label="${boxFlipped[g.id] ? 'Ver a frente' : 'Virar a caixa'}" aria-pressed="${boxFlipped[g.id] ? 'true' : 'false'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A7.5 7.5 0 0 1 18 6.2l1.5 1.6"/><path d="M19.5 3.8v4h-4"/><path d="M19.5 14.5A7.5 7.5 0 0 1 6 17.8l-1.5-1.6"/><path d="M4.5 20.2v-4h4"/></svg></button>` : ''}`;
+}
+
+// ---- Página do jogo em palco (decisão 111): cards under Jogar, each leading to its tab ----
+
+// The locked achievement closest to its goal (hidden ones stay hidden).
+function nearestAchievement(c) {
+  const open = c.list.filter((a) => !a.unlocked_at && !a.hidden && a.goal > 0);
+  open.sort((a, b) => b.value / b.goal - a.value / a.goal);
+  return open[0] || null;
+}
+
+function activityRow(g) {
+  if (!g.in_library) return '';
+  const cards = [];
+  const card = (v, k, body, extra = '') => `
+    <button class="act-card" data-act="page-tab" data-k="${esc(g.id)}" data-v="${v}"${extra}>${k ? `<span class="k">${k}</span>` : ''}${body}</button>`;
+  if (g.resume) {
+    const r = g.resume;
+    const old = Date.now() / 1000 - r.at > 3 * 86400;
+    cards.push(`
+    <div class="act-card note${old ? ' old' : ''}">
+      <span class="k">Onde você parou<span class="dot">${daysAgo(r.at)}</span>${r.seconds ? `<span class="dot">sessão de ${playTime(r.seconds).toLowerCase()}</span>` : ''}</span>
+      <p translate="no">${esc(r.text)}</p>
+      <button class="link small-text" data-act="resume-clear">Apagar recado</button>
+    </div>`);
+  }
+  const c = achCache[g.id];
+  if (c && typeof c === 'object' && Array.isArray(c.list) && c.total) {
+    const near = nearestAchievement(c);
+    if (near) {
+      const pct = Math.min(99, Math.floor((near.value / near.goal) * 100));
+      cards.push(card('conquistas', 'Conquista mais perto', `<b>${esc(near.title)}</b>
+        <span class="act-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="sub">${pct}% · ${c.unlocked} de ${c.total} ganhas</span>`));
+    } else if (c.unlocked === c.total) {
+      cards.push(card('conquistas', 'Conquistas', `<b>Todas as ${c.total}</b><span class="sub">${c.points} pontos</span>`));
+    }
+  }
+  const b = backupCache[g.id];
+  if (b && typeof b === 'object' && Array.isArray(b.backups) && (b.backups.length || (b.sources && b.sources.length))) {
+    const last = b.backups[0];
+    cards.push(card('saves', 'Último backup', last
+      ? `<b class="cap">${daysAgo(last.created)}</b><span class="sub">${b.backups.length} guardado${b.backups.length === 1 ? '' : 's'}</span>`
+      : `<b>Nenhum ainda</b><span class="sub">${b.auto_backup ? 'Feito ao fechar o jogo' : 'Backup automático desligado'}</span>`));
+  }
+  if (g.has_mods && !['not_installed', 'installing'].includes(g.status)) {
+    const m = modsState[g.id];
+    const on = m && m.view && Array.isArray(m.view.rows) ? m.view.rows.filter((r) => r.installed && r.enabled).length : null;
+    cards.push(`
+    <button class="act-card" data-act="mods-open">
+      <span class="k">Mods</span><b>${on === null ? 'Central de Mods' : on ? `${on} ligado${on === 1 ? '' : 's'}` : 'Nenhum ligado'}</b><span class="sub">Da comunidade, pela Thunderstore</span>
+    </button>`);
+  }
+  const shots = capturesCache[g.id];
+  if (Array.isArray(shots) && shots.length) {
+    const pic = shots.find((x) => x.thumb);
+    const when = new Date(shots[0].taken * 1000).toLocaleDateString('pt-BR');
+    cards.push(card('capturas', '', `${pic ? `<img src="${pic.thumb}" alt="" loading="lazy">` : ''}<span class="act-shot"><span class="k">Capturas recentes</span><b>${shots.length} no PC</b><span class="sub">a última em ${when}</span></span>`,
+      pic ? ' data-shot-card="1"' : ''));
+  }
+  if (!cards.length) return '';
+  return `<div class="act-row" role="group" aria-label="Atividade">${cards.join('')}</div>`;
 }
 
 // After "Pular esta versão": which one was skipped, and the way back.
@@ -1047,6 +1130,7 @@ function renderPcDetail(g) {
         ${crashBox(g)}
         ${pcCheckBox(g, 'bad')}
         ${pcCheckBox(g, 'warn')}
+        ${activityRow(g)}
         ${pageTabs(g.id, [
           ['geral', 'Visão geral', ''],
           ['saves', 'Saves', ''],
@@ -1604,30 +1688,193 @@ async function artChanged(g, view) {
   setGame(await call('get_game', { id: g.id }));
 }
 
-// ---- Onde eu parei: a note when the game closes, shown when you come back ----
+// ---- Fim da sessão (decisão 110): the time, what the session earned, whether the saves are
+// safe, the "Onde eu parei" note and, for ports, "Contar como foi". The note is shown when you
+// come back to the game. ----
 
 const RESUME_CHIPS = ['Num chefe', 'Explorando', 'Começando um capítulo novo', 'Fazendo missões secundárias', 'Juntando itens', 'Perto do fim'];
 const RESUME_MIN_SECONDS = 120;
-let resumeAsk = null;   // { id, title, seconds } while the question is open
+// "Contar como foi": only for ports, after a real session, once per version, never after a crash.
+const TELL_MIN_SECONDS = 600;
+const TELL_WAIT_MS = 2500;   // the crash check (lib.rs check_crash) answers within this
+const TOLD_KEY = 'shelfport-told';
+const TELL_VERDICTS = [['ok', 'Rodou bem'], ['fix', 'Rodou com ajuste'], ['bad', 'Não rodou bem']];
+let resumeAsk = null;   // the session summary while it is open (sessionOpen)
+const backupNews = {};  // id -> { result, at }: the last backup outcome lib.rs told (backup_news)
 
 function daysAgo(at) {
   const days = Math.floor((Date.now() / 1000 - at) / 86400);
   return days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
 }
 
-function resumeOpen(g, seconds) {
-  resumeAsk = { id: g.id, title: g.title, seconds };
+function toldVersions() {
+  try { return JSON.parse(localStorage.getItem(TOLD_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+function markTold(a) {
+  const told = toldVersions();
+  told[a.id] = a.version || '?';
+  try { localStorage.setItem(TOLD_KEY, JSON.stringify(told)); } catch { /* asked again next time */ }
+}
+
+function canTell(a) {
+  return (a.kind === 'port' || a.kind === 'community') && a.seconds >= TELL_MIN_SECONDS && !a.crashed
+    && toldVersions()[a.id] !== (a.version || '?');
+}
+
+// The video card people compare with: the first one that is not Windows' basic adapter.
+function pcGpu(pc) {
+  const list = (pc && pc.gpus) || [];
+  const g = list.find((x) => !/basic|microsoft/i.test(x.name)) || list[0];
+  return g ? g.name.replace(/\((R|TM)\)/gi, '').replace(/\s+/g, ' ').trim() : '';
+}
+
+const SESSION_CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+function sessionTiles(a) {
+  const tile = (k, v, tone = '', sub = '') => `
+    <div class="session-tile${tone ? ` ${tone}` : ''}"><span class="k">${k}</span><b>${v}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div>`;
+  const out = [];
+  if (a.ach === 'loading') out.push(tile('Conquistas', '…', 'wait'));
+  else if (Array.isArray(a.ach)) {
+    out.push(a.ach.length
+      ? tile('Conquistas', `+${a.ach.length} nesta sessão`, 'gold', a.ach.slice(0, 2).map((x) => esc(x.title)).join(' · '))
+      : tile('Conquistas', 'Nenhuma nova', 'quiet'));
+  }
+  const backup = {
+    loading: ['Guardando…', 'wait'],
+    created: [`${SESSION_CHECK}Backup feito`, 'ok'],
+    unchanged: [`${SESSION_CHECK}Já estavam guardados`, 'ok', 'Nada mudou desde o último backup'],
+    empty: ['Nenhum save ainda', 'quiet'],
+    off: ['Backup automático desligado', 'quiet'],
+    error: ['O backup falhou', 'bad', 'O aviso embaixo diz por quê'],
+  }[a.backup];
+  if (backup) out.push(tile('Saves', backup[0], backup[1], a.syncFailed ? 'Não foi para os outros PCs' : backup[2]));
+  out.push(tile('Total no jogo', playTime(a.total)));
+  return out.join('');
+}
+
+function sessionTellRow(a) {
+  if (a.told) return `<p class="session-told">${SESSION_CHECK}<span>${a.told}</span></p>`;
+  if (!a.tellReady || !canTell(a)) return '';
+  const gpu = pcGpu(a.pc);
+  return `
+    <div class="session-tell">
+      <p>Ajude quem tem um PC parecido com o seu.${gpu ? ` <span class="session-pc" translate="no">${esc(gpu)}</span>` : ''}</p>
+      <button class="link" data-resume="tell">Contar como foi ›</button>
+      <span class="muted small-text">Nada é enviado daqui.</span>
+    </div>`;
+}
+
+// The report the player reads before copying it or opening the draft: nothing else goes.
+function tellReport(a) {
+  const T = (s) => (window.i18n ? i18n.t(s) : s);
+  const verdict = TELL_VERDICTS.find(([k]) => k === a.tell.verdict);
+  const pc = a.pc || {};
+  const gpus = (pc.gpus || []).map((x) => `${x.name}${x.driver_version ? ` (driver ${x.driver_version})` : ''}`).join('; ');
+  const port = `${a.port || a.title}${a.version ? ` ${a.version}` : ''}`;
+  const body = [
+    `${T('Jogo')}: ${a.title}`,
+    `${T('Port')}: ${port}${a.repo ? ` (github.com/${a.repo})` : ''}`,
+    `${T('Como rodou')}: ${verdict ? T(verdict[1]) : T('(escolha acima)')}`,
+    `${T('Sessão')}: ${T(playTime(a.seconds))}`,
+    '',
+    a.tell.text.trim() || T('(sem comentário)'),
+    '',
+    `${T('Sistema')}: ${pc.windows || '—'}`,
+    `${T('Processador')}: ${pc.cpu || '—'}`,
+    `${T('Memória')}: ${pc.ram_gb ? `${pc.ram_gb} GB` : '—'}`,
+    `${T('Placa de vídeo')}: ${gpus || '—'}`,
+    `Shelfport: ${settings.version || '?'}`,
+  ].join('\n');
+  return { title: `${T('Relato')}: ${a.title} (${port})${verdict ? `, ${T(verdict[1]).toLowerCase()}` : ''}`, body };
+}
+
+function sessionTellBox(a) {
+  const t = a.tell;
+  const ready = t.verdict ? '' : 'disabled';
+  return `
+    <h3 id="tell-title">Contar como foi</h3>
+    <p class="muted">Monte o relato aqui. O Shelfport não envia nada: você copia o texto, ou abre um rascunho no GitHub do
+      Shelfport, revê e só publica se quiser, com a sua conta.</p>
+    <div class="tell-verdict" role="group" aria-label="Como rodou">${TELL_VERDICTS.map(([k, label]) =>
+      `<button class="tag" data-verdict="${k}" aria-pressed="${t.verdict === k}">${label}</button>`).join('')}</div>
+    <textarea id="tell-text" maxlength="600" rows="2" placeholder="O que você fez ou notou (opcional). Ex.: liguei o V-Sync e parou de travar.">${esc(t.text)}</textarea>
+    <span class="k">O que vai no relato</span>
+    <pre class="tell-preview" id="tell-preview">${esc(tellReport(a).body)}</pre>
+    <div class="row">
+      <button class="primary" data-tell="copy" ${ready}>Copiar o relato</button>
+      <button data-tell="github" ${ready}>Abrir rascunho no GitHub</button>
+      <button class="ghost" data-tell="back">Voltar</button>
+    </div>
+    <p class="muted small-text">O rascunho abre no GitHub do Shelfport, nunca no do port: os autores do port não pediram relatos daqui.</p>`;
+}
+
+// Only the parts that change are drawn again, so the note being typed is kept.
+// A part is drawn again only when its HTML changed; the button in focus there gets it back (or,
+// gone, the card keeps it, so the focus never falls out of the dialog).
+function sessionSlot(slot, html) {
+  if (!slot || slot._html === html) return;
+  const card = slot.closest('.session-card');
+  const had = slot.contains(document.activeElement) ? document.activeElement : null;
+  const key = had && had.dataset.resume;
+  slot._html = html;
+  slot.innerHTML = html;
+  if (!had) return;
+  const same = key && slot.querySelector(`[data-resume="${key}"]`);
+  const to = same || card.querySelector('[data-resume="save"]') || card;
+  if (document.body.classList.contains('pad-on') && to !== card) padFocus(to);
+  else to.focus({ preventScroll: true });
+}
+
+function sessionPaint(a) {
+  if (resumeAsk !== a) return;
+  const el = $('#resume');
+  sessionSlot(el.querySelector('.session-tiles'), sessionTiles(a));
+  sessionSlot(el.querySelector('.session-tell-slot'), sessionTellRow(a));
+  const box = el.querySelector('.session-tellbox');
+  const note = el.querySelector('.session-note');
+  if (a.telling && (a.crashed || a.told)) a.telling = false;
+  if (box && note && box.hidden === a.telling) {
+    const inBox = box.contains(document.activeElement);
+    box.hidden = !a.telling;
+    note.hidden = a.telling;
+    if (inBox && !a.telling) {
+      const to = el.querySelector('[data-resume="tell"]') || el.querySelector('[data-resume="save"]');
+      if (to) to.focus({ preventScroll: true });
+    }
+  }
+}
+
+function sessionOpen(g, seconds) {
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - seconds;
+  const d = diagnoses[g.id];
+  const a = {
+    id: g.id, title: g.title, seconds, start, total: g.total_seconds, kind: g.kind, version: g.version || null,
+    port: g.port_name || '', repo: g.repo || null, ach: 'loading', backup: 'loading', pc: null,
+    crashed: !!(d && typeof d === 'object' && d.at >= start - 5), tellReady: false, telling: false, tell: null, told: null,
+    syncFailed: false,
+  };
+  resumeAsk = a;
   const el = $('#resume');
   el.innerHTML = `
-    <div class="resume-card">
-      <h2>Onde você parou?</h2>
-      <p class="muted">${esc(g.title)} · sessão de ${playTime(seconds).toLowerCase()}. Um recado para você do futuro, que aparece quando voltar a este jogo.</p>
-      <div class="resume-chips">${RESUME_CHIPS.map((c) => `<button class="tag" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-      <input type="text" id="resume-text" maxlength="140" placeholder="Ex.: no chefe do trem, falta a chave azul" value="${esc((g.resume && g.resume.text) || '')}">
-      <div class="row">
-        <button class="primary" data-resume="save">Guardar recado</button>
-        <button class="ghost" data-resume="skip">Agora não</button>
+    <div class="resume-card session-card" role="dialog" aria-modal="true" aria-labelledby="session-time" tabindex="-1">
+      <p class="session-kicker"><span>Fim da sessão</span> · <span translate="no">${esc(g.title)}</span></p>
+      <h2 id="session-time" class="session-time">${playTime(seconds)}</h2>
+      <div class="session-tiles">${sessionTiles(a)}</div>
+      <div class="session-note">
+        <h3>Onde você parou?</h3>
+        <p class="muted">Um recado para você do futuro, que aparece quando voltar a este jogo.</p>
+        <div class="resume-chips">${RESUME_CHIPS.map((c) => `<button class="tag" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <input type="text" id="resume-text" maxlength="140" aria-label="Recado" placeholder="Ex.: no chefe do trem, falta a chave azul" value="${esc((g.resume && g.resume.text) || '')}">
+        <div class="row">
+          <button class="primary" data-resume="save">Guardar recado</button>
+          <button class="ghost" data-resume="skip">Agora não</button>
+        </div>
+        <div class="session-tell-slot"></div>
       </div>
+      <div class="session-tellbox" hidden></div>
     </div>`;
   el.hidden = false;
   el.querySelectorAll('[data-chip]').forEach((b) => b.addEventListener('click', () => {
@@ -1636,7 +1883,99 @@ function resumeOpen(g, seconds) {
   }));
   el.querySelector('[data-resume="save"]').addEventListener('click', resumeSave);
   el.querySelector('[data-resume="skip"]').addEventListener('click', resumeClose);
+  // The tell row and box are drawn again and again: one listener on the card for them.
+  el.querySelector('.session-card').addEventListener('click', (e) => sessionClick(a, e));
+  el.querySelector('.session-card').addEventListener('input', (e) => {
+    if (e.target.id !== 'tell-text' || !a.telling) return;
+    a.tell.text = e.target.value;
+    $('#tell-preview').textContent = tellReport(a).body;
+  });
   if (document.body.classList.contains('pad-on')) setTimeout(() => padFocus(el.querySelector('[data-chip]')), 0);
+  else el.querySelector('.session-card').focus({ preventScroll: true });
+  sessionLoad(a);
+}
+
+// Each part arrives on its own; whatever comes first is drawn first.
+function sessionLoad(a) {
+  const paint = () => sessionPaint(a);
+  invoke('get_achievements', { id: a.id })
+    .then((r) => { a.ach = ((r && r.list) || []).filter((x) => x.unlocked_at && x.unlocked_at >= a.start - 5); })
+    .catch(() => { a.ach = null; })
+    .finally(paint);
+  invoke('get_backups', { id: a.id })
+    .then((b) => {
+      if (a.backup !== 'loading') return;   // lib.rs already told
+      const heard = backupNews[a.id];
+      const newest = b && Array.isArray(b.backups) && b.backups[0];
+      if (heard && heard.at >= a.start) a.backup = heard.result;
+      else if (!b || !b.sources || !b.sources.length) a.backup = null;
+      else if (!b.auto_backup) a.backup = 'off';
+      else if (newest && newest.created >= a.start) a.backup = 'created';
+      // Otherwise the backup is still being made: the "backup" event finishes the tile.
+    })
+    .catch(() => { a.backup = null; })
+    .finally(paint);
+  setTimeout(() => {
+    if (a.backup !== 'loading') return;
+    a.backup = null;
+    paint();
+  }, 30000);
+  if (a.kind === 'port' || a.kind === 'community') {
+    invoke('get_pc_info', { refresh: false }).then((p) => { a.pc = (p && p.info) || null; }).catch(() => {}).finally(paint);
+    setTimeout(() => { a.tellReady = true; paint(); }, TELL_WAIT_MS);
+  }
+}
+
+async function sessionClick(a, e) {
+  const b = e.target.closest('button');
+  if (!b || resumeAsk !== a) return;
+  if (b.dataset.resume === 'tell') {
+    // Back to the report after "Voltar": the verdict and the comment are still there.
+    a.tell = a.tell || { verdict: null, text: '' };
+    a.telling = true;
+    const box = $('#resume .session-tellbox');
+    box.innerHTML = sessionTellBox(a);
+    sessionPaint(a);
+    const first = box.querySelector(`[data-verdict="${a.tell.verdict || 'ok'}"]`);
+    if (document.body.classList.contains('pad-on')) padFocus(first);
+    else first.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (b.dataset.verdict && a.telling) {
+    a.tell.verdict = b.dataset.verdict;
+    $('#resume').querySelectorAll('[data-verdict]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('#resume').querySelectorAll('[data-tell="copy"], [data-tell="github"]').forEach((x) => (x.disabled = false));
+    $('#tell-preview').textContent = tellReport(a).body;
+    return;
+  }
+  if (!b.dataset.tell || !a.telling) return;
+  if (b.dataset.tell === 'back') {
+    a.telling = false;
+    sessionPaint(a);
+    const link = $('#resume [data-resume="tell"]');
+    if (link) (document.body.classList.contains('pad-on') ? padFocus(link) : link.focus({ preventScroll: true }));
+    return;
+  }
+  const report = tellReport(a);
+  try {
+    if (b.dataset.tell === 'copy') {
+      await navigator.clipboard.writeText(`${report.title}\n\n${report.body}`);
+      a.told = 'Relato copiado. Cole onde quiser: no GitHub do Shelfport, num fórum, para um amigo.';
+    } else {
+      await invoke('open_report_draft', { title: report.title, body: report.body });
+      a.told = 'O rascunho abriu no navegador. Ele só é publicado se você clicar em publicar lá.';
+    }
+  } catch (err) {
+    toast(String(err), true);
+    return;
+  }
+  markTold(a);
+  a.tell = null;
+  a.telling = false;
+  sessionPaint(a);
+  const save = $('#resume [data-resume="save"]');
+  if (save) (document.body.classList.contains('pad-on') ? padFocus(save) : save.focus({ preventScroll: true }));
 }
 
 function resumeClose() {
@@ -1657,18 +1996,29 @@ async function resumeSave() {
   }
 }
 
-// On the game page: the note, standing out after a few days away.
-function resumeBox(g) {
-  const r = g.resume;
-  if (!r) return '';
-  const old = Date.now() / 1000 - r.at > 3 * 86400;
-  return `
-    <div class="resume-note${old ? ' old' : ''}">
-      <span class="k">Onde você parou · ${daysAgo(r.at)}${r.seconds ? ` · sessão de ${playTime(r.seconds).toLowerCase()}` : ''}</span>
-      <p>${esc(r.text)}</p>
-      <button class="link small-text" data-act="resume-clear">Apagar recado</button>
-    </div>`;
-}
+// Esc: from the report back to the summary; from the summary, closes it (as "Agora não").
+document.addEventListener('keydown', (e) => {
+  if (!resumeAsk || $('#resume').hidden) return;
+  if (e.key === 'Tab') {
+    const card = $('#resume .session-card');
+    const all = [...card.querySelectorAll(FOCUSABLE)].filter(isShown);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? all[all.length - 1] : all[i - 1]) : (i < 0 || i === all.length - 1 ? all[0] : all[i + 1]);
+    next.focus();
+    e.preventDefault();
+    return;
+  }
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (resumeAsk.telling) {
+    const back = $('#resume [data-tell="back"]');
+    if (back) back.click();
+  } else {
+    resumeClose();
+  }
+}, true);
 
 // ---- Perfis ----
 
@@ -1827,6 +2177,12 @@ function profileLookHtml(x) {
     <label class="check"><input type="checkbox" id="look-motion" ${l.motion !== false ? 'checked' : ''}> Animações (capas que crescem, telas que deslizam).</label>
     <label class="check"><input type="checkbox" id="look-sounds" ${l.sounds !== false ? 'checked' : ''}> Sons e vibração do controle no Modo TV.</label>
     <label class="check"><input type="checkbox" id="look-tv" ${l.start_tv ? 'checked' : ''}> Abrir direto no Modo TV.</label>
+    <div class="look-grid">
+      <label>Protetor de tela no Modo TV <select id="look-saver">${[[0, 'Desligado'], [2, 'Depois de 2 minutos'], [5, 'Depois de 5 minutos'], [10, 'Depois de 10 minutos']]
+        .map(([v, label]) => opt(String(v), label, String(l.screensaver || 0))).join('')}</select></label>
+    </div>
+    <label class="check"><input type="checkbox" id="look-saver-favs" ${l.screensaver_favs ? 'checked' : ''}> No protetor de tela, só os favoritos.</label>
+    <p class="muted small-text">O protetor passa a arte dos jogos jogados por último quando ninguém mexe no Modo TV, sem jogo aberto. Qualquer botão tira o protetor, sem fazer mais nada.</p>
     <p class="muted">Abas que aparecem:</p>
     <div class="tags-edit">${Object.entries(TAB_NAMES).filter(([k]) => k !== 'all').map(([k, v]) =>
       `<label class="check inline"><input type="checkbox" class="look-tab" value="${k}" ${(l.hidden_tabs || []).includes(k) ? '' : 'checked'}> ${v}</label>`).join('')}</div>`;
@@ -1847,6 +2203,8 @@ function lookFromForm() {
     banner_pos: $('#look-banner-pos') ? $('#look-banner-pos').value : 'center',
     banner_home: $('#look-banner-home').checked,
     page_bg: $('#look-page-bg').value,
+    screensaver: Number($('#look-saver').value) || 0,
+    screensaver_favs: $('#look-saver-favs').checked,
   };
 }
 
@@ -2638,9 +2996,6 @@ function decorateMeta(g) {
   const detail = document.querySelector('#detail .detail');
   if (!detail) return;
   const m = metaCache[g.id];
-  // The profile's own background for the game (Minhas capas) comes before the downloaded banner.
-  const hero = g.background || (m && m.banner);
-  if (hero) detail.insertAdjacentHTML('beforebegin', `<img class="hero" src="${hero}" alt="">`);
   const geral = document.querySelector('#pane-geral');
   if (geral) geral.insertAdjacentHTML('afterbegin', aboutBox(g));
 }
@@ -2798,6 +3153,56 @@ function pcCheckBox(g, which = 'bad') {
     </div>`;
 }
 
+// ---- Avisos em três tons (ideias R6 e R7 da rodada de 16/12/2026) ----
+// One box, three moods, told apart by words first and colour second: `calm` (all is well, just so
+// you know: no coloured edge), `action` (something to do, one button) and `error` (the game
+// broke: the red of before). The icons are ours.
+const NOTICE_ICONS = {
+  calm: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".9" class="fill"/>',
+  action: '<path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.4"/><circle cx="12" cy="17" r=".9" class="fill"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  // a closed box, its lid taped: the project packed up and left
+  closed: '<path d="M3.5 8 12 3.8 20.5 8v8.6L12 20.8l-8.5-4.2z"/><path d="M3.5 8 12 12.2 20.5 8M12 12.2v8.6"/><path d="m7.6 5.9 8.6 4.2"/>',
+};
+
+function noticeBox({ tone = 'calm', icon = null, title, body = '', actions = '', extra = '' }) {
+  return `
+    <div class="box notice" data-tone="${tone}">
+      <svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS[icon || tone]}</svg>
+      <div class="notice-body">
+        <h3>${title}</h3>
+        ${body}
+        ${actions ? `<div class="row">${actions}</div>` : ''}
+        ${extra}
+      </div>
+    </div>`;
+}
+
+// R6: the project left GitHub (lib.rs check_updates marks it only on GitHub's own 404 or 451,
+// never on a failed connection). Calm: nothing broke here.
+function goneDay(g) {
+  return new Date(g.gone.since * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function goneBox(g) {
+  if (!g.gone || !g.in_library) return '';
+  const b = backupCache[g.id];
+  const last = b && typeof b === 'object' && Array.isArray(b.backups) && b.backups[0];
+  const hasSaves = !!(b && typeof b === 'object' && Array.isArray(b.sources) && b.sources.length);
+  const what = g.gone.blocked
+    ? `O Shelfport notou em ${goneDay(g)} que o GitHub bloqueou o acesso à página do projeto.`
+    : `O Shelfport notou em ${goneDay(g)} que a página do projeto não está mais no GitHub: foi apagada ou ficou privada.`;
+  return noticeBox({
+    tone: 'calm',
+    icon: 'closed',
+    title: g.gone.blocked ? 'O projeto deste port foi bloqueado no GitHub' : 'O projeto deste port saiu do GitHub',
+    body: `<p>${what}</p>
+      <p>O que você instalou continua funcionando${last ? `, e o último backup dos saves é de ${sessionDate(last.created)}` : ''}.
+        Não haverá mais versões novas por aqui.</p>`,
+    actions: `${hasSaves ? '<button data-act="backup-now">Fazer backup agora</button>' : ''}${hasSaves || last ? '<button class="ghost" data-act="backup-folder">Abrir pasta dos backups</button>' : ''}`,
+  });
+}
+
 function lostFilesBox(g) {
   if (!g.lost_files) return '';
   return `
@@ -2829,6 +3234,11 @@ listen('crash', (e) => {
   const d = e.payload;
   diagnoses[d.id] = d;
   delete shaderInfo[d.id];
+  // The game broke: the session summary does not ask how it ran (the error box has the report).
+  if (resumeAsk && resumeAsk.id === d.id) {
+    resumeAsk.crashed = true;
+    sessionPaint(resumeAsk);
+  }
   const g = games.find((x) => x.id === d.id);
   toast(`${g ? g.title : d.id} fechou com erro. A página do jogo diz o que tentar.`, true);
   if (openId === d.id) render();
@@ -2852,23 +3262,23 @@ function crashBox(g) {
   const when = new Date(d.at * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const items = d.findings.map((f) =>
     `<li class="${f.level === 'bad' ? 'bad-text' : ''}">${esc(f.text)}${f.action ? crashAction(f.action) : ''}</li>`).join('');
-  return `
-    <div class="box ${bad ? 'bad' : 'warn'}">
-      <h3>${d.code || (d.seconds !== null && d.seconds !== undefined) ? 'O jogo fechou com erro' : 'Procura de erros'}</h3>
-      <p class="muted">${esc(when)}${d.code ? ` · código ${esc(d.code)}` : ''}${d.module ? ` em ${esc(d.module)}` : ''}</p>
+  // Red only when the game broke; a scan that found something to look at asks for action.
+  return noticeBox({
+    tone: bad ? 'error' : 'action',
+    title: d.code || (d.seconds !== null && d.seconds !== undefined) ? 'O jogo fechou com erro' : 'Procura de erros',
+    body: `<p class="muted">${esc(when)}${d.code ? ` · código ${esc(d.code)}` : ''}${d.module ? ` em ${esc(d.module)}` : ''}</p>
       <ul>${items}</ul>
       <details>
         <summary>Relatório para pedir ajuda</summary>
         <p class="muted">Copie e cole numa issue no GitHub do port. O nome da sua pasta de usuário é escondido; confira o texto antes de enviar.</p>
         <pre class="crash-report">${esc(d.report)}</pre>
-      </details>
-      <div class="row">
+      </details>`,
+    actions: `
         <button data-act="crash-copy">Copiar relatório</button>
         <button class="ghost" data-act="report-zip">Salvar em .zip</button>
         <button class="ghost" data-act="project">Abrir o GitHub do port</button>
-        <button class="ghost" data-act="crash-dismiss">Dispensar</button>
-      </div>
-    </div>`;
+        <button class="ghost" data-act="crash-dismiss">Dispensar</button>`,
+  });
 }
 
 const shaderInfo = {};   // id -> 'loading' | null | {bytes, files, first_time, driver_changed, backup}
@@ -3233,6 +3643,7 @@ function renderDetail() {
   if (g.kind === 'pc_game' || g.kind === 'emulated') renderPcDetail(g);
   else if (g.kind === 'community') renderCommunityDetail(g);
   else renderPortDetail(g);
+  decorateStage(g);
   decorateMeta(g);
   decorateProgress(g);
   decorateBackups(g);
@@ -3244,6 +3655,22 @@ function renderDetail() {
   document.querySelectorAll('#detail [data-act]').forEach((el) =>
     el.addEventListener('click', () => act(el.dataset.act, g, el)));
   bindEmuGameBox(g);
+}
+
+// The game's art fills the window under the bar, as on the Início (decisão 111): the profile's own
+// background (Minhas capas) first, then the downloaded banner; a game with only a cover gets it
+// blurred, as the Início does with posters. It fades in only when the page opens, not on redraws.
+let stageId = null;
+function decorateStage(g) {
+  const m = metaCache[g.id];
+  const wide = [g.background, m && typeof m === 'object' ? m.banner : null].find((u) => u && !u.startsWith('data:image/svg'));
+  const art = wide || realArt(g);
+  const fresh = stageId !== g.id;
+  stageId = g.id;
+  if (!art) return;
+  $('#detail').insertAdjacentHTML('afterbegin', `
+    <div class="stage-art${wide ? '' : ' poster'}${fresh ? ' enter' : ''}" style="background-image:url('${art}')" aria-hidden="true"></div>
+    <div class="stage-scrim" aria-hidden="true"></div>`);
 }
 
 const versions = {};   // id -> 'loading' | [{tag, published, size}] while "Escolher versão" is open
@@ -3304,6 +3731,7 @@ function renderPortDetail(g) {
     const filesOk = g.files && g.files.ok && !(picked && !picked.ok);
     main += playRow(g, 'o port');
     main += folderLine(g);
+    main += goneBox(g);
     if (g.update_available) {
       main += `
         <div class="box warn">
@@ -3317,6 +3745,7 @@ function renderPortDetail(g) {
     main += crashBox(g);
     main += pcCheckBox(g, 'bad');
     if (!filesOk) main += filesBox(g);
+    main += activityRow(g);
     main += pageTabs(g.id, [
       ['geral', 'Visão geral', ''],
       ...(g.has_mods ? [['mods', 'Mods', modsBox(g)]] : []),
@@ -3336,11 +3765,11 @@ function renderPortDetail(g) {
     <button class="ghost back" data-act="back">${emuReturn === g.id ? `← ${esc(emuShort(emuById(emuTab) || { name: 'Emuladores' }))}`
       : g.in_library ? '← Biblioteca' : '← Instalar ports'}</button>
     <div class="detail">
-      <div>${coverColumn(g)}${factsHtml(g.repo, g.in_library ? '' : g.needs)}</div>
+      <div>${coverColumn(g)}${factsHtml(g.repo, g.in_library ? '' : g.needs, g.gone)}</div>
       <div>
         <h2>${esc(g.title)}</h2>
-        <div class="credit">Port <b>${esc(g.port_name)}</b>, feito por ${esc(g.port_authors)} ·
-          <button class="link" data-act="project">página do projeto</button></div>
+        <div class="credit">Port <b>${esc(g.port_name)}</b>, feito por ${esc(g.port_authors)}${g.gone ? '' : ` ·
+          <button class="link" data-act="project">página do projeto</button>`}</div>
         <div>${chips(g)}</div>
         <div class="stats">
           <div><div class="k">Tempo de jogo</div><div class="v">${playTime(g.total_seconds)}</div></div>
@@ -3354,6 +3783,9 @@ function renderPortDetail(g) {
 
 function render() {
   const inDetail = openId !== null;
+  const stage = inDetail && games.some((x) => x.id === openId);
+  document.body.classList.toggle('stage-on', stage);
+  if (!stage) stageId = null;
   $('#library').hidden = inDetail;
   $('#detail').hidden = !inDetail;
   if (inDetail || tab === 'community' || tab === 'discover') renderHome();
@@ -4261,6 +4693,16 @@ async function act(action, g, el) {
     case 'page-tab':
       pageTab[el.dataset.k] = el.dataset.v;
       render();
+      // From an activity card: down to the tab it opened, its button in focus.
+      if (el.classList.contains('act-card')) {
+        const tabBtn = document.querySelector(`#detail .page-tabs [data-v="${CSS.escape(el.dataset.v)}"]`);
+        if (tabBtn) {
+          const still = document.body.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+          tabBtn.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+          if (document.body.classList.contains('pad-on')) padFocus(tabBtn);
+          else tabBtn.focus({ preventScroll: true });
+        }
+      }
       break;
     case 'lang-pt':
     case 'lang-en':
@@ -4465,7 +4907,7 @@ listen('session', async (e) => {
   if (state === 'ended' && seconds > 0) {
     const g = games.find((x) => x.id === id);
     toast(`Sessão de ${playTime(seconds).toLowerCase()} somada a ${g ? g.title : id}.`);
-    if (g && seconds >= RESUME_MIN_SECONDS) resumeOpen(g, seconds);
+    if (g && seconds >= RESUME_MIN_SECONDS) sessionOpen(g, seconds);
   }
 });
 
@@ -4496,13 +4938,43 @@ listen('stores', async (e) => {
 listen('achievement', (e) => {
   const { id, game, unlocked, complete } = e.payload;
   for (const a of unlocked) toast(`🏆 Conquista: ${a.title} (${game}, ${a.points} pts)`);
+  // Unlocked while the session summary is open: it counts them too.
+  const sum = resumeAsk;
+  if (sum && sum.id === id && Array.isArray(sum.ach)) {
+    for (const a of unlocked) if (!sum.ach.some((x) => x.key === a.key)) sum.ach.push(a);
+    sessionPaint(sum);
+  }
   if (complete) toast(`💯 Todas as conquistas de ${game}!`);
   delete achCache[id];
   if (openId === id) render();
 });
 listen('backup', (e) => {
   const { id, result, message } = e.payload;
-  toast(message, result === 'error');
+  // "unchanged" and "empty" come without a message: only the session summary hears them.
+  if (message) toast(message, /error$/.test(result));
+  if (result === 'sync_error') {
+    // lib.rs sync_news: the backup on this PC is fine (made, or the same as before); only the
+    // copy for the other PCs failed, and the toast says so.
+    if (resumeAsk && resumeAsk.id === id) {
+      resumeAsk.syncFailed = true;
+      sessionPaint(resumeAsk);
+    }
+  } else if (result !== 'synced') {
+    // Ludusavi failing says nothing of Shelfport's own backup: it marks the tile only when no
+    // other backup was told this session (Ludusavi alone, with automatic backup off).
+    const heard = backupNews[id];
+    const was = resumeAsk && resumeAsk.id === id ? resumeAsk.backup
+      : heard && Date.now() / 1000 - heard.at < 120 ? heard.result : null;
+    const kept = result === 'ludusavi_error' && ['created', 'unchanged', 'empty'].includes(was);
+    const kind = result === 'ludusavi' ? 'created' : result === 'ludusavi_error' ? 'error' : result;
+    if (!kept) {
+      backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
+      if (resumeAsk && resumeAsk.id === id) {
+        resumeAsk.backup = kind;
+        sessionPaint(resumeAsk);
+      }
+    }
+  }
   delete syncCache[id];
   reloadBackups(id);
 });
@@ -4555,7 +5027,10 @@ let communityAutoAt = 0;       // when opening the tab last asked for a newer li
 // when asked for), and ports that just came in are announced.
 function takeCommunity(d) {
   if (!d || !Array.isArray(d.items)) return communityData;
-  const all = d.items;
+  // A project GitHub said is gone (community.rs, only on its 404 or 451) leaves the list; its
+  // page still opens from a link, saying so.
+  const all = d.items.filter((i) => !i.gone);
+  d.gone = d.items.filter((i) => i.gone);
   d.hidden = all.filter((i) => i.suspect);
   d.items = all.filter((i) => !i.suspect);
   communityData = d;
@@ -4706,6 +5181,7 @@ function renderCommunityGrid() {
           com download, crack ou updated. Eles aparecem em Situação, se você quiser conferir.</p>
       </details>
     </div>
+    ${communityState === 'watching' ? goneWatchedBox(data) : ''}
     ${communityState === 'suspect' ? `<div class="trust-warn danger" role="note"><span class="trust-icon" aria-hidden="true">!</span>
       <div><b>Estes parecem isca</b><p>Cópias em massa do mesmo texto e nomes de download são o jeito de quem espalha vírus
         fingindo ser um port. Não baixe nada daqui.</p></div></div>` : ''}
@@ -4719,7 +5195,7 @@ function renderCommunityGrid() {
           <span class="arrived-meta">${[i.console ? esc(i.console) : '', i.stars != null ? `★ ${i.stars}` : ''].filter(Boolean).join(' · ')}</span>
         </button>`).join('')}</div>
     </section>` : ''}`;
-  head.querySelectorAll('.arrived-card').forEach((el) => el.addEventListener('click', () => openGame('c:' + el.dataset.repo)));
+  head.querySelectorAll('.arrived-card, [data-gone-repo]').forEach((el) => el.addEventListener('click', () => openGame('c:' + (el.dataset.repo || el.dataset.goneRepo))));
   head.querySelector('[data-cact=refresh]').addEventListener('click', () => loadCommunity(true));
   const lp = head.querySelector('[data-clink]');
   if (lp && lp.dataset.clink) lp.addEventListener('click', () => call('open_link', { url: lp.dataset.clink }));
@@ -4729,7 +5205,7 @@ function renderCommunityGrid() {
   const perConsole = (c) => data.items.filter((i) => i.console === c).length;
   $('#tagbar').innerHTML = selectHtml('console-select', 'Console', tagFilter || '',
     [['', `Todos (${data.items.length})`], ...consoles.map((c) => [c, `${c} (${perConsole(c)})`])])
-    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${(data.watching || []).length})`],
+    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${data.items.filter(isWatched).length})`],
       ...(hidden.length ? [['suspect', `Escondidos, parecem isca (${hidden.length})`]] : [])])
     + selectHtml('sort-select', 'Ordenar', communitySort, COMMUNITY_SORTS);
   $('#console-select').addEventListener('change', (e) => { tagFilter = e.target.value || null; render(); });
@@ -4761,6 +5237,21 @@ function renderCommunityGrid() {
   document.querySelectorAll('#grid .card').forEach((el) => el.addEventListener('click', () => openGame('c:' + el.dataset.repo)));
 }
 
+// Projects the player watched that GitHub says are gone left the list (takeCommunity): in
+// Acompanhando they are named in a calm notice, each one opening its page that says what happened.
+function goneWatchedBox(data) {
+  const gone = (data.gone || []).filter(isWatched);
+  if (!gone.length) return '';
+  const one = gone.length === 1;
+  return noticeBox({
+    tone: 'calm',
+    icon: 'closed',
+    title: one ? 'Um projeto que você acompanhava saiu do GitHub' : `${gone.length} projetos que você acompanhava saíram do GitHub`,
+    body: `<p>${one ? 'Ele não aparece mais na lista e volta sozinho se o projeto voltar.' : 'Eles não aparecem mais na lista e voltam sozinhos se os projetos voltarem.'}</p>`,
+    actions: gone.map((i) => `<button class="ghost" data-gone-repo="${esc(i.repo)}">${esc(i.game || i.name)}</button>`).join(''),
+  });
+}
+
 function communityWarning() {
   return `
     <div class="box warn">
@@ -4774,7 +5265,8 @@ function communityWarning() {
 }
 
 function renderCommunityItem(repo) {
-  const i = communityData && (communityData.items.find((x) => x.repo === repo) || (communityData.hidden || []).find((x) => x.repo === repo));
+  const i = communityData && (communityData.items.find((x) => x.repo === repo) || (communityData.hidden || []).find((x) => x.repo === repo)
+    || (communityData.gone || []).find((x) => x.repo === repo));
   if (!i) { openId = null; render(); return; }
   const id = communityId(repo);
   const rel = communityRelease[repo];
@@ -4788,6 +5280,16 @@ function renderCommunityItem(repo) {
       </div>`;
   } else if (i.installed_id) {
     install = `<div class="row"><button class="primary" data-cact="library">Abrir na biblioteca</button></div>`;
+  } else if (i.gone) {
+    install = noticeBox({
+      tone: 'calm',
+      icon: 'closed',
+      title: i.gone.blocked ? 'O GitHub bloqueou este projeto' : 'Este projeto saiu do GitHub',
+      body: `<p>${i.gone.blocked ? 'O GitHub bloqueou o acesso à página do projeto.' : 'A página do projeto foi apagada ou ficou privada.'}
+        O Shelfport notou em ${new Date(i.gone.since * 1000).toLocaleDateString('pt-BR')}. Não há mais nada para instalar daqui.
+        Se o projeto voltar, ele volta sozinho para a Comunidade.</p>`,
+      actions: isWatched(i) ? '<button class="ghost" data-cact="unwatch">Parar de acompanhar</button>' : '',
+    });
   } else if (progress[id] && games.every((g) => g.id !== id)) {
     install = progressBox({ id });
   } else {
@@ -4836,11 +5338,11 @@ function renderCommunityItem(repo) {
       <div>${(() => {
         const art = communityArt && communityArt[id];
         return art ? `<figure class="community-shot"><img src="${art[0]}" alt=""><figcaption class="muted">${esc(ART_SOURCE[art[1]] || '')}</figcaption></figure>` : '';
-      })()}${factsHtml(repo, '')}</div>
+      })()}${factsHtml(repo, '', i.gone)}</div>
       <div>
       <h2>${esc(i.game || i.name)}</h2>
       <div class="credit">${i.game && i.game !== i.name ? `${esc(i.name)} · ` : ''}${i.console ? `${esc(i.console)} · ` : ''}
-        <button class="link" data-cact="page">${esc(i.repo)} no GitHub</button></div>
+        ${i.gone ? `<span translate="no">${esc(i.repo)}</span>` : `<button class="link" data-cact="page">${esc(i.repo)} no GitHub</button>`}</div>
       <div>
         ${i.recommended ? '<span class="chip fav">⭐ Recomendado pela lista</span>' : ''}
         <span class="chip family">Fonte: ${i.sources.map(esc).join(' e ')}</span>
@@ -4927,8 +5429,8 @@ function renderCommunityDetail(g) {
       <div>${coverColumn(g)}</div>
       <div>
         <h2>${esc(g.title)}</h2>
-        <div class="credit">Port da comunidade <b>${esc(g.port_name)}</b>, de ${esc(g.port_authors)} ·
-          <button class="link" data-act="project">página do projeto</button></div>
+        <div class="credit">Port da comunidade <b>${esc(g.port_name)}</b>, de ${esc(g.port_authors)}${g.gone ? '' : ` ·
+          <button class="link" data-act="project">página do projeto</button>`}</div>
         <div>${chips(g)}<span class="chip needs_files">Não verificado</span></div>
         <div class="stats">
           <div><div class="k">Tempo de jogo</div><div class="v">${playTime(g.total_seconds)}</div></div>
@@ -4938,11 +5440,13 @@ function renderCommunityDetail(g) {
         ${g.status === 'installing' ? progressBox(g) : ''}
         ${playRow(g, 'o port')}
         ${folderLine(g)}
+        ${goneBox(g)}
         ${update}
         ${lostFilesBox(g)}
         ${crashBox(g)}
         ${pcCheckBox(g, 'bad')}
         ${exeBox}
+        ${activityRow(g)}
         ${pageTabs(g.id, [
           ['geral', 'Visão geral', '<p class="muted">Port não verificado pelo Shelfport: os arquivos do jogo seguem o README do projeto.</p>'],
           ['saves', 'Saves', ''],
@@ -5129,7 +5633,9 @@ function padBack() {
     return;
   }
   if (resumeAsk) {
-    resumeClose();
+    const back = resumeAsk.telling && $('#resume [data-tell="back"]');
+    if (back) back.click();
+    else resumeClose();
     return;
   }
   const menu = document.querySelector('.menu-list:not([hidden])');
@@ -5703,6 +6209,7 @@ async function tvOpen() {
     const c = document.querySelector('#tv .tv-clock');
     if (c) c.textContent = tvClockText();
   }, 10000);
+  ssWatch(true);
   try { await invoke('set_fullscreen', { on: true }); } catch { /* windowed is fine */ }
   requestAnimationFrame(tvPoll);
 }
@@ -5712,6 +6219,7 @@ async function tvClose() {
   tvOn = false;
   tvGuide = null;
   clearInterval(tvClock);
+  ssWatch(false);
   $('#tv').hidden = true;
   try { await invoke('set_fullscreen', { on: false }); } catch { /* ignore */ }
 }
@@ -5719,6 +6227,12 @@ async function tvClose() {
 function tvPoll(t) {
   if (!tvOn) return;
   const p = readPad();
+  if (p && ssPadPress(p)) {
+    // The press that takes the screensaver away does nothing else.
+    padEdges(tvPad, p, t);
+    requestAnimationFrame(tvPoll);
+    return;
+  }
   if (p) {
     const e = padEdges(tvPad, p, t);
     // "Quem vai jogar?" and the "Onde você parou?" question on top read the controller themselves.
@@ -5787,6 +6301,206 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('#btn-tv').addEventListener('click', tvOpen);
+
+// ---- Protetor de tela do Modo TV (ideia 11 da rodada de 16/12/2026, docs/ideias) ----
+// After the minutes the profile chose with no press, with no game open and Shelfport in front,
+// the art of the games played last (or only the favourites) passes slowly, one at a time, with
+// the name, the time played and the "Onde eu parei" note. No logo. The first press, key or click
+// only takes it away, and the TV comes back on the game that was showing. Inspired by the
+// slideshow screensaver of ES-DE (MIT) and Kodi; nothing of theirs is used.
+const SS_SLIDE = 14000;            // each picture, in ms
+const SS_DIM_AFTER = 30 * 60000;   // then the picture goes down to 40%, for OLED screens
+const SS_MAX = 12;                 // pictures in one round
+let ssOn = false;
+let ssIdleAt = 0;                  // the last press, key, click or mouse move (performance.now)
+let ssList = [];
+let ssIdx = 0;
+let ssStarted = 0;
+let ssSlideTimer = null;
+let ssCheck = null;
+let ssMoved = 0;                   // how far the mouse went while the screensaver is on
+
+function ssMinutes() {
+  const l = profiles && profiles.active && profiles.active.look;
+  return (l && Number(l.screensaver)) || 0;
+}
+
+const ssUsable = (url) => url && !url.startsWith('data:image/svg');
+
+// The wide art of a game, else its cover (shown as a poster over a blurred copy of itself).
+function ssArt(g) {
+  const m = metaCache[g.id];
+  const wide = [g.background, m && typeof m === 'object' ? m.banner : null].find(ssUsable);
+  if (wide) return { url: wide, poster: false };
+  return ssUsable(g.cover) ? { url: g.cover, poster: true } : null;
+}
+
+function ssPool() {
+  const l = (profiles && profiles.active && profiles.active.look) || {};
+  const all = tvGames().filter((g) => ssArt(g));
+  const favs = all.filter((g) => g.favorite);
+  // "Só os favoritos" means only them: with none, there is no screensaver. Otherwise the games
+  // played last, or, before anything was played, every game with art.
+  const played = all.filter((g) => g.last_played);
+  const pool = l.screensaver_favs ? favs : played.length ? played : all;
+  return pool
+    .sort((a, b) => (b.last_played || 0) - (a.last_played || 0))
+    .slice(0, SS_MAX);
+}
+
+function ssInfoHtml(g) {
+  const line = [
+    g.total_seconds ? `${playTime(g.total_seconds)} jogadas` : 'Ainda não jogado',
+    g.resume && g.resume.text ? g.resume.text : '',
+  ].filter(Boolean);
+  return `<h2 class="ss-title">${esc(g.title)}</h2>
+    <p class="ss-line">${line.map((x) => `<span>${esc(x)}</span>`).join('')}</p>`;
+}
+
+function ssShow() {
+  const el = $('#tv-saver');
+  const g = ssList[ssIdx];
+  if (!el || !g) return;
+  const art = ssArt(g);
+  const layers = [...el.querySelectorAll('.ss-layer')];
+  const front = layers.find((x) => x.classList.contains('on'));
+  const next = front === layers[0] ? layers[1] : layers[0];
+  const put = () => {
+    next.classList.toggle('poster', art.poster);
+    next.querySelector('.ss-bg').style.backgroundImage = `url("${art.url.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
+    const img = next.querySelector('.ss-poster');
+    if (art.poster) img.src = art.url; else img.removeAttribute('src');
+    next.classList.remove('on');
+    void next.offsetWidth;
+    next.classList.add('on');
+    if (front) front.classList.remove('on');
+    const info = el.querySelector('.ss-info');
+    info.innerHTML = ssInfoHtml(g);
+    info.classList.remove('swap');
+    void info.offsetWidth;
+    info.classList.add('swap');
+    el.querySelector('.ss-clock').textContent = tvClockText();
+  };
+  // The picture changes once it is decoded, so it never comes in half-drawn.
+  const pic = new Image();
+  pic.src = art.url;
+  (pic.decode ? pic.decode() : Promise.resolve()).then(put, put);
+}
+
+function ssOpen() {
+  if (ssOn || !tvOn) return false;
+  ssList = ssPool();
+  if (!ssList.length) return false;
+  ssOn = true;
+  ssIdx = 0;
+  ssMoved = 0;
+  ssStarted = performance.now();
+  const layer = '<div class="ss-layer"><div class="ss-bg"></div><img class="ss-poster" alt=""></div>';
+  const el = document.createElement('div');
+  el.id = 'tv-saver';
+  el.className = 'tv-saver';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `${layer}${layer}<div class="ss-shade"></div><div class="ss-info"></div><div class="ss-clock"></div>`;
+  el.addEventListener('click', (e) => { e.stopPropagation(); ssClose(); });
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  ssShow();
+  clearInterval(ssSlideTimer);
+  ssSlideTimer = setInterval(() => {
+    ssIdx = (ssIdx + 1) % ssList.length;
+    if (ssList.length > 1) ssShow();
+  }, SS_SLIDE);
+  return true;
+}
+
+// `back`: the TV comes back chosen on the game that was showing.
+function ssClose(back = true) {
+  if (!ssOn) return;
+  ssOn = false;
+  clearInterval(ssSlideTimer);
+  ssIdleAt = performance.now();
+  const el = $('#tv-saver');
+  if (el) {
+    el.classList.remove('in');
+    setTimeout(() => el.remove(), motionOn() ? 220 : 0);
+  }
+  const g = ssList[ssIdx];
+  if (back && g && tvOn) ssFocusGame(g);
+}
+
+function ssFocusGame(g) {
+  const jogos = TV_SECTIONS.findIndex(([k]) => k === 'jogos');
+  const find = () => tvItems().findIndex((x) => x.game && x.game.id === g.id);
+  if (!TV_PLAYABLE.includes(TV_SECTIONS[tvSection][0])) tvSection = jogos;
+  let i = find();
+  if (i < 0) {
+    tvSection = jogos;
+    tvFilter = 0;
+    i = find();
+  }
+  if (i >= 0) tvSel[TV_SECTIONS[tvSection][0]] = i;
+  tvGuide = null;
+  renderTv();
+}
+
+// Any button or stick on the controller: true when the screensaver was on (that press is spent).
+function ssPadPress(p) {
+  const any = Object.entries(p).some(([k, v]) => k !== 'changed' && v);
+  if (any) ssIdleAt = performance.now();
+  if (!ssOn || !any) return false;
+  ssClose();
+  return true;
+}
+
+function ssTick() {
+  if (!tvOn) return;
+  const now = performance.now();
+  const playing = games.some((g) => IN_GAME.includes(g.status));
+  if (ssOn) {
+    if (playing) return ssClose(false);
+    const el = $('#tv-saver');
+    if (el) {
+      el.querySelector('.ss-clock').textContent = tvClockText();
+      el.classList.toggle('dim', now - ssStarted >= SS_DIM_AFTER);
+    }
+    return;
+  }
+  const mins = ssMinutes();
+  // A game open, Shelfport behind another window, a question on screen: the clock starts again.
+  if (!mins || playing || document.hidden || !document.hasFocus() || !$('#who').hidden || resumeAsk) {
+    ssIdleAt = now;
+    return;
+  }
+  if (now - ssIdleAt >= mins * 60000) ssOpen();
+}
+
+function ssWatch(on) {
+  clearInterval(ssCheck);
+  ssIdleAt = performance.now();
+  if (on) ssCheck = setInterval(ssTick, 5000);
+  else ssClose(false);
+}
+
+// Keys and the mouse: they count as a press, and the one that takes the screensaver away stops there.
+window.addEventListener('keydown', (e) => {
+  ssIdleAt = performance.now();
+  if (!ssOn) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  ssClose();
+}, true);
+window.addEventListener('pointerdown', () => { ssIdleAt = performance.now(); }, { capture: true, passive: true });
+window.addEventListener('wheel', () => {
+  ssIdleAt = performance.now();
+  if (ssOn) ssClose();
+}, { capture: true, passive: true });
+window.addEventListener('mousemove', (e) => {
+  ssIdleAt = performance.now();
+  if (!ssOn) return;
+  // A table knock moves the mouse a little: only a real move wakes the TV.
+  ssMoved += Math.abs(e.movementX) + Math.abs(e.movementY);
+  if (ssMoved > 40) ssClose();
+}, { passive: true });
 
 // "Mais" and "Adicionar": one list open at a time; any click closes it.
 document.querySelectorAll('.menu > [data-menu]').forEach((b) => b.addEventListener('click', (e) => {
@@ -5945,30 +6659,251 @@ function pcsx2RaLine(e) {
     </div>`;
 }
 
+// What a console asks for. A missing BIOS is something to do, not an error: the "pede ação" tone.
 function needsLine(n) {
   if (!n || !n.asks) return '';
-  const cls = n.ok ? 'ok-text' : n.blocks ? 'bad-text' : 'muted';
-  return `<p class="emu-need ${cls}">${n.ok ? '✓ ' : n.blocks ? '✗ ' : ''}${esc(n.text)}</p>`;
+  const cls = n.ok ? 'ok-text' : n.blocks ? 'warn-text' : 'muted';
+  return `<p class="emu-need ${cls}">${n.ok ? '✓ ' : n.blocks ? '! ' : ''}${esc(n.text)}</p>`;
 }
 
-function consoleCard(s) {
+// ---- Sala dos consoles (ideia D da rodada de 16/12/2026; esboço em docs/ideias/2026-12-16/esbocos) ----
+// The Visão geral of Emuladores in the language of the Início: the console in focus on a stage
+// lit with its emulator's colour and drawing (decisão 102), its name big, a readiness trail of
+// three steps (emulador, BIOS, jogos) told in words, and one gold button that is the next step.
+// Below, the row of consoles: ready first, then those that ask for something, then the ones to
+// install (dashed); the last tile leads to the folders. Inspired by the system carousel of ES-DE
+// (MIT) and the column of systems of RetroArch's XMB (GPL, only looked at); nothing of theirs.
+let roomSel = null;        // the console in focus (system id)
+
+// What the second step is called for each console, and its folder ("a pasta da BIOS").
+const ROOM_NEED = { ps3: 'Firmware', wiiu: 'Chaves', switch: 'Chaves' };
+const roomOf = (id) => ({ Firmware: 'do firmware', Chaves: 'das chaves' }[ROOM_NEED[id]] || 'da BIOS');
+
+// 0 ready, 1 asks for something, 2 to install.
+function roomRank(s) {
   const e = emuById(s.emulator);
-  const state = !e || !e.found ? 'off' : s.needs.blocks ? 'warn' : 'on';
+  if (!e || !e.found) return 2;
+  return s.needs.blocks ? 1 : 0;
+}
+
+function roomOrder(d) {
+  return d.systems.map((s, i) => [s, i])
+    .sort(([a, i], [b, j]) => (roomRank(a) - roomRank(b)) || (b.games - a.games) || (i - j))
+    .map(([s]) => s);
+}
+
+// The three steps, each with a word: the colour only confirms it.
+function roomSteps(s, e) {
+  const emuStep = e && e.installing ? ['wait', 'instalando']
+    : e && e.found ? ['done', 'pronto'] : ['todo', 'falta instalar'];
+  const need = !s.needs.asks ? ['done', 'não precisa'] : s.needs.ok ? ['done', 'pronto'] : s.needs.blocks ? ['todo', 'falta'] : ['done', 'veja a nota'];
+  const gamesStep = s.games ? ['done', `${s.games}`] : ['todo', 'nenhum ainda'];
+  return [['Emulador', ...emuStep], [ROOM_NEED[s.id] || 'BIOS', ...need], ['Jogos', ...gamesStep]];
+}
+
+// The gold button is the next step; the other ways stay beside it, quiet.
+function roomActions(s, e) {
+  const rest = [];
+  let main = '';
+  const plural = (n) => (n === 1 ? 'Ver o jogo' : `Ver os ${n} jogos`);
+  if (!e) return { main, rest };
+  if (!e.found && !e.installing) {
+    main = e.can_install
+      ? `<button class="primary room-go" data-emu="install" data-id="${e.id}">Instalar o ${esc(emuShort(e))}</button>`
+      : `<button class="primary room-go" data-emu="page" data-url="${esc(e.id === 'ryujinx' ? 'https://ryujinx.app/download' : e.page)}">Abrir a página oficial do ${esc(emuShort(e))}</button>`;
+    rest.push(`<button class="ghost small" data-emu="locate" data-id="${e.id}">Já tenho o ${esc(emuShort(e))}</button>`);
+  } else if (e.found && s.needs.blocks && s.needs.action === 'install-firmware') {
+    main = '<button class="primary room-go" data-emu="firmware">Instalar o firmware</button>';
+  } else if (e.found && s.needs.blocks && s.needs.folder) {
+    main = `<button class="primary room-go" data-emu="open" data-what="bios" data-id="${s.id}">Abrir a pasta ${roomOf(s.id)}</button>`;
+  } else if (e.found && !s.games) {
+    main = `<button class="primary room-go" data-emu="open" data-what="games" data-id="${s.id}">Abrir a pasta de jogos</button>`;
+  } else if (e.found) {
+    main = `<button class="primary room-go" data-emu-tab="${e.id}">${plural(s.games)}</button>`;
+  }
+  if (e.found && !e.installing) {
+    if (e.update) rest.push(`<button class="ghost small" data-emu="install" data-id="${e.id}">Atualizar para ${esc(e.latest)}</button>`);
+    rest.push(`<button class="ghost small" data-emu="run" data-id="${e.id}" title="Abre o emulador sem jogo, para mudar as configurações dele">Abrir o emulador</button>`);
+    if (!e.found.managed && e.found.how === 'pointed') rest.push(`<button class="ghost small" data-emu="forget" data-id="${e.id}">Esquecer</button>`);
+  }
+  if (s.needs.action === 'install-firmware' && e.found && !main.includes('data-emu="firmware"')) rest.push('<button class="ghost small" data-emu="firmware">Instalar o firmware</button>');
+  if (s.needs.folder && !main.includes('data-what="bios"')) rest.push(`<button class="ghost small" data-emu="open" data-what="bios" data-id="${s.id}">Pasta ${roomOf(s.id)}</button>`);
+  if (!main.includes('data-what="games"')) rest.push(`<button class="ghost small" data-emu="open" data-what="games" data-id="${s.id}">Pasta de jogos</button>`);
+  return { main, rest };
+}
+
+function roomStageHtml(s) {
+  const e = emuById(s.emulator);
+  const played = games.filter((g) => g.kind === 'emulated' && g.in_library && g.system === s.id).reduce((n, g) => n + (g.total_seconds || 0), 0);
+  const ra = e && e.id === 'pcsx2' && e.found && e.ra && e.ra.enabled && e.ra.user;
+  const kicker = !e ? '' : e.installing ? `Instalando o ${esc(emuShort(e))}`
+    : e.found ? `Emulado pelo ${esc(emuShort(e))}${e.found.version ? ` · versão ${esc(e.found.version.length > 18 ? `${e.found.version.slice(0, 16)}…` : e.found.version)}` : ''}`
+    : `Emulado pelo ${esc(emuShort(e))} · ainda não instalado`;
+  const meta = [`${s.games} jogo${s.games === 1 ? '' : 's'}`, played ? `${playTime(played)} jogadas` : '', ra ? 'conquistas ligadas' : ''].filter(Boolean);
+  const { main, rest } = roomActions(s, e);
+  const need = s.needs.asks && !s.needs.ok && s.needs.blocks
+    ? `<p class="room-need" data-tone="action"><svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS.action}</svg><span>${esc(s.needs.text)}</span></p>`
+    : s.needs.asks ? `<p class="room-need" data-tone="calm"><svg class="notice-ico" viewBox="0 0 24 24" aria-hidden="true">${NOTICE_ICONS.calm}</svg><span>${esc(s.needs.text)}</span></p>` : '';
   const choose = s.choices.length > 1 ? `
     <label class="inline-field">Emulador
       <select data-emu-choose="${s.id}">${s.choices.map(([id, name]) => `<option value="${id}" ${id === s.emulator ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>` : '';
-  const mine = e && e.found && !e.installing;
   return `
-    <div class="emu-card ${state}" style="${emuVars(s.emulator)}">
-      ${emuMotif(s.emulator)}
-      <div class="emu-head"><b>${esc(s.name)}</b><span class="chip family">${s.games} jogo${s.games === 1 ? '' : 's'}</span></div>
-      ${mine ? `<button class="link emu-go" data-emu-tab="${e.id}">Ver a aba do ${esc(emuShort(e))}</button>` : ''}
-      ${choose}
-      ${emuStatusLine(e)}
-      ${needsLine(s.needs)}
-      ${pcsx2RaLine(e)}
-      ${e && !e.full && e.found ? '<p class="muted small-text">As configurações ficam no próprio emulador (Abrir o emulador).</p>' : ''}
-      ${emuButtons(e, s)}
+    ${emuMotif(s.emulator, 'room-art')}
+    <div class="room-text">
+      <p class="room-kicker" title="${e && e.found && e.found.version ? esc(e.found.version) : ''}">${kicker}</p>
+      <h2 class="room-title">${esc(s.name)}</h2>
+      <p class="room-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
+      <ol class="room-trail" aria-label="O que falta para jogar">${roomSteps(s, e).map(([label, state, word]) =>
+        `<li class="${state}"><span class="room-dot" aria-hidden="true"></span><b>${esc(label)}</b><span class="room-word">${esc(word)}</span></li>`).join('')}</ol>
+      ${e && (e.installing || e.found) ? emuStatusLine(e) : ''}
+      ${need}
+      <div class="room-actions">${main}${rest.join('')}</div>
+      ${choose || (e && !e.full && e.found) ? `<div class="room-more">${choose}${e && !e.full && e.found ? '<p class="muted small-text">As configurações ficam no próprio emulador (Abrir o emulador).</p>' : ''}</div>` : ''}
+      ${pcsx2RaLine(e) ? `<div class="room-more">${pcsx2RaLine(e)}</div>` : ''}
+    </div>`;
+}
+
+function roomTileHtml(s) {
+  const e = emuById(s.emulator);
+  const rank = roomRank(s);
+  const word = e && e.installing ? 'Instalando…' : rank === 2 ? 'Instalar'
+    : rank === 1 ? (ROOM_NEED[s.id] === 'Firmware' ? 'Falta o firmware' : ROOM_NEED[s.id] === 'Chaves' ? 'Faltam as chaves' : 'Falta a BIOS')
+    : `${s.games} jogo${s.games === 1 ? '' : 's'}`;
+  const on = s.id === roomSel;
+  return `
+    <button class="room-tile r${rank}${on ? ' on' : ''}" role="option" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-room="${s.id}" style="${emuVars(s.emulator)}"
+      aria-label="${esc(s.name)}, ${esc(word)}">
+      ${emuMotif(s.emulator, 'room-tile-art')}
+      <span class="room-tile-name">${esc(s.name)}</span>
+      <span class="room-tile-state"><span class="room-dot" aria-hidden="true"></span>${esc(word)}</span>
+    </button>`;
+}
+
+function roomGlowHtml(s, on) {
+  return `<div class="room-glow${on ? ' on' : ''}" style="${emuVars(s.emulator)}" aria-hidden="true">${emuBackdrop(s.emulator)}</div>`;
+}
+
+// Another console in focus: only the stage, the glow and the marks change, so the row keeps the focus.
+function roomSelect(id) {
+  const d = emuData;
+  const s = d && d.systems.find((x) => x.id === id);
+  const page = document.querySelector('#detail .emu-page.room');
+  if (!s || !page || id === roomSel) return;
+  roomSel = id;
+  page.querySelectorAll('.room-tile[data-room]').forEach((t) => {
+    const on = t.dataset.room === id;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;   // one stop for Tab in the row; the arrows walk it
+  });
+  const stage = page.querySelector('.room-stage');
+  stage.setAttribute('style', emuVars(s.emulator));
+  stage.innerHTML = roomStageHtml(s);
+  stage.classList.remove('swap');
+  void stage.offsetWidth;
+  stage.classList.add('swap');
+  bindRoomStage(stage);
+  // The new glow fades in over the old one, which then goes.
+  const glows = page.querySelectorAll('.room-glow');
+  glows.forEach((g, i) => { if (i < glows.length - 1) g.remove(); });
+  const old = page.querySelector('.room-glow');
+  if (old) old.insertAdjacentHTML('afterend', roomGlowHtml(s, false));
+  const fresh = page.querySelectorAll('.room-glow')[1];
+  if (fresh) {
+    void fresh.offsetWidth;
+    fresh.classList.add('on');
+    old.classList.remove('on');
+    setTimeout(() => { if (old.isConnected && !old.classList.contains('on')) old.remove(); }, motionOn() ? 500 : 0);
+  }
+}
+
+function bindRoomStage(root) {
+  root.querySelectorAll('[data-emu]').forEach((el) => el.addEventListener('click', () => emuAct(el.dataset.emu, el)));
+  root.querySelectorAll('[data-emu-tab]').forEach((el) => el.addEventListener('click', () => {
+    emuTab = el.dataset.emuTab;
+    renderEmulators();
+    $('#detail').scrollIntoView({ block: 'start', behavior: 'instant' });
+  }));
+  root.querySelectorAll('[data-emu-choose]').forEach((el) => el.addEventListener('change', async () => {
+    await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });
+    await loadEmu();
+  }));
+}
+
+function bindRoom(page) {
+  const row = page.querySelector('.room-row');
+  if (!row) return;
+  const tiles = () => [...row.querySelectorAll('.room-tile')];
+  const toFolders = () => {
+    const box = $('#emu-folders');
+    if (!box) return;
+    box.scrollIntoView({ block: 'start', behavior: motionOn() ? 'smooth' : 'auto' });
+    const first = box.querySelector('button');
+    if (first) setTimeout(() => first.focus({ preventScroll: true }), motionOn() ? 350 : 0);
+  };
+  tiles().forEach((t) => {
+    let was = false;
+    t.addEventListener('pointerdown', () => { was = t.classList.contains('on'); });
+    t.addEventListener('focus', () => { if (t.dataset.room) roomSelect(t.dataset.room); });
+    t.addEventListener('click', (e) => {
+      if (!t.dataset.room) return toFolders();
+      // The focus already chose the console: Enter or A (no pointer), or a second click, goes on
+      // to its gold button. Nothing is installed or opened without that button.
+      const next = e.detail === 0 || was;
+      was = false;
+      roomSelect(t.dataset.room);
+      const go = next && page.querySelector('.room-go');
+      if (go) go.focus();
+    });
+  });
+  row.addEventListener('keydown', (e) => {
+    const list = tiles();
+    const i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    let to = null;
+    if (e.key === 'ArrowRight') to = list[Math.min(list.length - 1, i + 1)];
+    else if (e.key === 'ArrowLeft') to = list[Math.max(0, i - 1)];
+    else if (e.key === 'Home') to = list[0];
+    else if (e.key === 'End') to = list[list.length - 1];
+    else if (e.key === 'ArrowUp') to = page.querySelector('.room-go') || page.querySelector('.room-actions button');
+    if (to && to.dataset.room) roomSelect(to.dataset.room);   // the row's one Tab stop moves along
+    if (to) { to.focus(); to.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' }); e.preventDefault(); }
+  });
+  // A mouse wheel moves the row sideways.
+  row.addEventListener('wheel', (ev) => {
+    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || row.scrollWidth <= row.clientWidth) return;
+    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
+    ev.preventDefault();
+  }, { passive: false });
+  page.querySelector('.room-stage').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' || e.target.tagName === 'SELECT') return;
+    const on = row.querySelector('.room-tile.on');
+    if (on) { on.focus(); e.preventDefault(); }
+  });
+}
+
+// How to find a stage control again after a redraw.
+function roomStageKey(el) {
+  if (el.classList.contains('room-go')) return '.room-go';
+  const attrs = ['data-emu', 'data-what', 'data-id', 'data-emu-tab', 'data-emu-choose'].filter((k) => el.hasAttribute(k));
+  if (!attrs.length) return '.room-go';
+  return el.tagName.toLowerCase() + attrs.map((k) => `[${k}="${CSS.escape(el.getAttribute(k))}"]`).join('');
+}
+
+function roomHtml(d) {
+  const order = roomOrder(d);
+  if (!order.some((s) => s.id === roomSel)) roomSel = (order[0] || {}).id || null;
+  const s = d.systems.find((x) => x.id === roomSel);
+  if (!s) return '';
+  return `
+    ${roomGlowHtml(s, true)}
+    <section class="room-stage" style="${emuVars(s.emulator)}" aria-label="Console escolhido">${roomStageHtml(s)}</section>
+    <div class="room-row" role="listbox" aria-label="Consoles" aria-orientation="horizontal">
+      ${order.map(roomTileHtml).join('')}
+      <button class="room-tile room-folders" role="option" aria-selected="false" tabindex="-1">
+        <svg class="room-tile-art" viewBox="0 0 120 120" aria-hidden="true"><path d="M18 34h30l8 10h46v48H18z"/><path d="M18 52h84"/></svg>
+        <span class="room-tile-name">Pastas e ajustes</span>
+      </button>
     </div>`;
 }
 
@@ -6284,8 +7219,9 @@ function renderEmulators() {
   } else if (d) {
     const scan = emuScanResult ? `<p class="${emuScanResult.added ? 'ok-text' : 'muted'}">${emuScanResult.total} jogo${emuScanResult.total === 1 ? '' : 's'} nas pastas · ${emuScanResult.added} novo${emuScanResult.added === 1 ? '' : 's'} na biblioteca${emuScanResult.unknown ? ` · ${emuScanResult.unknown} para você escolher o console` : ''}.</p>` : '';
     body = `
-      <div class="box">
-        <h3>Seus jogos</h3>
+      ${roomHtml(d)}
+      <div class="box" id="emu-folders">
+        <h3>Pastas e ajustes</h3>
         <p>Coloque cada jogo na pasta do console dele (por exemplo <code>Jogos\\ps2</code> para PlayStation 2) ou
           aponte uma pasta que você já tem. O Shelfport reconhece o console pelo arquivo e nunca move nada. As pastas ficam
           vigiadas: um jogo colocado nelas aparece sozinho na biblioteca, em alguns segundos.</p>
@@ -6302,21 +7238,27 @@ function renderEmulators() {
           <li><code class="path">${esc(f.path)}</code><span class="muted">${f.system ? esc(consoleName(f.system)) : 'vários consoles'}</span>
             <button class="ghost small" data-emu="remove-folder" data-path="${esc(f.path)}">Tirar</button></li>`).join('')}</ul>` : ''}
         ${scan}
+        <div class="row"><button class="ghost" data-emu="updates">Procurar atualizações dos emuladores</button></div>
       </div>
       ${unknownBox(d)}
-      <h3 class="emu-title">Consoles</h3>
-      <div class="emu-grid">${d.systems.map(consoleCard).join('')}</div>
-      <div class="row"><button class="ghost" data-emu="updates">Procurar atualizações dos emuladores</button></div>
       <p class="muted small-text">Os emuladores vêm só das páginas oficiais de cada projeto. O Shelfport nunca baixa jogos, BIOS, firmware
         ou chaves: esses arquivos precisam vir dos seus consoles e discos. Nos emuladores que ele instala, ele já deixa o controle
         no jogador 1 e a pasta da BIOS apontada; nos que você já tinha, ele não muda nada.</p>`;
   }
+  // A redraw (an install's progress, a new list) keeps the focus where it was: the same console
+  // tile, or the same button on the stage (the gold one when that one is gone).
+  const active = document.activeElement && document.activeElement.closest ? document.activeElement : null;
+  const was = active && active.closest('#detail .room-tile');
+  const wasKey = was ? was.dataset.room || 'folders' : null;
+  const onStage = !was && active && active.closest('#detail .room-stage') ? active : null;
+  const stageKey = onStage ? roomStageKey(onStage) : null;
+  const room = d && !open;
   $('#detail').innerHTML = `
     <button class="ghost back" data-act="back">← Biblioteca</button>
-    <div class="emu-page${open ? ' themed' : ''}" ${open ? `style="${emuVars(open.id)}" data-emu="${open.id}"` : ''}>
+    <div class="emu-page${open ? ' themed' : ''}${room ? ' room' : ''}" ${open ? `style="${emuVars(open.id)}" data-emu="${open.id}"` : ''}>
       ${open ? emuBackdrop(open.id) : ''}
-      ${open ? '' : `<h2>Emuladores</h2>
-      <p class="muted">Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p>`}
+      ${open ? '' : `<header class="room-head"><h2>Emuladores</h2>
+      <p>Jogos de console no PC: o Shelfport instala o emulador certo, prepara o controle e abre o jogo em tela cheia.</p></header>`}
       ${d ? emuTabsHtml(d) : ''}
       <div class="emu-body" data-for="${emuTab}">${body}</div>
     </div>`;
@@ -6335,6 +7277,19 @@ function renderEmulators() {
     await call('emu_choose', { system: el.dataset.emuChoose, emulator: el.value });
     await loadEmu();
   }));
+  const page = document.querySelector('#detail .emu-page.room');
+  if (page) {
+    bindRoom(page);
+    if (wasKey) {
+      const t = page.querySelector(wasKey === 'folders' ? '.room-folders' : `.room-tile[data-room="${CSS.escape(wasKey)}"]`);
+      if (t) t.focus({ preventScroll: true });
+    } else if (stageKey) {
+      const stage = page.querySelector('.room-stage');
+      const t = (stageKey !== '.room-go' && stage.querySelector(stageKey)) || stage.querySelector('.room-go')
+        || stage.querySelector('.room-actions button') || page.querySelector('.room-tile.on');
+      if (t) t.focus({ preventScroll: true });
+    }
+  }
 }
 
 async function emuScan(kind, system) {
@@ -7362,8 +8317,16 @@ function showcaseSchedule(n) {
 }
 
 // The facts sheet beside a port's page. `needs`: what the player brings (catalog ports).
-function factsHtml(repo, needs) {
+function factsHtml(repo, needs, gone = null) {
   if (!repo) return '';
+  // The project left GitHub (decisão 108): no numbers to read and no page to open there.
+  if (gone) {
+    return `
+    <aside class="facts" aria-label="Ficha do port">
+      ${needs ? `<div class="facts-needs"><b>Você fornece</b><p>${esc(needs)}</p></div>` : ''}
+      <p class="muted">${gone.blocked ? 'O GitHub bloqueou a página do projeto: não há mais números nem versões para ver por lá.' : 'A página do projeto saiu do GitHub: não há mais números nem versões para ver por lá.'}</p>
+    </aside>`;
+  }
   loadFacts(repo);
   const f = portFacts[repo];
   const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');

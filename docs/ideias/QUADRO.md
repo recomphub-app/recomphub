@@ -13,17 +13,17 @@ Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o desi
 
 | # | O quê | De quem | Esforço | Situação |
 |---|---|---|---|---|
-| T1 | A escolha de placa de vídeo por jogo sobrescreve a configuração de gráficos do Windows daquele jogo e apaga o Auto HDR e as "Otimizações para jogos em janela" (`pcinfo.rs`, `set_gpu_preference`). O Codex confirmou | técnico | P | proposta |
+| T1 | A escolha de placa de vídeo por jogo sobrescreve a configuração de gráficos do Windows daquele jogo e apaga o Auto HDR e as "Otimizações para jogos em janela" (`pcinfo.rs`, `set_gpu_preference`). O Codex confirmou | técnico | P | feita (branch top5, a5d6a0e) |
 
 ### Mais indicadas (o top 5 da dupla, com a viabilidade do técnico)
 
 | # | Ideia | De quem | Esforço | Situação |
 |---|---|---|---|---|
-| R11 | Protetor de tela no Modo TV com a arte dos jogos e o recado "onde eu parei"; o primeiro toque só tira o protetor | [dupla] | P | proposta |
-| D-D | Sala dos consoles: a tela Emuladores com cara de Início, uma trilha de 3 passos (emulador, BIOS, jogos) e o botão do próximo passo | designer | M | proposta |
-| D-B + R8 | Resumo da sessão ao fechar o jogo: tempo, conquistas da sessão, backup feito, recado, e "Contar como foi" (relato de como rodou no seu PC) | [dupla] | M | proposta |
-| R6 + R7 | Avisos em três tons: "este port saiu do ar" (o jogo instalado e os saves continuam) e "o Steam Input está atrapalhando o controle", com passos | [dupla] | P | proposta (técnico: o programa hoje não separa "saiu do ar" de falha de rede) |
-| D-C | Página do jogo em palco: arte em tela cheia e cartões de atividade | designer | G | proposta |
+| R11 | Protetor de tela no Modo TV com a arte dos jogos e o recado "onde eu parei"; o primeiro toque só tira o protetor | [dupla] | P | feita (branch top5) |
+| D-D | Sala dos consoles: a tela Emuladores com cara de Início, uma trilha de 3 passos (emulador, BIOS, jogos) e o botão do próximo passo | designer | M | feita (branch top5) |
+| D-B + R8 | Resumo da sessão ao fechar o jogo: tempo, conquistas da sessão, backup feito, recado, e "Contar como foi" (relato de como rodou no seu PC) | [dupla] | M | feita (branch top5): o relato é copiado ou abre como rascunho de issue no GitHub do Shelfport, que está sem Discussions; nunca no do port. Juntar os relatos na página do port no site ficou para depois (decisão 110) |
+| R6 + R7 | Avisos em três tons: "este port saiu do ar" (o jogo instalado e os saves continuam) e "o Steam Input está atrapalhando o controle", com passos | [dupla] | P | feita (branch top5): os três tons e o "saiu do GitHub" (só 404/451 do próprio repositório marcam). O aviso do Steam Input ficou de fora: não dá para detectar de fora do jogo, só lendo (decisão 108) |
+| D-C | Página do jogo em palco: arte em tela cheia e cartões de atividade | designer | G | feita (branch top5): cartões de onde você parou, conquista mais perto, último backup, mods e capturas; abas em controle segmentado (decisão 111) |
 
 ### Ideias de recomp (pesquisador)
 

@@ -844,3 +844,75 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     como filtro; abas vazias somem. A tela inicial fica no alto em qualquer aba da estante; título, abas e busca
     dividem uma linha. No cartão, o tempo jogado só aparece no escolhido. O código do disco sai do nome
     ("SLUS_216.78.DBZ BT3" → "DBZ BT3"). No Modo TV a arte do jogo cobre a tela, com degradês no lugar do véu.
+
+107. **Protetor de tela no Modo TV (ideia R11 da rodada de 16/12/2026, [dupla]).** Desligado por padrão; em Perfil >
+    Aparência, 2, 5 ou 10 minutos, e "só os favoritos". Só no Modo TV, sem jogo aberto e com o Shelfport na frente:
+    a arte larga dos jogos jogados por último passa uma por vez (14 s, troca de 1,2 s, deslocamento lento de 3%),
+    com o nome, o tempo jogado e o recado do "Onde eu parei"; relógio pequeno embaixo à direita, nenhum logo. O
+    primeiro botão, tecla ou clique só tira o protetor e o Modo TV volta escolhido no jogo que estava na tela.
+    Depois de 30 minutos a imagem cai para 40% (telas OLED). Com menos movimento, só a troca. Inspiração: o
+    protetor do ES-DE (MIT) e o do Kodi; nada copiado.
+
+108. **Avisos em três tons e "o projeto saiu do GitHub" (ideias R6 e R7 da rodada de 16/12/2026, [dupla]).** Um
+    componente só (`noticeBox`, `.box.notice[data-tone]`): **calmo** (fundo `--panel-2`, ícone em `--info`, sem
+    borda colorida: está tudo certo, só avisando), **pede ação** (ícone e título em `--warn`) e **erro** (o vermelho,
+    só quando o jogo quebrou). A palavra diz o tom; a cor só confirma. A caixa "O jogo fechou com erro" passou a
+    usá-lo. O aviso de port fora do ar é calmo, com uma caixa fechada desenhada por nós: o que foi instalado continua
+    funcionando, não há mais versões, e os botões "Fazer backup agora" e "Abrir pasta dos backups". Regra do Rust
+    (`github::repo_state`, `next_gone`): só a resposta do próprio GitHub para o repositório, 404 (apagado ou
+    privado) ou 451 (bloqueado), marca o projeto; sem conexão, limite de consultas, token recusado ou erro do
+    servidor nunca marcam, e a marca sai sozinha quando o projeto volta. Vale para os ports do catálogo e da
+    Comunidade instalados (`check_updates`) e para a lista da Comunidade (`check_releases`), que deixa de mostrar
+    o projeto e o confere de novo uma vez por dia. Nunca dizer "ilegal"; só o fato. O aviso do Steam Input ficou
+    de fora: o Shelfport não tem como saber, de fora do jogo e só lendo, se o Steam Input atrapalhou o controle
+    (ele mesmo cria um controle XInput, que o `pad.rs` vê igual a um de verdade).
+
+109. **Sala dos consoles (ideia D da rodada de 16/12/2026).** A Visão geral de Emuladores fala a língua do
+    Início: um palco com o console em foco, aceso com a cor, o fundo desenhado e o motivo do emulador dele
+    (decisão 102), "Emulado pelo X · versão Y", o nome em Archivo 900, os números (jogos, horas, conquistas
+    ligadas) e uma trilha de três passos (Emulador, BIOS/Firmware/Chaves, Jogos), cada um com bolinha **e**
+    palavra. Um só botão dourado é o próximo passo (Instalar o X, Abrir a página oficial, Instalar o firmware,
+    Abrir a pasta da BIOS, Abrir a pasta de jogos ou Ver os N jogos, que leva à aba do emulador); o resto fica
+    ao lado, discreto. BIOS faltando usa o tom "pede ação" (decisão 108), não o vermelho. Embaixo, a fileira
+    de consoles: prontos, depois os que pedem algo, depois os para instalar (tracejados); a última peça leva a
+    "Pastas e ajustes" (a antiga caixa "Seus jogos", que ganhou o botão de atualizações dos emuladores).
+    Focar uma peça troca só o palco e o fundo (o foco não se perde); setas, Home/End, roda do mouse e controle
+    andam pela fileira; Enter ou A numa peça leva ao botão dourado, e nada é instalado sem esse botão. Com
+    movimento reduzido, sem deslize nem fade. As abas de cada emulador não mudaram.
+
+110. **Fim da sessão e "Contar como foi" (ideias B e 8 da rodada de 16/12/2026, [dupla]).** O "Onde você parou?"
+    cresceu num cartão de fim de partida, para sessões de 2 minutos ou mais (a regra de antes): o tempo da sessão
+    em Archivo 900, três peças (Conquistas: "+N nesta sessão" com os nomes, das conquistas do Shelfport com
+    `unlocked_at` dentro da sessão; Saves: backup feito, já estavam guardados, nenhum save ainda, backup desligado
+    ou falhou; Total no jogo) e, embaixo, os chips e o recado, que continuam sendo o principal. Cada peça chega por
+    conta própria, sem prender o cartão. No Rust, `backup_news` passa a contar todo resultado do backup ao fechar
+    o jogo ("unchanged" e "empty" sem mensagem, então sem aviso), para o cartão não ficar esperando. "Contar como
+    foi" é uma linha de texto, não um botão dourado: só para ports (catálogo e Comunidade), depois de 10 minutos,
+    uma vez por versão do port (`shelfport-told` no localStorage) e nunca quando o jogo fechou com erro (aí manda
+    a caixa de erro; a linha só aparece 2,5 s depois, o tempo da procura do erro). Ela abre, no mesmo cartão, o
+    relato: como rodou (três palavras), um comentário opcional e o texto inteiro que vai (jogo, port e versão,
+    sessão, Windows, processador, memória, placa de vídeo e driver, versão do Shelfport; nenhum caminho do PC).
+    Nada é enviado: "Copiar o relato" ou "Abrir rascunho no GitHub", que abre uma issue nova já preenchida no
+    repositório do próprio Shelfport (`open_report_draft`; o endereço é montado no Rust, `report_draft_url`, e
+    nunca aponta para outro repositório). Nunca no GitHub do port: a equipe do Zelda64Recomp já recusou launchers
+    feitos com IA (issue #743), e os autores não pediram relatos. O repositório está sem Discussions; quando o
+    Gustavo ligar, com uma categoria de relatos, basta trocar o endereço em `report_draft_url`. Fica para depois:
+    juntar os relatos na página do port no site ("Em PCs como o seu"), que depende de ler o GitHub pelo Actions.
+    Esc e o botão Voltar do controle saem do relato para o resumo, e do resumo fecham.
+
+111. **Página do jogo em palco (ideia C da rodada de 16/12/2026).** Da tela Início para a página do jogo, a sala
+    continua a mesma: a arte do jogo cobre a janela por baixo da barra de cima (que fica transparente até a página
+    rolar, como no Início), com os mesmos degradês do palco e um esmaecer embaixo, onde o fundo borrado de sempre
+    assume. A arte é o fundo do perfil para o jogo (Minhas capas), senão o banner baixado; jogo só com capa ganha
+    a capa borrada, como os pôsteres do Início. Sai o banner em cartão. A caixa fica à esquerda, menor
+    (`--stage-cover-w`, 190 a 236 px); o nome em Archivo 900 (`--stage-title`), a linha de números e o Jogar com
+    a cara do Jogar do Início, ao lado de dois círculos: favoritar (com `aria-pressed`) e virar a caixa. Embaixo
+    dos avisos (erro, versão nova, projeto fora do ar continuam onde estavam), uma fileira de cartões de
+    atividade, só com o que existe: Onde você parou (o recado, que saiu de cima do Jogar), Conquista mais perto
+    (a trancada mais perto da meta, com barra **e** porcentagem), Último backup, Mods (abre a Central de Mods) e
+    Capturas recentes (a última foto de fundo). Cada cartão leva à sua aba, rola até ela e põe o foco no botão
+    da aba. As abas viram um controle segmentado à esquerda (parte 3.8 do DESIGN_CONSOLE.md). Mudança de
+    layout e CSS: a lógica das abas, das caixas e dos avisos não mudou, e os dados dos cartões vêm dos caches
+    que a página já carregava (conquistas, backups, capturas); nada é pedido a mais. Controle (setas, A, B,
+    LB/RB), teclado e mouse como antes; com menos movimento, sem fade nem deslocamentos. O Modo TV e a estante
+    não mudaram.

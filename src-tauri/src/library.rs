@@ -113,6 +113,10 @@ pub struct Entry {
     /// from the emulator's log while playing).
     #[serde(default)]
     pub ra_game: Option<u64>,
+    /// Port (catalog or Comunidade): GitHub said its project is gone (github::Gone). What is
+    /// installed keeps working; there are no more updates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gone: Option<crate::github::Gone>,
 }
 
 /// A note left when a session ends ("no chefe do trem"), shown when the player comes back.
