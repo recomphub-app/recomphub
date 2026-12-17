@@ -115,4 +115,5 @@ coautor dos commits 0.56 a 0.60 ser outro modelo; o pulo da 0.35 para a 0.40 (se
 
 ## A roteirizar
 
-(vazio)
+- **16/12/2026, v0.68.0:** primeira "rodada de ideias" entre agentes (designer + pesquisador-recomp em dupla, o novo agente técnico conferindo; o publicador foi apagado). O Gustavo aprovou o top 5: página do jogo em palco, resumo da sessão com "Contar como foi", Sala dos consoles, protetor de tela no Modo TV e avisos em três tons ("o projeto saiu do GitHub"). O técnico achou um bug real: escolher a placa de vídeo apagava o Auto HDR do Windows. Bastidor: uma aba de prévia travada chegou a ocupar 13 GB de RAM. Provas: `docs/ideias/QUADRO.md`, release v0.68.0, decisões 107 a 111.
+- **16/12/2026, site:** capítulo Emuladores ("Instala. Prepara. Joga.") e fotos de "Sua cópia" e "Antes de jogar" regravadas sem a pasta do PC (achado do próprio roteirista).
