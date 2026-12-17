@@ -343,6 +343,35 @@ async function download() {
   box.hidden = false;
 }
 
+// Em números, live: the installer's downloads over every version and the stars on GitHub, counted by
+// GitHub's API when the chapter comes near. Each shows only past a floor, so a young project does not
+// boast of small numbers; nothing is ever made up or rounded up.
+const LIVE_MIN = { downloads: 1000, stars: 50 };
+async function liveNumbers() {
+  let rels = [];
+  let repo = null;
+  try {
+    [rels, repo] = await Promise.all([
+      fetch(`${API}/releases?per_page=100`).then((r) => (r.ok ? r.json() : [])),
+      fetch(API).then((r) => (r.ok ? r.json() : null)),
+    ]);
+  } catch { return; }
+  const downloads = (Array.isArray(rels) ? rels : []).flatMap((x) => x.assets || [])
+    .filter((a) => /\.exe$/i.test(a.name || '')).reduce((n, a) => n + (Number(a.download_count) || 0), 0);
+  const stars = repo ? Number(repo.stargazers_count) || 0 : 0;
+  const parts = [];
+  if (downloads >= LIVE_MIN.downloads) parts.push(`<span><b>${fmt(downloads)}</b> downloads do instalador</span>`);
+  if (stars >= LIVE_MIN.stars) parts.push(`<span><b>${fmt(stars)}</b> estrelas no GitHub</span>`);
+  if (!parts.length) return;
+  const box = $('#live-n');
+  box.innerHTML = `${parts.join('<i aria-hidden="true"></i>')}<a href="https://github.com/${REPO}/releases">contados agora pela API do GitHub</a>`;
+  box.hidden = false;
+}
+if (IO) {
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); liveNumbers(); } }, { rootMargin: '600px 0px' });
+  near.observe($('#numeros'));
+} else liveNumbers();
+
 // The verified ports: the list under the covers and the first number.
 async function ports() {
   const c = await catalog;
