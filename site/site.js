@@ -233,9 +233,11 @@ async function tryShelf() {
     const hue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
     row.innerHTML = list.slice(0, 6).map((p, i) => {
       const cover = artSrc(idx[p.id] && idx[p.id].cover);
+      // The same name as the cover on the game's page: it travels there (style.css, view transitions).
+      const vt = /^[a-z0-9-]+$/.test(p.id) ? `view-transition-name: cover-${p.id}` : '';
       return `<li><a href="port-${esc(p.id)}.html" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-by="${esc(`${p.port_name} · ${p.family}`)}"${i ? ' tabindex="-1"' : ' aria-current="true"'}>${cover
-        ? `<span class="try-cover"><img src="${esc(cover)}" alt="" width="267" height="400" decoding="async"></span>`
-        : `<span class="try-cover gen" style="--h: ${hue(p.title)}"><small>${esc(p.family)}</small><b>${esc(p.title)}</b></span>`}<span class="sr">${esc(p.title)}, ${esc(p.port_name)}</span></a></li>`;
+        ? `<span class="try-cover" style="${vt}"><img src="${esc(cover)}" alt="" width="267" height="400" decoding="async"></span>`
+        : `<span class="try-cover gen" style="--h: ${hue(p.title)}; ${vt}"><small>${esc(p.family)}</small><b>${esc(p.title)}</b></span>`}<span class="sr">${esc(p.title)}, ${esc(p.port_name)}</span></a></li>`;
     }).join('');
   }
   const links = $$('a', row);
