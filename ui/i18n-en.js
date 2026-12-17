@@ -1932,5 +1932,5 @@ window.SHELFPORT_EN = {
 "Eles não aparecem mais na lista e voltam sozinhos se os projetos voltarem.": "They no longer show in the list, and come back by themselves if the projects return.",
 "O GitHub bloqueou a página do projeto: não há mais números nem versões para ver por lá.": "GitHub blocked the project's page: there are no more numbers or versions to see there.",
 "A página do projeto saiu do GitHub: não há mais números nem versões para ver por lá.": "The project's page left GitHub: there are no more numbers or versions to see there.",
-"O save de {} está guardado neste PC, mas não foi para os seus outros PCs: {}": "The save of {} is kept on this PC, but did not reach your other PCs: {}",
+"O save de {} está guardado neste PC, mas não foi para os seus outros PCs: {}": "The save of {} is kept on this PC, but did not reach your other PCs: {}"
 };
