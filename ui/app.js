@@ -4911,8 +4911,12 @@ listen('backup', (e) => {
   if (message) toast(message, result === 'error');
   if (result !== 'synced') {
     const kind = result === 'ludusavi' ? 'created' : result;
-    backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
-    if (resumeAsk && resumeAsk.id === id) {
+    // An error right after "created" is the copy for the other PCs (or Ludusavi) failing: the
+    // backup itself was made, and the toast already says what failed.
+    const before = backupNews[id];
+    const made = kind === 'error' && before && before.result === 'created' && Date.now() / 1000 - before.at < 120;
+    if (!made) backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
+    if (resumeAsk && resumeAsk.id === id && !(kind === 'error' && resumeAsk.backup === 'created')) {
       resumeAsk.backup = kind;
       sessionPaint(resumeAsk);
     }
