@@ -1924,5 +1924,13 @@ window.SHELFPORT_EN = {
 "a última em {}": "the latest on {}",
 "Atividade": "Activity",
 "Favoritar": "Favorite",
-"Tirar dos favoritos": "Remove from favorites"
+"Tirar dos favoritos": "Remove from favorites",
+"Não foi para os outros PCs": "Did not reach your other PCs",
+"Um projeto que você acompanhava saiu do GitHub": "A project you were following left GitHub",
+"{} projetos que você acompanhava saíram do GitHub": "{} projects you were following left GitHub",
+"Ele não aparece mais na lista e volta sozinho se o projeto voltar.": "It no longer shows in the list, and comes back by itself if the project returns.",
+"Eles não aparecem mais na lista e voltam sozinhos se os projetos voltarem.": "They no longer show in the list, and come back by themselves if the projects return.",
+"O GitHub bloqueou a página do projeto: não há mais números nem versões para ver por lá.": "GitHub blocked the project's page: there are no more numbers or versions to see there.",
+"A página do projeto saiu do GitHub: não há mais números nem versões para ver por lá.": "The project's page left GitHub: there are no more numbers or versions to see there.",
+"O save de {} está guardado neste PC, mas não foi para os seus outros PCs: {}": "The save of {} is kept on this PC, but did not reach your other PCs: {}",
 };

@@ -36,13 +36,16 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+/* body grows with the page (min-height, not height): the sticky topbar's box is then the whole
+   page and it stays up however far one scrolls. */
+html { height: 100%; }
 html, body {
   margin: 0;
-  height: 100%;
   background: var(--bg);
   color: var(--text);
   font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
 }
+body { min-height: 100%; }
 
 h1, h2, h3 { font-family: var(--wide); font-stretch: 115%; font-weight: 800; letter-spacing: -.005em; line-height: 1.1; }
 a { color: var(--red); text-underline-offset: 3px; }

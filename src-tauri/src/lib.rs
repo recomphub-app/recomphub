@@ -2441,7 +2441,7 @@ pub(crate) fn save_sources(state: &AppState, id: &str) -> Vec<(String, PathBuf)>
 struct BackupEvent {
     id: String,
     title: String,
-    /// "created", "unchanged", "empty", "synced", "ludusavi" or "error"
+    /// "created", "unchanged", "empty", "synced", "sync_error", "ludusavi", "ludusavi_error" or "error"
     result: &'static str,
     /// What the toast says; empty when there is nothing to tell aloud.
     message: String,
@@ -2456,6 +2456,16 @@ fn backup_news(made: &Result<autosave::Made, String>, title: &str) -> (&'static 
         Ok(autosave::Made::Unchanged) => ("unchanged", String::new()),
         Ok(autosave::Made::Empty) => ("empty", String::new()),
         Err(e) => ("error", format!("{title}: {e}")),
+    }
+}
+
+/// The copy of the newest backup for the player's other PCs. Its failure is "sync_error", not
+/// "error": the backup on this PC was made (or was already there), only the copy failed.
+fn sync_news(pushed: &Result<bool, String>, title: &str) -> Option<(&'static str, String)> {
+    match pushed {
+        Ok(true) => Some(("synced", format!("Save de {title} enviado para os seus outros PCs."))),
+        Ok(false) => None,
+        Err(e) => Some(("sync_error", format!("O save de {title} está guardado neste PC, mas não foi para os seus outros PCs: {e}"))),
     }
 }
 
@@ -2477,10 +2487,8 @@ pub(crate) fn backup_after_session(app: AppHandle, id: String) {
             emit(result, message);
             // And the copy for the player's other PCs, when a shared folder is chosen.
             if let Some(shared) = sync_config(&state).folder() {
-                match sync::push(&shared, &state.auto_root, &id, &sync::pc_name()) {
-                    Ok(true) => emit("synced", format!("Save de {title} enviado para os seus outros PCs.")),
-                    Ok(false) => {}
-                    Err(e) => emit("error", format!("{title}: {e}")),
+                if let Some((result, message)) = sync_news(&sync::push(&shared, &state.auto_root, &id, &sync::pc_name()), &title) {
+                    emit(result, message);
                 }
             }
         }
@@ -2489,7 +2497,8 @@ pub(crate) fn backup_after_session(app: AppHandle, id: String) {
                 match ludusavi_backup_now(&state, &id, &exe) {
                     Ok(o) if o.processed => emit("ludusavi", format!("Ludusavi: backup de {} ({} arquivo(s)).", o.name, o.files)),
                     Ok(_) => {}
-                    Err(e) => emit("error", format!("Ludusavi, {title}: {e}")),
+                    // Its own word: Shelfport's backup above may be fine.
+                    Err(e) => emit("ludusavi_error", format!("Ludusavi, {title}: {e}")),
                 }
             }
         }
@@ -6084,6 +6093,12 @@ mod tests {
         assert_eq!(super::backup_news(&Ok(Made::Unchanged), "Banjo"), ("unchanged", String::new()));
         assert_eq!(super::backup_news(&Ok(Made::Empty), "Banjo"), ("empty", String::new()));
         assert_eq!(super::backup_news(&Err("disco cheio".into()), "Banjo"), ("error", "Banjo: disco cheio".to_string()));
+        // The copy for the other PCs failing is told apart: the backup here is fine.
+        assert_eq!(super::sync_news(&Ok(false), "Banjo"), None);
+        assert_eq!(super::sync_news(&Ok(true), "Banjo").unwrap().0, "synced");
+        let (kind, text) = super::sync_news(&Err("pasta fora do ar".into()), "Banjo").unwrap();
+        assert_eq!(kind, "sync_error");
+        assert!(text.contains("Banjo") && text.contains("pasta fora do ar"));
     }
 
     #[test]

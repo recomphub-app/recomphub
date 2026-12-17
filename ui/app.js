@@ -258,8 +258,17 @@ function flipBox() {
   boxFlipped[openId] = !boxFlipped[openId];
   tvSound('flip');
   b.classList.toggle('flipped', boxFlipped[openId]);
+  const label = b.classList.contains('flipped') ? 'Ver a frente' : 'Virar a caixa';
   const btn = document.querySelector('#detail .cover-actions [data-act="box-flip"]');
-  if (btn) btn.textContent = b.classList.contains('flipped') ? 'Ver a frente' : 'Virar a caixa';
+  if (btn) btn.textContent = label;
+  const circle = document.querySelector('#detail .stage-circle[data-act="box-flip"]');
+  if (circle) {
+    // Through the dictionary, as the page's own text: the attributes are set by hand here.
+    const said = window.i18n ? i18n.t(label) : label;
+    circle.setAttribute('aria-label', said);
+    circle.title = said;
+    circle.setAttribute('aria-pressed', String(b.classList.contains('flipped')));
+  }
   return true;
 }
 
@@ -1010,7 +1019,7 @@ function stageCircles(g) {
   const fav = g.favorite ? 'Tirar dos favoritos' : 'Favoritar';
   return `
       <button class="stage-circle" data-act="favorite" data-v="circle" aria-pressed="${g.favorite ? 'true' : 'false'}" title="${fav}" aria-label="${fav}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${star}</svg></button>
-      ${boxesOn() ? `<button class="stage-circle" data-act="box-flip" data-v="circle" title="Virar a caixa" aria-label="Virar a caixa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A7.5 7.5 0 0 1 18 6.2l1.5 1.6"/><path d="M19.5 3.8v4h-4"/><path d="M19.5 14.5A7.5 7.5 0 0 1 6 17.8l-1.5-1.6"/><path d="M4.5 20.2v-4h4"/></svg></button>` : ''}`;
+      ${boxesOn() ? `<button class="stage-circle" data-act="box-flip" data-v="circle" title="${boxFlipped[g.id] ? 'Ver a frente' : 'Virar a caixa'}" aria-label="${boxFlipped[g.id] ? 'Ver a frente' : 'Virar a caixa'}" aria-pressed="${boxFlipped[g.id] ? 'true' : 'false'}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A7.5 7.5 0 0 1 18 6.2l1.5 1.6"/><path d="M19.5 3.8v4h-4"/><path d="M19.5 14.5A7.5 7.5 0 0 1 6 17.8l-1.5-1.6"/><path d="M4.5 20.2v-4h4"/></svg></button>` : ''}`;
 }
 
 // ---- Página do jogo em palco (decisão 111): cards under Jogar, each leading to its tab ----
@@ -1740,7 +1749,7 @@ function sessionTiles(a) {
     off: ['Backup automático desligado', 'quiet'],
     error: ['O backup falhou', 'bad', 'O aviso embaixo diz por quê'],
   }[a.backup];
-  if (backup) out.push(tile('Saves', backup[0], backup[1], backup[2]));
+  if (backup) out.push(tile('Saves', backup[0], backup[1], a.syncFailed ? 'Não foi para os outros PCs' : backup[2]));
   out.push(tile('Total no jogo', playTime(a.total)));
   return out.join('');
 }
@@ -1802,20 +1811,38 @@ function sessionTellBox(a) {
 }
 
 // Only the parts that change are drawn again, so the note being typed is kept.
+// A part is drawn again only when its HTML changed; the button in focus there gets it back (or,
+// gone, the card keeps it, so the focus never falls out of the dialog).
+function sessionSlot(slot, html) {
+  if (!slot || slot._html === html) return;
+  const card = slot.closest('.session-card');
+  const had = slot.contains(document.activeElement) ? document.activeElement : null;
+  const key = had && had.dataset.resume;
+  slot._html = html;
+  slot.innerHTML = html;
+  if (!had) return;
+  const same = key && slot.querySelector(`[data-resume="${key}"]`);
+  const to = same || card.querySelector('[data-resume="save"]') || card;
+  if (document.body.classList.contains('pad-on') && to !== card) padFocus(to);
+  else to.focus({ preventScroll: true });
+}
+
 function sessionPaint(a) {
   if (resumeAsk !== a) return;
   const el = $('#resume');
-  const tiles = el.querySelector('.session-tiles');
-  if (tiles) tiles.innerHTML = sessionTiles(a);
-  const row = el.querySelector('.session-tell-slot');
-  if (row) row.innerHTML = sessionTellRow(a);
+  sessionSlot(el.querySelector('.session-tiles'), sessionTiles(a));
+  sessionSlot(el.querySelector('.session-tell-slot'), sessionTellRow(a));
   const box = el.querySelector('.session-tellbox');
   const note = el.querySelector('.session-note');
-  if (a.tell && (a.crashed || a.told)) a.tell = null;
-  if (box && note) {
-    box.hidden = !a.tell;
-    note.hidden = !!a.tell;
-    if (!a.tell) box.innerHTML = '';
+  if (a.telling && (a.crashed || a.told)) a.telling = false;
+  if (box && note && box.hidden === a.telling) {
+    const inBox = box.contains(document.activeElement);
+    box.hidden = !a.telling;
+    note.hidden = a.telling;
+    if (inBox && !a.telling) {
+      const to = el.querySelector('[data-resume="tell"]') || el.querySelector('[data-resume="save"]');
+      if (to) to.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -1826,7 +1853,8 @@ function sessionOpen(g, seconds) {
   const a = {
     id: g.id, title: g.title, seconds, start, total: g.total_seconds, kind: g.kind, version: g.version || null,
     port: g.port_name || '', repo: g.repo || null, ach: 'loading', backup: 'loading', pc: null,
-    crashed: !!(d && typeof d === 'object' && d.at >= start - 5), tellReady: false, tell: null, told: null,
+    crashed: !!(d && typeof d === 'object' && d.at >= start - 5), tellReady: false, telling: false, tell: null, told: null,
+    syncFailed: false,
   };
   resumeAsk = a;
   const el = $('#resume');
@@ -1858,7 +1886,7 @@ function sessionOpen(g, seconds) {
   // The tell row and box are drawn again and again: one listener on the card for them.
   el.querySelector('.session-card').addEventListener('click', (e) => sessionClick(a, e));
   el.querySelector('.session-card').addEventListener('input', (e) => {
-    if (e.target.id !== 'tell-text' || !a.tell) return;
+    if (e.target.id !== 'tell-text' || !a.telling) return;
     a.tell.text = e.target.value;
     $('#tell-preview').textContent = tellReport(a).body;
   });
@@ -1902,26 +1930,28 @@ async function sessionClick(a, e) {
   const b = e.target.closest('button');
   if (!b || resumeAsk !== a) return;
   if (b.dataset.resume === 'tell') {
-    a.tell = { verdict: null, text: '' };
+    // Back to the report after "Voltar": the verdict and the comment are still there.
+    a.tell = a.tell || { verdict: null, text: '' };
+    a.telling = true;
     const box = $('#resume .session-tellbox');
     box.innerHTML = sessionTellBox(a);
     sessionPaint(a);
-    const first = box.querySelector('[data-verdict]');
+    const first = box.querySelector(`[data-verdict="${a.tell.verdict || 'ok'}"]`);
     if (document.body.classList.contains('pad-on')) padFocus(first);
     else first.focus({ preventScroll: true });
     box.scrollIntoView({ block: 'nearest' });
     return;
   }
-  if (b.dataset.verdict && a.tell) {
+  if (b.dataset.verdict && a.telling) {
     a.tell.verdict = b.dataset.verdict;
     $('#resume').querySelectorAll('[data-verdict]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     $('#resume').querySelectorAll('[data-tell="copy"], [data-tell="github"]').forEach((x) => (x.disabled = false));
     $('#tell-preview').textContent = tellReport(a).body;
     return;
   }
-  if (!b.dataset.tell || !a.tell) return;
+  if (!b.dataset.tell || !a.telling) return;
   if (b.dataset.tell === 'back') {
-    a.tell = null;
+    a.telling = false;
     sessionPaint(a);
     const link = $('#resume [data-resume="tell"]');
     if (link) (document.body.classList.contains('pad-on') ? padFocus(link) : link.focus({ preventScroll: true }));
@@ -1942,6 +1972,7 @@ async function sessionClick(a, e) {
   }
   markTold(a);
   a.tell = null;
+  a.telling = false;
   sessionPaint(a);
   const save = $('#resume [data-resume="save"]');
   if (save) (document.body.classList.contains('pad-on') ? padFocus(save) : save.focus({ preventScroll: true }));
@@ -1967,10 +1998,21 @@ async function resumeSave() {
 
 // Esc: from the report back to the summary; from the summary, closes it (as "Agora não").
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !resumeAsk) return;
+  if (!resumeAsk || $('#resume').hidden) return;
+  if (e.key === 'Tab') {
+    const card = $('#resume .session-card');
+    const all = [...card.querySelectorAll(FOCUSABLE)].filter(isShown);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? all[all.length - 1] : all[i - 1]) : (i < 0 || i === all.length - 1 ? all[0] : all[i + 1]);
+    next.focus();
+    e.preventDefault();
+    return;
+  }
+  if (e.key !== 'Escape') return;
   e.preventDefault();
   e.stopPropagation();
-  if (resumeAsk.tell) {
+  if (resumeAsk.telling) {
     const back = $('#resume [data-tell="back"]');
     if (back) back.click();
   } else {
@@ -3146,6 +3188,7 @@ function goneBox(g) {
   if (!g.gone || !g.in_library) return '';
   const b = backupCache[g.id];
   const last = b && typeof b === 'object' && Array.isArray(b.backups) && b.backups[0];
+  const hasSaves = !!(b && typeof b === 'object' && Array.isArray(b.sources) && b.sources.length);
   const what = g.gone.blocked
     ? `O Shelfport notou em ${goneDay(g)} que o GitHub bloqueou o acesso à página do projeto.`
     : `O Shelfport notou em ${goneDay(g)} que a página do projeto não está mais no GitHub: foi apagada ou ficou privada.`;
@@ -3156,7 +3199,7 @@ function goneBox(g) {
     body: `<p>${what}</p>
       <p>O que você instalou continua funcionando${last ? `, e o último backup dos saves é de ${sessionDate(last.created)}` : ''}.
         Não haverá mais versões novas por aqui.</p>`,
-    actions: `<button data-act="backup-now">Fazer backup agora</button><button class="ghost" data-act="backup-folder">Abrir pasta dos backups</button>`,
+    actions: `${hasSaves ? '<button data-act="backup-now">Fazer backup agora</button>' : ''}${hasSaves || last ? '<button class="ghost" data-act="backup-folder">Abrir pasta dos backups</button>' : ''}`,
   });
 }
 
@@ -3722,11 +3765,11 @@ function renderPortDetail(g) {
     <button class="ghost back" data-act="back">${emuReturn === g.id ? `← ${esc(emuShort(emuById(emuTab) || { name: 'Emuladores' }))}`
       : g.in_library ? '← Biblioteca' : '← Instalar ports'}</button>
     <div class="detail">
-      <div>${coverColumn(g)}${factsHtml(g.repo, g.in_library ? '' : g.needs)}</div>
+      <div>${coverColumn(g)}${factsHtml(g.repo, g.in_library ? '' : g.needs, g.gone)}</div>
       <div>
         <h2>${esc(g.title)}</h2>
-        <div class="credit">Port <b>${esc(g.port_name)}</b>, feito por ${esc(g.port_authors)} ·
-          <button class="link" data-act="project">página do projeto</button></div>
+        <div class="credit">Port <b>${esc(g.port_name)}</b>, feito por ${esc(g.port_authors)}${g.gone ? '' : ` ·
+          <button class="link" data-act="project">página do projeto</button>`}</div>
         <div>${chips(g)}</div>
         <div class="stats">
           <div><div class="k">Tempo de jogo</div><div class="v">${playTime(g.total_seconds)}</div></div>
@@ -4908,17 +4951,28 @@ listen('achievement', (e) => {
 listen('backup', (e) => {
   const { id, result, message } = e.payload;
   // "unchanged" and "empty" come without a message: only the session summary hears them.
-  if (message) toast(message, result === 'error');
-  if (result !== 'synced') {
-    const kind = result === 'ludusavi' ? 'created' : result;
-    // An error right after "created" is the copy for the other PCs (or Ludusavi) failing: the
-    // backup itself was made, and the toast already says what failed.
-    const before = backupNews[id];
-    const made = kind === 'error' && before && before.result === 'created' && Date.now() / 1000 - before.at < 120;
-    if (!made) backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
-    if (resumeAsk && resumeAsk.id === id && !(kind === 'error' && resumeAsk.backup === 'created')) {
-      resumeAsk.backup = kind;
+  if (message) toast(message, /error$/.test(result));
+  if (result === 'sync_error') {
+    // lib.rs sync_news: the backup on this PC is fine (made, or the same as before); only the
+    // copy for the other PCs failed, and the toast says so.
+    if (resumeAsk && resumeAsk.id === id) {
+      resumeAsk.syncFailed = true;
       sessionPaint(resumeAsk);
+    }
+  } else if (result !== 'synced') {
+    // Ludusavi failing says nothing of Shelfport's own backup: it marks the tile only when no
+    // other backup was told this session (Ludusavi alone, with automatic backup off).
+    const heard = backupNews[id];
+    const was = resumeAsk && resumeAsk.id === id ? resumeAsk.backup
+      : heard && Date.now() / 1000 - heard.at < 120 ? heard.result : null;
+    const kept = result === 'ludusavi_error' && ['created', 'unchanged', 'empty'].includes(was);
+    const kind = result === 'ludusavi' ? 'created' : result === 'ludusavi_error' ? 'error' : result;
+    if (!kept) {
+      backupNews[id] = { result: kind, at: Math.floor(Date.now() / 1000) };
+      if (resumeAsk && resumeAsk.id === id) {
+        resumeAsk.backup = kind;
+        sessionPaint(resumeAsk);
+      }
     }
   }
   delete syncCache[id];
@@ -5127,6 +5181,7 @@ function renderCommunityGrid() {
           com download, crack ou updated. Eles aparecem em Situação, se você quiser conferir.</p>
       </details>
     </div>
+    ${communityState === 'watching' ? goneWatchedBox(data) : ''}
     ${communityState === 'suspect' ? `<div class="trust-warn danger" role="note"><span class="trust-icon" aria-hidden="true">!</span>
       <div><b>Estes parecem isca</b><p>Cópias em massa do mesmo texto e nomes de download são o jeito de quem espalha vírus
         fingindo ser um port. Não baixe nada daqui.</p></div></div>` : ''}
@@ -5140,7 +5195,7 @@ function renderCommunityGrid() {
           <span class="arrived-meta">${[i.console ? esc(i.console) : '', i.stars != null ? `★ ${i.stars}` : ''].filter(Boolean).join(' · ')}</span>
         </button>`).join('')}</div>
     </section>` : ''}`;
-  head.querySelectorAll('.arrived-card').forEach((el) => el.addEventListener('click', () => openGame('c:' + el.dataset.repo)));
+  head.querySelectorAll('.arrived-card, [data-gone-repo]').forEach((el) => el.addEventListener('click', () => openGame('c:' + (el.dataset.repo || el.dataset.goneRepo))));
   head.querySelector('[data-cact=refresh]').addEventListener('click', () => loadCommunity(true));
   const lp = head.querySelector('[data-clink]');
   if (lp && lp.dataset.clink) lp.addEventListener('click', () => call('open_link', { url: lp.dataset.clink }));
@@ -5150,7 +5205,7 @@ function renderCommunityGrid() {
   const perConsole = (c) => data.items.filter((i) => i.console === c).length;
   $('#tagbar').innerHTML = selectHtml('console-select', 'Console', tagFilter || '',
     [['', `Todos (${data.items.length})`], ...consoles.map((c) => [c, `${c} (${perConsole(c)})`])])
-    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${(data.watching || []).length})`],
+    + selectHtml('state-select', 'Situação', communityState, [['', 'Todos'], ['released', 'Com versão para baixar'], ['wip', `Em andamento (${data.items.filter(inProgress).length})`], ['watching', `Acompanhando (${data.items.filter(isWatched).length})`],
       ...(hidden.length ? [['suspect', `Escondidos, parecem isca (${hidden.length})`]] : [])])
     + selectHtml('sort-select', 'Ordenar', communitySort, COMMUNITY_SORTS);
   $('#console-select').addEventListener('change', (e) => { tagFilter = e.target.value || null; render(); });
@@ -5180,6 +5235,21 @@ function renderCommunityGrid() {
       </div>
     </div>`).join('');
   document.querySelectorAll('#grid .card').forEach((el) => el.addEventListener('click', () => openGame('c:' + el.dataset.repo)));
+}
+
+// Projects the player watched that GitHub says are gone left the list (takeCommunity): in
+// Acompanhando they are named in a calm notice, each one opening its page that says what happened.
+function goneWatchedBox(data) {
+  const gone = (data.gone || []).filter(isWatched);
+  if (!gone.length) return '';
+  const one = gone.length === 1;
+  return noticeBox({
+    tone: 'calm',
+    icon: 'closed',
+    title: one ? 'Um projeto que você acompanhava saiu do GitHub' : `${gone.length} projetos que você acompanhava saíram do GitHub`,
+    body: `<p>${one ? 'Ele não aparece mais na lista e volta sozinho se o projeto voltar.' : 'Eles não aparecem mais na lista e voltam sozinhos se os projetos voltarem.'}</p>`,
+    actions: gone.map((i) => `<button class="ghost" data-gone-repo="${esc(i.repo)}">${esc(i.game || i.name)}</button>`).join(''),
+  });
 }
 
 function communityWarning() {
@@ -5218,6 +5288,7 @@ function renderCommunityItem(repo) {
       body: `<p>${i.gone.blocked ? 'O GitHub bloqueou o acesso à página do projeto.' : 'A página do projeto foi apagada ou ficou privada.'}
         O Shelfport notou em ${new Date(i.gone.since * 1000).toLocaleDateString('pt-BR')}. Não há mais nada para instalar daqui.
         Se o projeto voltar, ele volta sozinho para a Comunidade.</p>`,
+      actions: isWatched(i) ? '<button class="ghost" data-cact="unwatch">Parar de acompanhar</button>' : '',
     });
   } else if (progress[id] && games.every((g) => g.id !== id)) {
     install = progressBox({ id });
@@ -5267,11 +5338,11 @@ function renderCommunityItem(repo) {
       <div>${(() => {
         const art = communityArt && communityArt[id];
         return art ? `<figure class="community-shot"><img src="${art[0]}" alt=""><figcaption class="muted">${esc(ART_SOURCE[art[1]] || '')}</figcaption></figure>` : '';
-      })()}${factsHtml(repo, '')}</div>
+      })()}${factsHtml(repo, '', i.gone)}</div>
       <div>
       <h2>${esc(i.game || i.name)}</h2>
       <div class="credit">${i.game && i.game !== i.name ? `${esc(i.name)} · ` : ''}${i.console ? `${esc(i.console)} · ` : ''}
-        <button class="link" data-cact="page">${esc(i.repo)} no GitHub</button></div>
+        ${i.gone ? `<span translate="no">${esc(i.repo)}</span>` : `<button class="link" data-cact="page">${esc(i.repo)} no GitHub</button>`}</div>
       <div>
         ${i.recommended ? '<span class="chip fav">⭐ Recomendado pela lista</span>' : ''}
         <span class="chip family">Fonte: ${i.sources.map(esc).join(' e ')}</span>
@@ -5358,8 +5429,8 @@ function renderCommunityDetail(g) {
       <div>${coverColumn(g)}</div>
       <div>
         <h2>${esc(g.title)}</h2>
-        <div class="credit">Port da comunidade <b>${esc(g.port_name)}</b>, de ${esc(g.port_authors)} ·
-          <button class="link" data-act="project">página do projeto</button></div>
+        <div class="credit">Port da comunidade <b>${esc(g.port_name)}</b>, de ${esc(g.port_authors)}${g.gone ? '' : ` ·
+          <button class="link" data-act="project">página do projeto</button>`}</div>
         <div>${chips(g)}<span class="chip needs_files">Não verificado</span></div>
         <div class="stats">
           <div><div class="k">Tempo de jogo</div><div class="v">${playTime(g.total_seconds)}</div></div>
@@ -5562,7 +5633,7 @@ function padBack() {
     return;
   }
   if (resumeAsk) {
-    const back = resumeAsk.tell && $('#resume [data-tell="back"]');
+    const back = resumeAsk.telling && $('#resume [data-tell="back"]');
     if (back) back.click();
     else resumeClose();
     return;
@@ -6684,7 +6755,7 @@ function roomStageHtml(s) {
       <p class="room-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
       <ol class="room-trail" aria-label="O que falta para jogar">${roomSteps(s, e).map(([label, state, word]) =>
         `<li class="${state}"><span class="room-dot" aria-hidden="true"></span><b>${esc(label)}</b><span class="room-word">${esc(word)}</span></li>`).join('')}</ol>
-      ${e && e.installing ? emuStatusLine(e) : ''}
+      ${e && (e.installing || e.found) ? emuStatusLine(e) : ''}
       ${need}
       <div class="room-actions">${main}${rest.join('')}</div>
       ${choose || (e && !e.full && e.found) ? `<div class="room-more">${choose}${e && !e.full && e.found ? '<p class="muted small-text">As configurações ficam no próprio emulador (Abrir o emulador).</p>' : ''}</div>` : ''}
@@ -6700,7 +6771,7 @@ function roomTileHtml(s) {
     : `${s.games} jogo${s.games === 1 ? '' : 's'}`;
   const on = s.id === roomSel;
   return `
-    <button class="room-tile r${rank}${on ? ' on' : ''}" role="option" aria-selected="${on}" data-room="${s.id}" style="${emuVars(s.emulator)}"
+    <button class="room-tile r${rank}${on ? ' on' : ''}" role="option" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-room="${s.id}" style="${emuVars(s.emulator)}"
       aria-label="${esc(s.name)}, ${esc(word)}">
       ${emuMotif(s.emulator, 'room-tile-art')}
       <span class="room-tile-name">${esc(s.name)}</span>
@@ -6723,6 +6794,7 @@ function roomSelect(id) {
     const on = t.dataset.room === id;
     t.classList.toggle('on', on);
     t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;   // one stop for Tab in the row; the arrows walk it
   });
   const stage = page.querySelector('.room-stage');
   stage.setAttribute('style', emuVars(s.emulator));
@@ -6794,6 +6866,7 @@ function bindRoom(page) {
     else if (e.key === 'Home') to = list[0];
     else if (e.key === 'End') to = list[list.length - 1];
     else if (e.key === 'ArrowUp') to = page.querySelector('.room-go') || page.querySelector('.room-actions button');
+    if (to && to.dataset.room) roomSelect(to.dataset.room);   // the row's one Tab stop moves along
     if (to) { to.focus(); to.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' }); e.preventDefault(); }
   });
   // A mouse wheel moves the row sideways.
@@ -6809,6 +6882,14 @@ function bindRoom(page) {
   });
 }
 
+// How to find a stage control again after a redraw.
+function roomStageKey(el) {
+  if (el.classList.contains('room-go')) return '.room-go';
+  const attrs = ['data-emu', 'data-what', 'data-id', 'data-emu-tab', 'data-emu-choose'].filter((k) => el.hasAttribute(k));
+  if (!attrs.length) return '.room-go';
+  return el.tagName.toLowerCase() + attrs.map((k) => `[${k}="${CSS.escape(el.getAttribute(k))}"]`).join('');
+}
+
 function roomHtml(d) {
   const order = roomOrder(d);
   if (!order.some((s) => s.id === roomSel)) roomSel = (order[0] || {}).id || null;
@@ -6819,7 +6900,7 @@ function roomHtml(d) {
     <section class="room-stage" style="${emuVars(s.emulator)}" aria-label="Console escolhido">${roomStageHtml(s)}</section>
     <div class="room-row" role="listbox" aria-label="Consoles" aria-orientation="horizontal">
       ${order.map(roomTileHtml).join('')}
-      <button class="room-tile room-folders" role="option" aria-selected="false">
+      <button class="room-tile room-folders" role="option" aria-selected="false" tabindex="-1">
         <svg class="room-tile-art" viewBox="0 0 120 120" aria-hidden="true"><path d="M18 34h30l8 10h46v48H18z"/><path d="M18 52h84"/></svg>
         <span class="room-tile-name">Pastas e ajustes</span>
       </button>
@@ -7164,9 +7245,13 @@ function renderEmulators() {
         ou chaves: esses arquivos precisam vir dos seus consoles e discos. Nos emuladores que ele instala, ele já deixa o controle
         no jogador 1 e a pasta da BIOS apontada; nos que você já tinha, ele não muda nada.</p>`;
   }
-  // A redraw (an install's progress, a new list) keeps the focus on the same console tile.
-  const was = document.activeElement && document.activeElement.closest && document.activeElement.closest('#detail .room-tile');
+  // A redraw (an install's progress, a new list) keeps the focus where it was: the same console
+  // tile, or the same button on the stage (the gold one when that one is gone).
+  const active = document.activeElement && document.activeElement.closest ? document.activeElement : null;
+  const was = active && active.closest('#detail .room-tile');
   const wasKey = was ? was.dataset.room || 'folders' : null;
+  const onStage = !was && active && active.closest('#detail .room-stage') ? active : null;
+  const stageKey = onStage ? roomStageKey(onStage) : null;
   const room = d && !open;
   $('#detail').innerHTML = `
     <button class="ghost back" data-act="back">← Biblioteca</button>
@@ -7197,6 +7282,11 @@ function renderEmulators() {
     bindRoom(page);
     if (wasKey) {
       const t = page.querySelector(wasKey === 'folders' ? '.room-folders' : `.room-tile[data-room="${CSS.escape(wasKey)}"]`);
+      if (t) t.focus({ preventScroll: true });
+    } else if (stageKey) {
+      const stage = page.querySelector('.room-stage');
+      const t = (stageKey !== '.room-go' && stage.querySelector(stageKey)) || stage.querySelector('.room-go')
+        || stage.querySelector('.room-actions button') || page.querySelector('.room-tile.on');
       if (t) t.focus({ preventScroll: true });
     }
   }
@@ -8227,8 +8317,16 @@ function showcaseSchedule(n) {
 }
 
 // The facts sheet beside a port's page. `needs`: what the player brings (catalog ports).
-function factsHtml(repo, needs) {
+function factsHtml(repo, needs, gone = null) {
   if (!repo) return '';
+  // The project left GitHub (decisão 108): no numbers to read and no page to open there.
+  if (gone) {
+    return `
+    <aside class="facts" aria-label="Ficha do port">
+      ${needs ? `<div class="facts-needs"><b>Você fornece</b><p>${esc(needs)}</p></div>` : ''}
+      <p class="muted">${gone.blocked ? 'O GitHub bloqueou a página do projeto: não há mais números nem versões para ver por lá.' : 'A página do projeto saiu do GitHub: não há mais números nem versões para ver por lá.'}</p>
+    </aside>`;
+  }
   loadFacts(repo);
   const f = portFacts[repo];
   const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');

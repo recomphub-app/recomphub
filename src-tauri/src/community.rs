@@ -509,13 +509,24 @@ async fn read_feed(now: u64) -> Result<(u64, Vec<Item>), String> {
     parse_feed(&String::from_utf8_lossy(&bytes), now)
 }
 
+/// Whether the feed proves a project the app saw gone is back: a release with a tag the app
+/// did not know. A newer look alone proves nothing (the feed may carry its old state forward).
+fn feed_shows_alive(item: &Item, f: &Item) -> bool {
+    f.released == Some(true) && f.latest_tag.is_some() && f.latest_tag != item.latest_tag
+}
+
 /// Release states the feed looked at more recently than the app did. A watched port that got a
-/// release says so, as when the app looks by itself.
+/// release says so, as when the app looks by itself. A project the app saw gone keeps its mark
+/// (and its own check time, so release_candidates asks GitHub again once a day) until the feed
+/// shows it alive.
 fn take_feed_releases(cache: &mut Cache, fresh: &[Item]) {
     for f in fresh.iter().filter(|f| f.released.is_some()) {
         let watched = cache.watching.iter().any(|w| w.eq_ignore_ascii_case(&f.repo));
         let Some(item) = cache.items.iter_mut().find(|i| i.repo.eq_ignore_ascii_case(&f.repo)) else { continue };
         if f.release_checked <= item.release_checked {
+            continue;
+        }
+        if item.gone.is_some() && !feed_shows_alive(item, f) {
             continue;
         }
         if watched && f.released == Some(true) {
@@ -527,7 +538,7 @@ fn take_feed_releases(cache: &mut Cache, fresh: &[Item]) {
         item.released = f.released;
         item.latest_tag = f.latest_tag.clone();
         item.release_checked = f.release_checked;
-        // The feed read its releases after the app last saw it gone: it is there again.
+        // Not gone, or the feed showed it alive.
         item.gone = None;
     }
 }
@@ -1313,6 +1324,31 @@ mod tests {
         assert_eq!(release_news("Hookshot", Some("v3.0.2"), Some(true), Some("v3.0.2")), None);
         assert_eq!(release_news("Novo", None, None, Some("v1")), None, "o primeiro olhar não é novidade");
         assert_eq!(release_news("Sem nada", None, Some(false), None), None);
+    }
+
+    #[test]
+    fn the_feed_clears_gone_only_with_a_new_release() {
+        let day = 86_400;
+        let now = 1_000_000;
+        let gone = Some(github::Gone { since: now - 3 * day, blocked: false });
+        let mine = |repo: &str| Item {
+            repo: repo.into(), name: repo.into(), released: Some(true), latest_tag: Some("v1".into()),
+            release_checked: now - 2 * day, gone, ..Default::default()
+        };
+        let feed = |repo: &str, tag: &str| Item {
+            repo: repo.into(), name: repo.into(), released: Some(true), latest_tag: Some(tag.into()),
+            release_checked: now - 60, ..Default::default()
+        };
+        let mut cache = Cache { items: vec![mine("a/same"), mine("a/new"), Item { gone: None, ..mine("a/live") }], ..Default::default() };
+        take_feed_releases(&mut cache, &[feed("a/same", "v1"), feed("a/new", "v2"), feed("a/live", "v1")]);
+        let get = |c: &Cache, r: &str| c.items.iter().find(|i| i.repo == r).cloned().unwrap();
+        let same = get(&cache, "a/same");
+        assert!(same.gone.is_some(), "the old state carried forward proves nothing");
+        assert_eq!(same.release_checked, now - 2 * day, "its own check time stays");
+        assert_eq!(release_candidates(&cache.items, &[], now, 5), vec!["a/same".to_string()], "so it is asked again");
+        let back = get(&cache, "a/new");
+        assert!(back.gone.is_none() && back.latest_tag.as_deref() == Some("v2"), "a new release shows it alive");
+        assert_eq!(get(&cache, "a/live").release_checked, now - 60, "a project not gone takes the feed as before");
     }
 
     #[test]
