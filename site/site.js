@@ -304,16 +304,43 @@ async function tryShelf() {
   if (IO) new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }, { threshold: 0.5 }).observe(tryBox);
 }
 
+// The last versions, read once for Baixar and Novidades (one request); null when GitHub does not answer.
+const releases = fetch(`${API}/releases?per_page=6`)
+  .then((r) => (r.ok ? r.json() : null))
+  .then((list) => (Array.isArray(list) ? list.filter((x) => !x.draft && !x.prerelease) : null))
+  .catch(() => null);
+const shortDate = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
+
+// Baixar: every button goes to the installer; the version, its date, its size and its SHA-256 (the
+// release's own "digest") come from the release. Whatever is missing stays hidden.
 async function download() {
-  try {
-    const r = await fetch(`${API}/releases/latest`);
-    if (!r.ok) return;
-    const rel = await r.json();
-    const exe = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
-    if (!exe) return;
-    $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
-    $('#download-info').textContent = `Instalador para Windows 10 e 11. Versão ${rel.tag_name.replace(/^v/, '')}, ${mb(exe.size)}.`;
-  } catch { /* offline: the buttons still go to the releases page */ }
+  const rel = ((await releases) || [])[0];
+  const exe = rel && (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
+  if (!exe) return; // offline: the buttons still go to the releases page
+  const ver = rel.tag_name.replace(/^v/, '');
+  $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
+  $('#download-info').textContent = `Instalador para Windows 10 e 11. Versão ${ver}, ${mb(exe.size)}.`;
+  const hv = $('#hero-version');
+  hv.innerHTML = `<i></i>Versão ${esc(ver)}${rel.published_at ? `, ${esc(shortDate(rel.published_at))}` : ''}`;
+  hv.hidden = false;
+
+  const box = $('#dl-facts');
+  const fact = (k, text) => { const el = $(`[data-f="${k}"]`, box); if (!text) return null; el.hidden = false; return el; };
+  fact('version', ver).querySelector('dd').textContent = ver;
+  if (rel.published_at) fact('date', 1).querySelector('dd').textContent = date(rel.published_at);
+  if (exe.size) fact('size', 1).querySelector('dd').textContent = mb(exe.size);
+  const sha = /^sha256:([0-9a-f]{64})$/i.exec(exe.digest || '');
+  if (sha) {
+    const row = fact('sha', 1);
+    $('code', row).textContent = sha[1].toLowerCase();
+    const copy = $('.copy', row);
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(sha[1].toLowerCase()); copy.textContent = 'Copiado'; } catch { copy.textContent = 'Selecione e copie'; }
+      setTimeout(() => { copy.textContent = 'Copiar'; }, 2500);
+    });
+    $('code', fact('check', 1)).textContent = `Get-FileHash .\\${exe.name}`;
+  }
+  box.hidden = false;
 }
 
 // The verified ports: the list under the covers and the first number.
@@ -379,9 +406,7 @@ function notes(body) {
 async function news() {
   const box = $('#releases');
   try {
-    const r = await fetch(`${API}/releases?per_page=6`);
-    if (!r.ok) throw new Error();
-    const list = (await r.json()).filter((x) => !x.draft && !x.prerelease).slice(0, 3);
+    const list = ((await releases) || []).slice(0, 3);
     if (!list.length) throw new Error();
     box.innerHTML = list.map((x) => `
       <div class="release">

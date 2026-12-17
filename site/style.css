@@ -323,7 +323,7 @@ footer a:hover { color: var(--text); }
 .try-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .try-row a[aria-current="true"] .try-cover {
   opacity: 1; transform: translateY(-8px) scale(1.06); border-color: rgba(217, 180, 90, .9);
-  box-shadow: 0 24px 36px -16px rgba(0, 0, 0, .95), 0 0 0 1px rgba(217, 180, 90, .45), 0 0 26px -6px rgba(217, 180, 90, .45);
+  box-shadow: 0 24px 36px -16px rgba(0, 0, 0, .95);
 }
 .try-row a:focus-visible { outline-offset: 5px; }
 .try-cover.gen {
@@ -533,6 +533,48 @@ footer a:hover { color: var(--text); }
 .finale-logo { display: block; width: 72px; height: 72px; margin: 64px auto 28px; }
 .finale > p { margin: 18px auto 0; color: var(--muted); max-width: 36em; }
 .finale .fine a { margin: 0 9px; }
+.hero-facts #hero-version { display: inline-flex; align-items: center; gap: 14px; }
+.hero-facts #hero-version[hidden] { display: none; }
+/* The installer's facts and the drawing of the Windows notice, side by side */
+.dl-more {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 72px); align-items: start;
+  margin-top: clamp(56px, 8vh, 88px); text-align: left;
+}
+.dl-more:has(.dl-facts[hidden]) { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.dl-facts dl { margin: 0; border-top: 1px solid var(--rule); }
+.dl-facts dl > div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hair); }
+.dl-facts dl > div[hidden] { display: none; }
+.dl-facts dt { color: var(--muted); font-size: 14.5px; }
+.dl-facts dd { margin: 0; min-width: 0; color: var(--text); }
+.dl-facts code, .dl-facts .fine code { font: 500 13px/1.5 ui-monospace, Consolas, monospace; color: var(--soft); overflow-wrap: anywhere; }
+.dl-facts dd code { display: block; }
+.copy {
+  margin-top: 8px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--soft);
+  font: 600 13px var(--wide); cursor: pointer; transition: border-color .2s var(--ease), color .2s var(--ease);
+}
+.copy:hover { border-color: var(--gold); color: var(--gold-hi); }
+.dl-facts .fine { margin-top: 14px; }
+.dl-warn { margin: 0; }
+.dl-warn h3 { font-size: clamp(20px, 1.8vw, 24px); font-weight: 400; font-stretch: 120%; margin-top: 22px; }
+.dl-warn figcaption > p:not(.fine) { margin: 10px 0 0; color: var(--soft); }
+.dl-warn .fine a { margin: 0; }
+/* A drawing of the notice, in its own blue, in two steps; no picture of anyone's screen */
+.ss { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 10px 0 0 10px; }
+.ss-win {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 150px; padding: 16px 14px 14px;
+  border-radius: 10px; background: #1f4f8f; border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 24px 40px -22px rgba(0, 0, 0, .9);
+}
+.ss-win b { font-weight: 400; font-size: 15px; line-height: 1.2; color: #fff; }
+.ss-line { height: 6px; width: 92%; border-radius: 3px; background: rgba(255, 255, 255, .28); }
+.ss-line.short { width: 62%; }
+.ss-link { margin-top: auto; align-self: flex-start; color: #fff; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 3px; }
+.ss-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; justify-content: flex-end; }
+.ss-btn { padding: 5px 9px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .6); color: #fff; font-size: 12px; line-height: 1.2; }
+.ss-btn.go { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ss-n {
+  position: absolute; top: -10px; left: -10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--gold); color: #15110a; font: 800 12px var(--wide); font-style: normal;
+}
 
 .donate { padding-bottom: 40px; }
 .donate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 24px; }
@@ -575,6 +617,7 @@ a.donate-card:hover { border-color: var(--rule); }
   .feat-list button { padding: 16px 0; }
   .try { grid-template-columns: minmax(0, 1fr); }
   .try-credit { grid-column: auto; }
+  .dl-more, .dl-more:has(.dl-facts[hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   :root { --top: 54px; }
@@ -605,6 +648,7 @@ a.donate-card:hover { border-color: var(--rule); }
   .try-row a { flex: 1 1 0; min-width: 0; }
   .try-cover { width: 100%; }
   .try-row a[aria-current="true"] .try-cover { transform: translateY(-6px); }
+  .dl-facts dl > div { grid-template-columns: 7.5em minmax(0, 1fr); }
 }
 @media (max-width: 420px) {
   .topbar .brand-word { display: none; }

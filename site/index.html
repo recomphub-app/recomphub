@@ -60,7 +60,7 @@
           <a class="button big" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Baixar grátis</a>
           <a class="link-arrow" href="#destaques">Ver como é</a>
         </div>
-        <p class="hero-facts">Windows 10 e 11 <i></i> Código aberto <i></i> Sem conta</p>
+        <p class="hero-facts">Windows 10 e 11 <span id="hero-version" hidden></span><i></i> Código aberto <i></i> Sem conta</p>
       </div>
       <figure class="hero-media">
         <video id="hero-video" src="video/foco.webm" poster="img/biblioteca.jpg" width="1600" height="880" autoplay muted loop playsinline
@@ -409,6 +409,42 @@
       </div>
       <p class="fine rv"><a href="https://github.com/recomphub-app/recomphub/releases">Todas as versões</a>
         <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Política de assinatura</a></p>
+
+      <!-- The installer's facts, read from the release (site.js); each one stays hidden until it comes. -->
+      <div class="wrap dl-more">
+        <div class="dl-facts rv" id="dl-facts" hidden>
+          <p class="kicker">O instalador</p>
+          <dl>
+            <div data-f="version" hidden><dt>Versão</dt><dd></dd></div>
+            <div data-f="date" hidden><dt>Publicada em</dt><dd></dd></div>
+            <div data-f="size" hidden><dt>Tamanho</dt><dd></dd></div>
+            <div data-f="sha" hidden><dt>SHA-256</dt><dd><code></code><button class="copy" type="button">Copiar</button></dd></div>
+          </dl>
+          <p class="fine" data-f="check" hidden>Para conferir o arquivo baixado, no PowerShell: <code></code></p>
+        </div>
+        <figure class="dl-warn rv" style="--d: 1">
+          <div class="ss" aria-hidden="true">
+            <div class="ss-win">
+              <b>O Windows protegeu o computador</b>
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-link">Mais informações</span>
+              <i class="ss-n">1</i>
+            </div>
+            <div class="ss-win">
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-btns"><span class="ss-btn go">Executar assim mesmo</span><span class="ss-btn">Não executar</span></span>
+              <i class="ss-n">2</i>
+            </div>
+          </div>
+          <figcaption>
+            <h3>Se o Windows avisar</h3>
+            <p>O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso azul. Clique em
+              <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</p>
+            <p class="fine">Desenho do aviso, não uma captura. O único download oficial do Shelfport é este site e o
+              <a href="https://github.com/recomphub-app/recomphub/releases">GitHub do projeto</a>.</p>
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
     <!-- Apoie: filled from doacoes.json; stays hidden while it has nothing. -->
