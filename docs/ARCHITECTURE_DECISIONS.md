@@ -899,3 +899,20 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Gustavo ligar, com uma categoria de relatos, basta trocar o endereço em `report_draft_url`. Fica para depois:
     juntar os relatos na página do port no site ("Em PCs como o seu"), que depende de ler o GitHub pelo Actions.
     Esc e o botão Voltar do controle saem do relato para o resumo, e do resumo fecham.
+
+111. **Página do jogo em palco (ideia C da rodada de 16/12/2026).** Da tela Início para a página do jogo, a sala
+    continua a mesma: a arte do jogo cobre a janela por baixo da barra de cima (que fica transparente até a página
+    rolar, como no Início), com os mesmos degradês do palco e um esmaecer embaixo, onde o fundo borrado de sempre
+    assume. A arte é o fundo do perfil para o jogo (Minhas capas), senão o banner baixado; jogo só com capa ganha
+    a capa borrada, como os pôsteres do Início. Sai o banner em cartão. A caixa fica à esquerda, menor
+    (`--stage-cover-w`, 190 a 236 px); o nome em Archivo 900 (`--stage-title`), a linha de números e o Jogar com
+    a cara do Jogar do Início, ao lado de dois círculos: favoritar (com `aria-pressed`) e virar a caixa. Embaixo
+    dos avisos (erro, versão nova, projeto fora do ar continuam onde estavam), uma fileira de cartões de
+    atividade, só com o que existe: Onde você parou (o recado, que saiu de cima do Jogar), Conquista mais perto
+    (a trancada mais perto da meta, com barra **e** porcentagem), Último backup, Mods (abre a Central de Mods) e
+    Capturas recentes (a última foto de fundo). Cada cartão leva à sua aba, rola até ela e põe o foco no botão
+    da aba. As abas viram um controle segmentado à esquerda (parte 3.8 do DESIGN_CONSOLE.md). Mudança de
+    layout e CSS: a lógica das abas, das caixas e dos avisos não mudou, e os dados dos cartões vêm dos caches
+    que a página já carregava (conquistas, backups, capturas); nada é pedido a mais. Controle (setas, A, B,
+    LB/RB), teclado e mouse como antes; com menos movimento, sem fade nem deslocamentos. O Modo TV e a estante
+    não mudaram.

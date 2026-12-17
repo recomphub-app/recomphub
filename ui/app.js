@@ -258,7 +258,7 @@ function flipBox() {
   boxFlipped[openId] = !boxFlipped[openId];
   tvSound('flip');
   b.classList.toggle('flipped', boxFlipped[openId]);
-  const btn = document.querySelector('#detail [data-act="box-flip"]');
+  const btn = document.querySelector('#detail .cover-actions [data-act="box-flip"]');
   if (btn) btn.textContent = b.classList.contains('flipped') ? 'Ver a frente' : 'Virar a caixa';
   return true;
 }
@@ -995,10 +995,83 @@ function playRow(g, what) {
       <p class="muted">O tempo é contado enquanto ${what} estiver aberto e salvo a cada 30 segundos.</p>`;
   }
   return `
-    ${resumeBox(g)}
-    <div class="row">
+    <div class="row play-row">
       <button class="primary play" data-act="play" ${g.status !== 'ready' ? 'disabled' : ''}>Jogar</button>
+      ${stageCircles(g)}
     </div>`;
+}
+
+// Beside Jogar, as the round button beside it on the Início: favorite and, with boxes, the box's back.
+function stageCircles(g) {
+  if (!g.in_library) return '';
+  const star = g.favorite
+    ? '<path class="fill" d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'
+    : '<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>';
+  const fav = g.favorite ? 'Tirar dos favoritos' : 'Favoritar';
+  return `
+      <button class="stage-circle" data-act="favorite" data-v="circle" aria-pressed="${g.favorite ? 'true' : 'false'}" title="${fav}" aria-label="${fav}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${star}</svg></button>
+      ${boxesOn() ? `<button class="stage-circle" data-act="box-flip" data-v="circle" title="Virar a caixa" aria-label="Virar a caixa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A7.5 7.5 0 0 1 18 6.2l1.5 1.6"/><path d="M19.5 3.8v4h-4"/><path d="M19.5 14.5A7.5 7.5 0 0 1 6 17.8l-1.5-1.6"/><path d="M4.5 20.2v-4h4"/></svg></button>` : ''}`;
+}
+
+// ---- Página do jogo em palco (decisão 111): cards under Jogar, each leading to its tab ----
+
+// The locked achievement closest to its goal (hidden ones stay hidden).
+function nearestAchievement(c) {
+  const open = c.list.filter((a) => !a.unlocked_at && !a.hidden && a.goal > 0);
+  open.sort((a, b) => b.value / b.goal - a.value / a.goal);
+  return open[0] || null;
+}
+
+function activityRow(g) {
+  if (!g.in_library) return '';
+  const cards = [];
+  const card = (v, k, body, extra = '') => `
+    <button class="act-card" data-act="page-tab" data-k="${esc(g.id)}" data-v="${v}"${extra}>${k ? `<span class="k">${k}</span>` : ''}${body}</button>`;
+  if (g.resume) {
+    const r = g.resume;
+    const old = Date.now() / 1000 - r.at > 3 * 86400;
+    cards.push(`
+    <div class="act-card note${old ? ' old' : ''}">
+      <span class="k">Onde você parou<span class="dot">${daysAgo(r.at)}</span>${r.seconds ? `<span class="dot">sessão de ${playTime(r.seconds).toLowerCase()}</span>` : ''}</span>
+      <p translate="no">${esc(r.text)}</p>
+      <button class="link small-text" data-act="resume-clear">Apagar recado</button>
+    </div>`);
+  }
+  const c = achCache[g.id];
+  if (c && typeof c === 'object' && Array.isArray(c.list) && c.total) {
+    const near = nearestAchievement(c);
+    if (near) {
+      const pct = Math.min(99, Math.floor((near.value / near.goal) * 100));
+      cards.push(card('conquistas', 'Conquista mais perto', `<b>${esc(near.title)}</b>
+        <span class="act-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="sub">${pct}% · ${c.unlocked} de ${c.total} ganhas</span>`));
+    } else if (c.unlocked === c.total) {
+      cards.push(card('conquistas', 'Conquistas', `<b>Todas as ${c.total}</b><span class="sub">${c.points} pontos</span>`));
+    }
+  }
+  const b = backupCache[g.id];
+  if (b && typeof b === 'object' && Array.isArray(b.backups) && (b.backups.length || (b.sources && b.sources.length))) {
+    const last = b.backups[0];
+    cards.push(card('saves', 'Último backup', last
+      ? `<b class="cap">${daysAgo(last.created)}</b><span class="sub">${b.backups.length} guardado${b.backups.length === 1 ? '' : 's'}</span>`
+      : `<b>Nenhum ainda</b><span class="sub">${b.auto_backup ? 'Feito ao fechar o jogo' : 'Backup automático desligado'}</span>`));
+  }
+  if (g.has_mods && !['not_installed', 'installing'].includes(g.status)) {
+    const m = modsState[g.id];
+    const on = m && m.view && Array.isArray(m.view.rows) ? m.view.rows.filter((r) => r.installed && r.enabled).length : null;
+    cards.push(`
+    <button class="act-card" data-act="mods-open">
+      <span class="k">Mods</span><b>${on === null ? 'Central de Mods' : on ? `${on} ligado${on === 1 ? '' : 's'}` : 'Nenhum ligado'}</b><span class="sub">Da comunidade, pela Thunderstore</span>
+    </button>`);
+  }
+  const shots = capturesCache[g.id];
+  if (Array.isArray(shots) && shots.length) {
+    const pic = shots.find((x) => x.thumb);
+    const when = new Date(shots[0].taken * 1000).toLocaleDateString('pt-BR');
+    cards.push(card('capturas', '', `${pic ? `<img src="${pic.thumb}" alt="" loading="lazy">` : ''}<span class="act-shot"><span class="k">Capturas recentes</span><b>${shots.length} no PC</b><span class="sub">a última em ${when}</span></span>`,
+      pic ? ' data-shot-card="1"' : ''));
+  }
+  if (!cards.length) return '';
+  return `<div class="act-row" role="group" aria-label="Atividade">${cards.join('')}</div>`;
 }
 
 // After "Pular esta versão": which one was skipped, and the way back.
@@ -1048,6 +1121,7 @@ function renderPcDetail(g) {
         ${crashBox(g)}
         ${pcCheckBox(g, 'bad')}
         ${pcCheckBox(g, 'warn')}
+        ${activityRow(g)}
         ${pageTabs(g.id, [
           ['geral', 'Visão geral', ''],
           ['saves', 'Saves', ''],
@@ -1903,19 +1977,6 @@ document.addEventListener('keydown', (e) => {
     resumeClose();
   }
 }, true);
-
-// On the game page: the note, standing out after a few days away.
-function resumeBox(g) {
-  const r = g.resume;
-  if (!r) return '';
-  const old = Date.now() / 1000 - r.at > 3 * 86400;
-  return `
-    <div class="resume-note${old ? ' old' : ''}">
-      <span class="k">Onde você parou · ${daysAgo(r.at)}${r.seconds ? ` · sessão de ${playTime(r.seconds).toLowerCase()}` : ''}</span>
-      <p>${esc(r.text)}</p>
-      <button class="link small-text" data-act="resume-clear">Apagar recado</button>
-    </div>`;
-}
 
 // ---- Perfis ----
 
@@ -2893,9 +2954,6 @@ function decorateMeta(g) {
   const detail = document.querySelector('#detail .detail');
   if (!detail) return;
   const m = metaCache[g.id];
-  // The profile's own background for the game (Minhas capas) comes before the downloaded banner.
-  const hero = g.background || (m && m.banner);
-  if (hero) detail.insertAdjacentHTML('beforebegin', `<img class="hero" src="${hero}" alt="">`);
   const geral = document.querySelector('#pane-geral');
   if (geral) geral.insertAdjacentHTML('afterbegin', aboutBox(g));
 }
@@ -3542,6 +3600,7 @@ function renderDetail() {
   if (g.kind === 'pc_game' || g.kind === 'emulated') renderPcDetail(g);
   else if (g.kind === 'community') renderCommunityDetail(g);
   else renderPortDetail(g);
+  decorateStage(g);
   decorateMeta(g);
   decorateProgress(g);
   decorateBackups(g);
@@ -3553,6 +3612,22 @@ function renderDetail() {
   document.querySelectorAll('#detail [data-act]').forEach((el) =>
     el.addEventListener('click', () => act(el.dataset.act, g, el)));
   bindEmuGameBox(g);
+}
+
+// The game's art fills the window under the bar, as on the Início (decisão 111): the profile's own
+// background (Minhas capas) first, then the downloaded banner; a game with only a cover gets it
+// blurred, as the Início does with posters. It fades in only when the page opens, not on redraws.
+let stageId = null;
+function decorateStage(g) {
+  const m = metaCache[g.id];
+  const wide = [g.background, m && typeof m === 'object' ? m.banner : null].find((u) => u && !u.startsWith('data:image/svg'));
+  const art = wide || realArt(g);
+  const fresh = stageId !== g.id;
+  stageId = g.id;
+  if (!art) return;
+  $('#detail').insertAdjacentHTML('afterbegin', `
+    <div class="stage-art${wide ? '' : ' poster'}${fresh ? ' enter' : ''}" style="background-image:url('${art}')" aria-hidden="true"></div>
+    <div class="stage-scrim" aria-hidden="true"></div>`);
 }
 
 const versions = {};   // id -> 'loading' | [{tag, published, size}] while "Escolher versão" is open
@@ -3627,6 +3702,7 @@ function renderPortDetail(g) {
     main += crashBox(g);
     main += pcCheckBox(g, 'bad');
     if (!filesOk) main += filesBox(g);
+    main += activityRow(g);
     main += pageTabs(g.id, [
       ['geral', 'Visão geral', ''],
       ...(g.has_mods ? [['mods', 'Mods', modsBox(g)]] : []),
@@ -3664,6 +3740,9 @@ function renderPortDetail(g) {
 
 function render() {
   const inDetail = openId !== null;
+  const stage = inDetail && games.some((x) => x.id === openId);
+  document.body.classList.toggle('stage-on', stage);
+  if (!stage) stageId = null;
   $('#library').hidden = inDetail;
   $('#detail').hidden = !inDetail;
   if (inDetail || tab === 'community' || tab === 'discover') renderHome();
@@ -4571,6 +4650,16 @@ async function act(action, g, el) {
     case 'page-tab':
       pageTab[el.dataset.k] = el.dataset.v;
       render();
+      // From an activity card: down to the tab it opened, its button in focus.
+      if (el.classList.contains('act-card')) {
+        const tabBtn = document.querySelector(`#detail .page-tabs [data-v="${CSS.escape(el.dataset.v)}"]`);
+        if (tabBtn) {
+          const still = document.body.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+          tabBtn.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+          if (document.body.classList.contains('pad-on')) padFocus(tabBtn);
+          else tabBtn.focus({ preventScroll: true });
+        }
+      }
       break;
     case 'lang-pt':
     case 'lang-en':
@@ -5282,6 +5371,7 @@ function renderCommunityDetail(g) {
         ${crashBox(g)}
         ${pcCheckBox(g, 'bad')}
         ${exeBox}
+        ${activityRow(g)}
         ${pageTabs(g.id, [
           ['geral', 'Visão geral', '<p class="muted">Port não verificado pelo Shelfport: os arquivos do jogo seguem o README do projeto.</p>'],
           ['saves', 'Saves', ''],

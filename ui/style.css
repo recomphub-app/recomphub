@@ -407,10 +407,6 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .found { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--ok); background: var(--panel); }
 .found p { margin: 0 0 8px; word-break: break-all; }
 
-.hero {
-  display: block; width: 100%; max-height: 220px; object-fit: cover;
-  border-radius: 14px; margin-bottom: 18px; border: 1px solid var(--line);
-}
 .box.about p { margin: 6px 0; }
 .meta-search { margin-top: 10px; }
 .meta-search summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
@@ -2190,3 +2186,137 @@ body.no-motion .room-tile.on { transform: none; }
   .session-tile.wait b, .session-tell:not(:empty), .session-told { animation: none; }
 }
 body.no-motion .session-tile.wait b { animation: none; }
+
+/* ---- Página do jogo em palco (decisão 111, ideia C da rodada de 16/12/2026) ----
+   The game's art under the bar, as on the Início; the box, the name and Jogar sit on it; under
+   them, activity cards that lead to the tabs, which become a segmented control on the left. */
+:root {
+  --stage-art-h: min(100svh, 1000px);
+  --stage-cover-w: clamp(190px, 15vw, 236px);
+  --stage-title: clamp(36px, calc(2.6vw + 12px), 64px);
+  --text-2: #c9c4b8;
+  --stage-fade: linear-gradient(180deg, #000 0%, #000 48%, rgba(0, 0, 0, .6) 74%, transparent 100%);
+}
+/* The blurred poster spills past the sides; clipped on the root, so the bar on top stays sticky. */
+html:has(body.stage-on) { overflow-x: clip; }
+body.stage-on:not(.scrolled) .topbar { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
+body.stage-on:not(.scrolled) .topbar .nav button:not(.on) { color: rgba(244, 241, 233, .78); }
+body.stage-on:not(.scrolled) .topbar, body.stage-on:not(.scrolled) .topbar .clock { text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+body.stage-on.scrolled .topbar { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+
+.stage-art, .stage-scrim {
+  position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: var(--stage-art-h); pointer-events: none;
+  -webkit-mask-image: var(--stage-fade); mask-image: var(--stage-fade);
+}
+.stage-art { background: center 24% / cover no-repeat; }
+.stage-art.poster { filter: blur(38px) saturate(1.35) brightness(.62); transform: scale(1.12); }
+.stage-art.enter { animation: stage-in .5s var(--ease-soft) both; }
+@keyframes stage-in { from { opacity: 0; } }
+.stage-scrim {
+  background:
+    linear-gradient(180deg, rgba(8, 8, 10, .8) 0, rgba(8, 8, 10, 0) 160px),
+    linear-gradient(90deg, rgba(8, 8, 10, .92) 0%, rgba(8, 8, 10, .66) 34%, rgba(8, 8, 10, .22) 64%, rgba(8, 8, 10, .05) 84%),
+    linear-gradient(0deg, rgba(8, 8, 10, .7) 0%, rgba(8, 8, 10, 0) 55%),
+    radial-gradient(ellipse 55% 45% at 0% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+}
+body.stage-on #detail > :not(.stage-art):not(.stage-scrim) { position: relative; z-index: 1; }
+body.stage-on #detail { max-width: 1240px; }
+body.stage-on .detail {
+  grid-template-columns: var(--stage-cover-w) minmax(0, 920px); gap: clamp(24px, 3vw, 48px);
+  padding-top: clamp(8px, 8vh, 96px);
+}
+body.stage-on .detail h2 {
+  margin: 0 0 10px; font: 900 var(--stage-title) / .98 var(--wide); font-stretch: 125%; letter-spacing: -.012em;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, .55);
+}
+body.stage-on .detail .credit, body.stage-on .detail .stats .k { color: var(--text-2); text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+body.stage-on .detail .stats { margin: 16px 0 4px; }
+body.stage-on .detail .stats > div { border-right-color: rgba(255, 255, 255, .14); }
+body.stage-on .detail .stats .v { text-shadow: 0 2px 16px rgba(0, 0, 0, .5); }
+
+/* Jogar as on the Início, and its round neighbours */
+.play-row { gap: 14px; align-items: center; margin: 18px 0 14px; }
+body.stage-on .play-row .play, body.stage-on .detail .row .play {
+  height: clamp(48px, 6.2vh, 56px); min-width: clamp(168px, 12.5vw, 200px); padding: 0 34px;
+  border: 0; border-radius: 14px; color: var(--accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  font: 800 clamp(18px, 1.25vw, 20px) var(--wide); font-stretch: 112%;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .18s var(--ease-focus), box-shadow .2s, filter .2s;
+}
+body.stage-on .detail .row .play:hover:not(:disabled), body.stage-on .detail .row .play:focus-visible {
+  transform: translateY(-2px) scale(1.03); filter: brightness(1.06); outline: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent), 0 14px 40px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+body.stage-on.pad-on .detail .row .play:focus { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent), 0 14px 40px color-mix(in srgb, var(--accent) 40%, transparent); }
+.stage-circle {
+  width: clamp(48px, 6.2vh, 56px); height: clamp(48px, 6.2vh, 56px); padding: 0; border-radius: 50%;
+  display: grid; place-items: center; color: var(--text);
+  background: rgba(20, 20, 24, .62); border: 1px solid rgba(255, 255, 255, .14);
+}
+.stage-circle .ico { width: 22px; height: 22px; }
+.stage-circle .fill { fill: currentColor; }
+.stage-circle[aria-pressed="true"] { color: var(--gold-hi); }
+.stage-circle:hover:not(:disabled), .stage-circle:focus-visible, body.pad-on .stage-circle:focus {
+  border-color: var(--accent); background: rgba(30, 28, 24, .8); outline: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+/* The activity cards: what happened lately, each one a way into its tab */
+.act-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 12px; margin: 20px 0 4px; }
+.act-card {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 3px;
+  min-width: 0; min-height: 108px; padding: 14px 16px; text-align: left; font: inherit; color: var(--text);
+  border-radius: var(--radius); border: 1px solid rgba(255, 255, 255, .07); background: rgba(18, 18, 21, .86);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
+  transition: transform .18s var(--ease-focus), border-color .15s, box-shadow .18s;
+}
+button.act-card:hover:not(:disabled), button.act-card:focus-visible, body.pad-on button.act-card:focus {
+  transform: translateY(-2px); border-color: var(--accent); outline: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent), 0 14px 30px rgba(0, 0, 0, .45);
+}
+.act-card .k { font-size: 12.5px; color: var(--text-2); }
+.act-card b {
+  font: 800 16px/1.22 var(--wide); font-stretch: 108%;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.act-card .sub { font-size: 12.5px; color: var(--muted); }
+.act-card b.cap::first-letter { text-transform: uppercase; }
+.act-card .k .dot::before { content: ' · '; }
+.act-card > .sub:last-child, .act-bar { margin-top: auto; }
+.act-card > .act-bar + .sub { margin-top: 0; }
+.act-shot { margin-top: auto; }
+.act-bar { display: block; height: 4px; margin-bottom: 4px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+.act-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.act-card.note { grid-column: span 2; background: color-mix(in srgb, var(--gold) 5%, rgba(18, 18, 21, .9)); }
+.act-card.note p { margin: 4px 0 6px; font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.act-card.note.old { border-color: color-mix(in srgb, var(--gold) 38%, transparent); }
+.act-card.note.old p { font: 750 17px/1.35 var(--wide); font-stretch: 108%; }
+.act-card.note .link { align-self: flex-start; margin-top: auto; }
+.act-card img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
+.act-card[data-shot-card]::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgba(8, 8, 10, .92) 0%, rgba(8, 8, 10, .35) 70%, rgba(8, 8, 10, .1) 100%); }
+.act-shot { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 860px) { .act-card.note { grid-column: auto; } }
+
+/* The tabs as one segmented control, on the left */
+body.stage-on .page-tabs {
+  display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 2px; margin: 26px 0 14px; padding: 4px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .07); border-radius: 999px;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+body.stage-on .page-tabs button {
+  height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  color: rgba(244, 241, 233, .7); font-weight: 600;
+}
+body.stage-on .page-tabs button:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, .06); }
+body.stage-on .page-tabs button.on {
+  color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-art.enter { animation: none; }
+  .act-card, body.stage-on .detail .row .play { transition: none; }
+  button.act-card:hover:not(:disabled), button.act-card:focus-visible, body.stage-on .detail .row .play:hover:not(:disabled), body.stage-on .detail .row .play:focus-visible { transform: none; }
+}
+body.no-motion button.act-card:hover, body.no-motion button.act-card:focus-visible, body.no-motion .detail .row .play:hover, body.no-motion .detail .row .play:focus-visible { transform: none; }
