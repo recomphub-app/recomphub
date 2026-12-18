@@ -389,6 +389,7 @@ footer a:hover { color: var(--text); }
 .stat-l { margin-top: 16px; font-weight: 650; font-stretch: 108%; }
 .stat-s { color: var(--muted); font-size: 14px; }
 .live-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--hair); color: var(--soft); }
+.live-n[hidden] { display: none; }
 .live-n b { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
 .live-n i { width: 3px; height: 3px; border-radius: 50%; background: var(--rule); align-self: center; }
 .live-n a { color: var(--muted); font-size: 14px; }
