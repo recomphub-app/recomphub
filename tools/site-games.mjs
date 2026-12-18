@@ -514,6 +514,16 @@ function notesText(body) {
 // One of four patterns for a game without art, picked by its name (as the program's genCover).
 function seed(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 
+// A cover that travels to its game's page (cross-document view transitions, CSS only; style.css opts
+// in). One name per game and per page, as the browser wants; Todos os jogos (hundreds of covers) gives
+// none. The home page's small shelf uses the same names (cover-<id>).
+let vtNames = null;
+const vtName = (g) => {
+  if (!vtNames || !g.slug || vtNames.has(g.slug)) return '';
+  vtNames.add(g.slug);
+  return ` style="view-transition-name: cover-${esc(g.slug)}"`;
+};
+
 const ICON_SEARCH = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
 
 // A game's cover: its art (the full picture when `sharp` is asked and there is one) or, with no
@@ -534,7 +544,7 @@ const metaLine = (g) => [plain(g.name) !== plain(g.title) ? g.name : '', g.conso
 
 function card(g, { rank = 0, crisp = false } = {}) {
   return `<a class="vcard${rank ? ' ranked' : ''}" href="${esc(g.page)}" data-name="${esc(plain(`${g.title} ${g.name} ${g.console} ${g.owner || ''}`))}" data-title="${esc(g.title)}" data-console="${esc(g.console)}" data-stars="${g.stars || 0}" data-pushed="${g.pushed || 0}" data-created="${g.created || 0}" data-trend="${trending(g).toFixed(3)}" data-verified="${g.verified ? 1 : 0}">
-    ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}<span class="vc-cover">${coverArt(g, { sharp: crisp })}${g.verified ? '<i class="vc-ok">Verificado</i>' : ''}</span>
+    ${rank ? `<span class="rank" aria-hidden="true">${rank}</span>` : ''}<span class="vc-cover"${vtName(g)}>${coverArt(g, { sharp: crisp })}${g.verified ? '<i class="vc-ok">Verificado</i>' : ''}</span>
     <b class="vc-title">${esc(g.title)}</b>
     <span class="vc-meta">${esc(metaLine(g)) || '&nbsp;'}</span>
   </a>`;
@@ -572,8 +582,8 @@ function head(title, description, path, image, current, { over = false, preload 
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>${preload ? `
   <link rel="preload" href="${esc(preload)}" as="image" fetchpriority="high">` : ''}
-  <link rel="stylesheet" href="style.css?v=4">
-  <link rel="stylesheet" href="games.css?v=3">
+  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="games.css?v=4">
   <script>document.documentElement.classList.add('js');</script>
   <script src="games.js?v=3" defer></script>
 </head>
@@ -691,9 +701,10 @@ function stage(list, total) {
     </section>`;
 }
 
-const miniCover = (g, cls) => `<span class="${cls}">${coverArt(g)}</span>`;
+const miniCover = (g, cls) => `<span class="${cls}"${vtName(g)}>${coverArt(g)}</span>`;
 
 function discoverPage(all, built) {
+  vtNames = new Set();
   // The verified ports with art first, so the stage never opens on an empty picture.
   const verified = all.filter((g) => g.verified).sort((a, b) => !!(b.art && (b.art.banner || b.art.cover)) - !!(a.art && (a.art.banner || a.art.cover)));
   const byTrend = [...all].sort((a, b) => trending(b) - trending(a));
@@ -738,6 +749,7 @@ function discoverPage(all, built) {
 
 // Novidades: new versions of the verified ports and new Comunidade ports, by week.
 function newsPage(all, built) {
+  vtNames = new Set();
   const releases = newReleases(all).map((r) => ({ kind: 'versao', at: r.at, r }));
   let ports = newPorts(all).map((g) => ({ kind: 'port', at: g.created, g }));
   let relaxed = false;
@@ -799,6 +811,7 @@ const ORDERS = [['alta', 'Em alta', 'os mais seguidos agora primeiro'], ['estrel
   ['novos', 'Recentes', 'os mais novos no GitHub primeiro'], ['nome', 'A–Z', 'em ordem alfabética']];
 
 function allPage(all, built) {
+  vtNames = null;
   const counts = all.reduce((m, g) => { if (g.console) m[g.console] = (m[g.console] || 0) + 1; return m; }, {});
   const consoles = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const SHOWN = 12;
@@ -836,6 +849,7 @@ const agoStat = (t) => { const a = ago(t).replace(/^há /, ''); return /^\d/.tes
 const stat = ([n, label, sub]) => `<li><b class="stat-n">${n}</b><span class="stat-l">${label}</span>${sub ? `<span class="stat-s">${sub}</span>` : ''}</li>`;
 
 function gamePage(g, all, built) {
+  vtNames = new Set();
   const p = g.port;
   const f = g.facts;
   const owner = g.owner || g.repo.split('/')[0];
@@ -906,7 +920,7 @@ function gamePage(g, all, built) {
     <section class="ghero${heroSrc ? '' : ' bare'}">
       ${heroSrc ? `<img class="gh-bg${banner ? '' : ' blur'}" src="${esc(heroSrc)}" alt="" width="1600" height="517" fetchpriority="high" decoding="async">` : ''}
       <div class="wrap gh-in">
-        <span class="gh-cover">${coverArt(g, { sharp: true, lazy: false })}</span>
+        <span class="gh-cover"${vtName(g)}>${coverArt(g, { sharp: true, lazy: false })}</span>
         <div class="gh-text">
           <p class="gh-k">${g.console ? `<span class="dot" style="background:${g.color}"></span>${esc(g.console)}<i aria-hidden="true"></i>` : ''}${g.verified ? '<span class="okk">Verificado pelo Shelfport</span>' : '<span class="warnk">Comunidade, não verificado</span>'}</p>
           <h1 class="gh-title">${esc(g.title)}</h1>

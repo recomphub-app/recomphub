@@ -6,9 +6,13 @@
   <title>Shelfport: seus jogos numa estante só, com cara de console</title>
   <meta name="description" content="Launcher grátis para Windows: jogos da Steam, Epic e GOG, ports nativos e emuladores numa biblioteca só, com controle e Modo TV. Sem conta e sem coleta de dados.">
   <link rel="canonical" href="https://recomphub-app.github.io/recomphub/">
+  <link rel="alternate" hreflang="pt-BR" href="https://recomphub-app.github.io/recomphub/">
+  <link rel="alternate" hreflang="en" href="https://recomphub-app.github.io/recomphub/en/">
+  <link rel="alternate" hreflang="x-default" href="https://recomphub-app.github.io/recomphub/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Shelfport">
   <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="en_US">
   <meta property="og:url" content="https://recomphub-app.github.io/recomphub/">
   <meta property="og:title" content="Shelfport">
   <meta property="og:description" content="Os seus jogos de PC, os ports nativos e os jogos de console numa estante só, com cara de console.">
@@ -20,7 +24,7 @@
   <link rel="icon" href="img/icone.png">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="img/biblioteca.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=11">
   <script>document.documentElement.classList.add('js');</script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Shelfport",
@@ -46,6 +50,7 @@
       <a href="ports.html">Jogos</a>
       <a href="https://github.com/recomphub-app/recomphub">Código</a>
     </nav>
+    <a class="lang" href="en/" hreflang="en" lang="en" aria-label="English version">EN</a>
     <a class="button small" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Baixar</a>
     <span class="progress" aria-hidden="true"></span>
   </header>
@@ -60,7 +65,7 @@
           <a class="button big" data-download href="https://github.com/recomphub-app/recomphub/releases/latest">Baixar grátis</a>
           <a class="link-arrow" href="#destaques">Ver como é</a>
         </div>
-        <p class="hero-facts">Windows 10 e 11 <i></i> Código aberto <i></i> Sem conta</p>
+        <p class="hero-facts">Windows 10 e 11 <span id="hero-version" hidden></span><i></i> Código aberto <i></i> Sem conta</p>
       </div>
       <figure class="hero-media">
         <video id="hero-video" src="video/foco.webm" poster="img/biblioteca.jpg" width="1600" height="880" autoplay muted loop playsinline
@@ -111,6 +116,28 @@
         </article>
       </div>
       <div class="wrap rail-bar" aria-hidden="true"><span></span></div>
+
+      <!-- A small shelf to try here: the verified ports, as the program shows them. site.js puts in the
+           covers and backdrops the CI fetched (img/games); without them, covers drawn in CSS. -->
+      <div class="wrap try rv">
+        <div class="try-head">
+          <p class="kicker">Experimente aqui</p>
+          <h3>Ande pela estante.</h3>
+          <p>Setas do teclado ou direcional do controle: o fundo troca para o jogo escolhido, como no programa. Enter ou A abre a página dele.</p>
+        </div>
+        <div class="try-stage" id="try">
+          <div class="try-bg" aria-hidden="true"></div>
+          <p class="try-info" aria-hidden="true"><b>God of War III Remastered</b><span>SpartanPort · PS4</span></p>
+          <ul class="try-row" aria-label="Estante de teste: use as setas para escolher e Enter para abrir">
+            <li><a href="port-gow3.html" data-id="gow3" aria-current="true"><span class="try-cover gen" style="--h: 18; view-transition-name: cover-gow3"><small>PS4</small><b>God of War III Remastered</b></span><span class="sr">God of War III Remastered, SpartanPort</span></a></li>
+            <li><a href="port-banjo.html" data-id="banjo" tabindex="-1"><span class="try-cover gen" style="--h: 42; view-transition-name: cover-banjo"><small>N64</small><b>Banjo-Kazooie</b></span><span class="sr">Banjo-Kazooie, Banjo: Recompiled</span></a></li>
+            <li><a href="port-mm.html" data-id="mm" tabindex="-1"><span class="try-cover gen" style="--h: 268; view-transition-name: cover-mm"><small>N64</small><b>The Legend of Zelda: Majora's Mask</b></span><span class="sr">The Legend of Zelda: Majora's Mask, Zelda 64: Recompiled</span></a></li>
+            <li><a href="port-dk64.html" data-id="dk64" tabindex="-1"><span class="try-cover gen" style="--h: 30; view-transition-name: cover-dk64"><small>N64</small><b>Donkey Kong 64</b></span><span class="sr">Donkey Kong 64, Donkey Kong 64: Recompiled</span></a></li>
+            <li><a href="port-hm64.html" data-id="hm64" tabindex="-1"><span class="try-cover gen" style="--h: 110; view-transition-name: cover-hm64"><small>N64</small><b>Harvest Moon 64</b></span><span class="sr">Harvest Moon 64, Harvest Moon 64: Recompiled</span></a></li>
+          </ul>
+        </div>
+        <p class="fine try-credit" hidden>Capas e fundos da SteamGridDB, enviados pela comunidade dela.</p>
+      </div>
     </section>
 
     <!-- ============ 03 Recursos ============ -->
@@ -271,6 +298,8 @@
         <li class="rv" style="--d: 4"><b class="stat-n"><small>R$</small><span class="num" data-to="0" data-from="60" aria-hidden="true">0</span><span class="sr">0 reais</span></b>
           <span class="stat-l">grátis</span><span class="stat-s">e de código aberto</span></li>
       </ul>
+      <!-- Counted live from GitHub (site.js); only shown once a number is worth telling. -->
+      <p class="wrap live-n" id="live-n" hidden></p>
     </section>
 
     <!-- ============ 07 Jogos ============ -->
@@ -296,6 +325,19 @@
           <a class="button ghost" href="todos.html">Todos os jogos</a>
         </div>
         <p class="fine" id="art-credit" hidden>Capas da SteamGridDB, enviadas pela comunidade dela.</p>
+
+        <!-- Who made the verified ports, from the catalog (site.js redraws it from catalog.json); their GitHub. -->
+        <div class="makers rv">
+          <p class="kicker">Feito por</p>
+          <ul id="makers">
+            <li><a href="https://github.com/FelipePrado0"><span class="mk-av" aria-hidden="true">F</span><span><b>FelipePrado0 e colaboradores</b><small>SpartanPort</small></span></a></li>
+            <li><a href="https://github.com/BanjoRecomp"><span class="mk-av" aria-hidden="true">B</span><span><b>equipe Banjo: Recompiled</b><small>Banjo: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/Zelda64Recomp"><span class="mk-av" aria-hidden="true">Z</span><span><b>equipe Zelda64Recomp</b><small>Zelda 64: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/Rainchus"><span class="mk-av" aria-hidden="true">R</span><span><b>Rainchus e colaboradores</b><small>Donkey Kong 64: Recompiled</small></span></a></li>
+            <li><a href="https://github.com/HarvestMoon64Recomp"><span class="mk-av" aria-hidden="true">H</span><span><b>equipe HarvestMoon64Recomp</b><small>Harvest Moon 64: Recompiled</small></span></a></li>
+          </ul>
+          <p class="fine">Os ports são de quem os fez: o código e o crédito são deles. O Shelfport só instala, confere a sua cópia e abre o jogo. <span id="makers-engine">4 deles são feitos com o N64: Recompiled.</span></p>
+        </div>
       </div>
     </section>
 
@@ -352,6 +394,13 @@
             <p>Não. Não há conta nem servidor do Shelfport. Ele só fala com o GitHub dos projetos e, quando você usa, com a
               Thunderstore, a SteamGridDB, a IGDB e o RetroAchievements.</p>
           </details>
+          <details>
+            <summary>E o Playnite ou o LaunchBox?</summary>
+            <p>São ótimos launchers, com muitos anos de estrada e muito mais integrações e extensões. Se você já usa um deles e
+              está contente, não precisa trocar. O Shelfport nasceu com outro foco: instalar os ports nativos verificados com um
+              clique, conferir a sua cópia, preparar os emuladores e mostrar tudo com cara de console, sem conta. Os dois podem
+              ficar no mesmo PC.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -387,6 +436,42 @@
       </div>
       <p class="fine rv"><a href="https://github.com/recomphub-app/recomphub/releases">Todas as versões</a>
         <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Política de assinatura</a></p>
+
+      <!-- The installer's facts, read from the release (site.js); each one stays hidden until it comes. -->
+      <div class="wrap dl-more">
+        <div class="dl-facts rv" id="dl-facts" hidden>
+          <p class="kicker">O instalador</p>
+          <dl>
+            <div data-f="version" hidden><dt>Versão</dt><dd></dd></div>
+            <div data-f="date" hidden><dt>Publicada em</dt><dd></dd></div>
+            <div data-f="size" hidden><dt>Tamanho</dt><dd></dd></div>
+            <div data-f="sha" hidden><dt>SHA-256</dt><dd><code></code><button class="copy" type="button">Copiar</button></dd></div>
+          </dl>
+          <p class="fine" data-f="check" hidden>Para conferir o arquivo baixado, no PowerShell: <code></code></p>
+        </div>
+        <figure class="dl-warn rv" style="--d: 1">
+          <div class="ss" aria-hidden="true">
+            <div class="ss-win">
+              <b>O Windows protegeu o computador</b>
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-link">Mais informações</span>
+              <i class="ss-n">1</i>
+            </div>
+            <div class="ss-win">
+              <span class="ss-line"></span><span class="ss-line short"></span>
+              <span class="ss-btns"><span class="ss-btn go">Executar assim mesmo</span><span class="ss-btn">Não executar</span></span>
+              <i class="ss-n">2</i>
+            </div>
+          </div>
+          <figcaption>
+            <h3>Se o Windows avisar</h3>
+            <p>O instalador ainda não tem assinatura digital, então o Windows pode mostrar um aviso azul. Clique em
+              <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</p>
+            <p class="fine">Desenho do aviso, não uma captura. O único download oficial do Shelfport é este site e o
+              <a href="https://github.com/recomphub-app/recomphub/releases">GitHub do projeto</a>.</p>
+          </figcaption>
+        </figure>
+      </div>
     </section>
 
     <!-- Apoie: filled from doacoes.json; stays hidden while it has nothing. -->
@@ -409,9 +494,16 @@
       <a href="https://github.com/recomphub-app/recomphub">Código no GitHub</a>
       <a href="https://github.com/recomphub-app/recomphub/issues">Relatar um problema</a>
       <a href="https://github.com/recomphub-app/recomphub/releases">Todas as versões</a>
+      <a href="imprensa.html">Kit de imprensa</a>
       <a href="https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a></p>
   </footer>
 
-  <script src="site.js?v=5"></script>
+  <!-- A picture made big: the cards of Destaques and Emuladores open here (site.js). Esc closes it. -->
+  <dialog class="zoom" id="zoom" aria-labelledby="zoom-cap">
+    <figure><figcaption id="zoom-cap"></figcaption></figure>
+    <form method="dialog"><button class="zoom-close" type="submit" aria-label="Fechar a imagem"><i aria-hidden="true"></i></button></form>
+  </dialog>
+
+  <script src="site.js?v=8"></script>
 </body>
 </html>

@@ -11,8 +11,14 @@ const API = `https://api.github.com/repos/${REPO}`;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
-const date = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+// The page's language: the English copy lives in en/ and loads this same file from one level up. It
+// sets the texts made here, the dates and numbers, and where the site's own files are.
+const EN = document.documentElement.lang.startsWith('en');
+const LOCALE = EN ? 'en-US' : 'pt-BR';
+const ROOT = EN ? '../' : '';
+const t = (pt, en) => (EN ? en : pt);
+const mb = (n) => `${EN ? (n / 1048576).toFixed(1) : (n / 1048576).toFixed(1).replace('.', ',')} MB`;
+const date = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: 'long', year: 'numeric' });
 const two = (n) => String(n).padStart(2, '0');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => motion.matches;
@@ -101,7 +107,7 @@ const reveal = IO && !calm() ? new IntersectionObserver((entries) => {
 $$('.rv').forEach((el) => (reveal ? reveal.observe(el) : el.classList.add('seen')));
 
 // ---- Numbers that count when they arrive ----
-const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+const fmt = (n) => Math.round(n).toLocaleString(LOCALE);
 function count(el) {
   const to = Number(el.dataset.to);
   const from = Number(el.dataset.from || 0);
@@ -153,7 +159,7 @@ const heroStopped = () => hero.dataset.user === 'pause' || (calm() && hero.datas
 function heroButton() {
   const stopped = heroStopped();
   toggle.setAttribute('aria-pressed', String(stopped));
-  toggle.setAttribute('aria-label', stopped ? 'Tocar o vídeo' : 'Pausar o vídeo');
+  toggle.setAttribute('aria-label', stopped ? t('Tocar o vídeo', 'Play the video') : t('Pausar o vídeo', 'Pause the video'));
 }
 toggle.addEventListener('click', () => {
   hero.dataset.user = heroStopped() ? 'play' : 'pause';
@@ -204,30 +210,210 @@ rail.addEventListener('scroll', () => { if (!railTick) { railTick = true; reques
 addEventListener('resize', railState);
 railState();
 
+// ---- Pictures that open big: the cards of Destaques and the pictures of Emuladores, in a <dialog>
+// (Esc or the button closes it; focus goes back to the picture that opened it). ----
+const zoom = $('#zoom');
+if (zoom && typeof zoom.showModal === 'function') {
+  // The picture is made here, so the page never holds an image with no file.
+  const zImg = document.createElement('img');
+  zImg.alt = '';
+  $('figure', zoom).prepend(zImg);
+  const zCap = $('figcaption', zoom);
+  let opener = null;
+  $$('.card img, .emu-steps .frame img, .emu-shelf picture').forEach((el) => {
+    const img = el.tagName === 'IMG' ? el : $('img', el);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'zoom-btn';
+    btn.setAttribute('aria-label', `${t('Ampliar a imagem', 'Enlarge the picture')}: ${img.alt}`);
+    el.replaceWith(btn);
+    btn.append(el);
+    btn.addEventListener('click', () => {
+      opener = btn;
+      zImg.src = img.getAttribute('src'); // the big file, also where a <picture> shows a smaller one
+      zImg.alt = img.alt;
+      ['width', 'height'].forEach((k) => zImg.setAttribute(k, img.getAttribute(k) || ''));
+      const card = btn.closest('.card');
+      zCap.textContent = card ? `${$('h3', card).textContent}. ${$('.card-text p', card).textContent}` : img.alt;
+      zoom.showModal();
+    });
+  });
+  // A click on the dark around the picture closes it too.
+  zoom.addEventListener('click', (e) => { if (!e.target.closest('img, form')) zoom.close(); });
+  zoom.addEventListener('close', () => { if (opener) opener.focus(); opener = null; });
+}
+
 // ---- Old links (#visao, #galeria, #sobre) land on the chapter that has that now ----
 const OLD = { visao: 'inicio', galeria: 'destaques', sobre: 'perguntas' };
 function oldHash() {
   // "Apoie" only shows up when doacoes.json has something; until then its link lands on Baixar.
   const to = OLD[location.hash.slice(1)];
   if (to) { history.replaceState(null, '', `#${to}`); $(`#${to}`).scrollIntoView(); }
-  else if (location.hash === '#apoie' && $('#apoie').hidden) $('#baixar').scrollIntoView();
+  else if (location.hash === '#apoie' && (!$('#apoie') || $('#apoie').hidden)) $('#baixar').scrollIntoView();
 }
 oldHash();
 
 // ---- From the project ----
-const catalog = fetch('catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const catalog = fetch(`${ROOT}catalog.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const artIndex = fetch(`${ROOT}img/games/index.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const artSrc = (x) => {
+  const s = [x && x.src, x && x.full].find((p) => /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(p || ''));
+  return s ? ROOT + s : '';
+};
 
-async function download() {
-  try {
-    const r = await fetch(`${API}/releases/latest`);
-    if (!r.ok) return;
-    const rel = await r.json();
-    const exe = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
-    if (!exe) return;
-    $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
-    $('#download-info').textContent = `Instalador para Windows 10 e 11. Versão ${rel.tag_name.replace(/^v/, '')}, ${mb(exe.size)}.`;
-  } catch { /* offline: the buttons still go to the releases page */ }
+// ---- Destaques: a small shelf to try. Arrows (or the pad's d-pad) walk it and the backdrop follows the
+// cover chosen, as in the program; Enter (or A) opens the game's page. Focus moves with the choice
+// (one cover in the tab order), so the keys only act while the shelf has focus; the pad, only while
+// the shelf is on screen. Nothing moves by itself. ----
+const tryBox = $('#try');
+async function tryShelf() {
+  const c = await catalog;
+  const idx = await artIndex;
+  const list = c && Array.isArray(c.ports) && c.ports.length ? c.ports : null;
+  const row = $('.try-row', tryBox);
+  if (list) {
+    const hue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+    row.innerHTML = list.slice(0, 6).map((p, i) => {
+      const cover = artSrc(idx[p.id] && idx[p.id].cover);
+      // The same name as the cover on the game's page: it travels there (style.css, view transitions).
+      const vt = /^[a-z0-9-]+$/.test(p.id) ? `view-transition-name: cover-${p.id}` : '';
+      return `<li><a href="${ROOT}port-${esc(p.id)}.html" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-by="${esc(`${p.port_name} · ${p.family}`)}"${i ? ' tabindex="-1"' : ' aria-current="true"'}>${cover
+        ? `<span class="try-cover" style="${vt}"><img src="${esc(cover)}" alt="" width="267" height="400" decoding="async"></span>`
+        : `<span class="try-cover gen" style="--h: ${hue(p.title)}; ${vt}"><small>${esc(p.family)}</small><b>${esc(p.title)}</b></span>`}<span class="sr">${esc(p.title)}, ${esc(p.port_name)}</span></a></li>`;
+    }).join('');
+  }
+  const links = $$('a', row);
+  // The backdrops: the banner, or the cover blurred, or only a colour.
+  let art = false;
+  $('.try-bg', tryBox).innerHTML = links.map((a) => {
+    const g = idx[a.dataset.id] || {};
+    const banner = artSrc(g.banner);
+    const src = banner || artSrc(g.cover);
+    if (src) art = true;
+    return `<figure data-id="${esc(a.dataset.id)}"${src && !banner ? ' class="blur"' : ''}>${src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : ''}</figure>`;
+  }).join('');
+  if (art) $('.try-credit').hidden = false;
+  // A picture that fails to load leaves its cover drawn in CSS or the colour behind it.
+  tryBox.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+
+  let at = 0;
+  function pick(i, { focus = false } = {}) {
+    at = (i + links.length) % links.length;
+    links.forEach((a, k) => {
+      a.tabIndex = k === at ? 0 : -1;
+      if (k === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    $$('.try-bg figure', tryBox).forEach((f, k) => f.classList.toggle('on', k === at));
+    const a = links[at];
+    const [title, by] = a.dataset.title ? [a.dataset.title, a.dataset.by] : $('.sr', a).textContent.split(', ');
+    $('.try-info', tryBox).innerHTML = `<b>${esc(title)}</b><span>${esc(by || '')}</span>`;
+    if (focus) a.focus({ preventScroll: true });
+  }
+  links.forEach((a, i) => {
+    a.addEventListener('mouseenter', () => pick(i));
+    a.addEventListener('focus', () => pick(i));
+    // On a touch screen the first tap chooses, the second opens.
+    a.addEventListener('pointerdown', (e) => { a.dataset.tap = e.pointerType === 'touch' && i !== at ? '1' : ''; });
+    a.addEventListener('click', (e) => { if (a.dataset.tap === '1') { e.preventDefault(); a.dataset.tap = ''; pick(i); } });
+  });
+  row.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { e.preventDefault(); pick(at + step, { focus: true }); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); pick(e.key === 'Home' ? 0 : links.length - 1, { focus: true }); }
+  });
+  pick(0);
+
+  // The pad: read only while a pad is connected and the shelf is on screen.
+  let visible = false;
+  let held = {};
+  let loop = 0;
+  const pressed = (b) => !!(b && (b.pressed || b.value > 0.5));
+  function poll() {
+    loop = 0;
+    if (!visible || !document.hasFocus()) return;
+    const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+    if (!pad) return;
+    const x = pad.axes[0] || 0;
+    const now = { left: pressed(pad.buttons[14]) || x < -0.5, right: pressed(pad.buttons[15]) || x > 0.5, a: pressed(pad.buttons[0]) };
+    if (now.left && !held.left) pick(at - 1, { focus: tryBox.contains(document.activeElement) });
+    if (now.right && !held.right) pick(at + 1, { focus: tryBox.contains(document.activeElement) });
+    if (now.a && !held.a) location.href = links[at].href;
+    held = now;
+    loop = requestAnimationFrame(poll);
+  }
+  const start = () => { if (!loop && visible) loop = requestAnimationFrame(poll); };
+  addEventListener('gamepadconnected', start);
+  if (IO) new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }, { threshold: 0.5 }).observe(tryBox);
 }
+
+// The last versions, read once for Baixar and Novidades (one request); null when GitHub does not answer.
+const releases = fetch(`${API}/releases?per_page=6`)
+  .then((r) => (r.ok ? r.json() : null))
+  .then((list) => (Array.isArray(list) ? list.filter((x) => !x.draft && !x.prerelease) : null))
+  .catch(() => null);
+const shortDate = (iso) => (EN ? new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+  : new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' '));
+
+// Baixar: every button goes to the installer; the version, its date, its size and its SHA-256 (the
+// release's own "digest") come from the release. Whatever is missing stays hidden.
+async function download() {
+  const rel = ((await releases) || [])[0];
+  const exe = rel && (rel.assets || []).find((a) => a.name.toLowerCase().endsWith('.exe'));
+  if (!exe) return; // offline: the buttons still go to the releases page
+  const ver = rel.tag_name.replace(/^v/, '');
+  $$('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
+  $('#download-info').textContent = t(`Instalador para Windows 10 e 11. Versão ${ver}, ${mb(exe.size)}.`, `Installer for Windows 10 and 11. Version ${ver}, ${mb(exe.size)}.`);
+  const hv = $('#hero-version');
+  hv.innerHTML = `<i></i>${t('Versão', 'Version')} ${esc(ver)}${rel.published_at ? `, ${esc(shortDate(rel.published_at))}` : ''}`;
+  hv.hidden = false;
+
+  const box = $('#dl-facts');
+  const fact = (k, text) => { const el = $(`[data-f="${k}"]`, box); if (!text) return null; el.hidden = false; return el; };
+  fact('version', ver).querySelector('dd').textContent = ver;
+  if (rel.published_at) fact('date', 1).querySelector('dd').textContent = date(rel.published_at);
+  if (exe.size) fact('size', 1).querySelector('dd').textContent = mb(exe.size);
+  const sha = /^sha256:([0-9a-f]{64})$/i.exec(exe.digest || '');
+  if (sha) {
+    const row = fact('sha', 1);
+    $('code', row).textContent = sha[1].toLowerCase();
+    const copy = $('.copy', row);
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(sha[1].toLowerCase()); copy.textContent = t('Copiado', 'Copied'); } catch { copy.textContent = t('Selecione e copie', 'Select and copy'); }
+      setTimeout(() => { copy.textContent = t('Copiar', 'Copy'); }, 2500);
+    });
+    $('code', fact('check', 1)).textContent = `Get-FileHash .\\${exe.name}`;
+  }
+  box.hidden = false;
+}
+
+// Em números, live: the installer's downloads over every version and the stars on GitHub, counted by
+// GitHub's API when the chapter comes near. Each shows only past a floor, so a young project does not
+// boast of small numbers; nothing is ever made up or rounded up.
+const LIVE_MIN = { downloads: 1000, stars: 50 };
+async function liveNumbers() {
+  let rels = [];
+  let repo = null;
+  try {
+    [rels, repo] = await Promise.all([
+      fetch(`${API}/releases?per_page=100`).then((r) => (r.ok ? r.json() : [])),
+      fetch(API).then((r) => (r.ok ? r.json() : null)),
+    ]);
+  } catch { return; }
+  const downloads = (Array.isArray(rels) ? rels : []).flatMap((x) => x.assets || [])
+    .filter((a) => /\.exe$/i.test(a.name || '')).reduce((n, a) => n + (Number(a.download_count) || 0), 0);
+  const stars = repo ? Number(repo.stargazers_count) || 0 : 0;
+  const parts = [];
+  if (downloads >= LIVE_MIN.downloads) parts.push(`<span><b>${fmt(downloads)}</b> ${t('downloads do instalador', 'installer downloads')}</span>`);
+  if (stars >= LIVE_MIN.stars) parts.push(`<span><b>${fmt(stars)}</b> ${t('estrelas no GitHub', 'stars on GitHub')}</span>`);
+  if (!parts.length) return;
+  const box = $('#live-n');
+  box.innerHTML = `${parts.join('<i aria-hidden="true"></i>')}<a href="https://github.com/${REPO}/releases">${t('contados agora pela API do GitHub', 'counted just now by the GitHub API')}</a>`;
+  box.hidden = false;
+}
+if (IO) {
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); liveNumbers(); } }, { rootMargin: '600px 0px' });
+  near.observe($('#numeros'));
+} else liveNumbers();
 
 // The verified ports: the list under the covers and the first number.
 async function ports() {
@@ -235,7 +421,23 @@ async function ports() {
   const list = c && Array.isArray(c.ports) ? c.ports : null;
   if (!list || !list.length) return;
   $('#vports').innerHTML = list.map((p) => `
-    <li><a href="port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
+    <li><a href="${ROOT}port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
+  // "Feito por": who made each verified port (the catalog's authors) and their GitHub, with the picture
+  // GitHub shows for them; the letter stays when the picture does not come.
+  const owner = (p) => String(p.repo || '').split('/')[0];
+  $('#makers').innerHTML = list.filter((p) => /^[\w.-]+$/.test(owner(p))).map((p) => {
+    const by = String(p.port_authors || owner(p));
+    const base = by.replace(/\s*\(([^)]*)\)\s*$/, '');
+    return `<li><a href="https://github.com/${esc(owner(p))}"><span class="mk-av" aria-hidden="true">${esc(owner(p)[0].toUpperCase())}<img src="https://github.com/${esc(owner(p))}.png?size=80" alt="" width="40" height="40" loading="lazy" decoding="async"></span><span><b>${esc(base)}</b><small>${esc(p.port_name)}</small></span></a></li>`;
+  }).join('');
+  // The project several of them are built on ("(N64: Recompiled)" at the end of the authors), credited once.
+  const engines = list.map((p) => (String(p.port_authors || '').match(/\(([^)]*)\)\s*$/) || [])[1]).filter(Boolean);
+  const [engine, many] = [...new Set(engines)].map((e) => [e, engines.filter((x) => x === e).length]).sort((x, y) => y[1] - x[1])[0] || [];
+  $('#makers-engine').textContent = !engine ? '' : EN
+    ? `${many === 1 ? 'One of them is' : many === list.length ? 'All of them are' : `${many} of them are`} built on ${engine}.`
+    : many === 1 ? `Um deles é feito com o ${engine}.` : `${many === list.length ? 'Todos' : `${many} deles`} são feitos com o ${engine}.`;
+  $('#makers').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+
   const n = $('#stat-ports');
   n.dataset.to = String(list.length);
   $('#stat-ports-sr').textContent = String(list.length);
@@ -250,11 +452,10 @@ async function shelf() {
   const verified = c && Array.isArray(c.ports) ? c.ports : [];
   let items = [];
   try {
-    const r = await fetch('img/games/index.json');
-    const idx = r.ok ? await r.json() : {};
+    const idx = await artIndex;
     items = Object.entries(idx)
       .filter(([, a]) => a && a.cover && /^img\/games\/[\w.-]+\.(png|jpe?g|webp)$/i.test(a.cover.src || ''))
-      .map(([slug, a]) => ({ slug, src: a.cover.src }))
+      .map(([slug, a]) => ({ slug, src: ROOT + a.cover.src }))
       .sort((a, b) => Number(verified.some((p) => p.id === b.slug)) - Number(verified.some((p) => p.id === a.slug)))
       .slice(0, 32);
   } catch { /* no art yet */ }
@@ -293,26 +494,26 @@ function notes(body) {
 async function news() {
   const box = $('#releases');
   try {
-    const r = await fetch(`${API}/releases?per_page=6`);
-    if (!r.ok) throw new Error();
-    const list = (await r.json()).filter((x) => !x.draft && !x.prerelease).slice(0, 3);
+    const list = ((await releases) || []).slice(0, 3);
     if (!list.length) throw new Error();
     box.innerHTML = list.map((x) => `
       <div class="release">
         <h3>${esc(x.name || x.tag_name)}</h3>
         <span class="date">${date(x.published_at)}</span>
         ${notes(x.body)}
-      </div>`).join('') + `<p class="fine"><a href="https://github.com/${REPO}/releases">Todas as versões</a></p>`;
+      </div>`).join('') + `<p class="fine"><a href="https://github.com/${REPO}/releases">${t('Todas as versões', 'All versions')}</a></p>`;
   } catch {
-    box.innerHTML = `<p class="fine">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`;
+    box.innerHTML = t(`<p class="fine">As novidades de cada versão ficam na <a href="https://github.com/${REPO}/releases">página de versões</a>.</p>`,
+      `<p class="fine">What each version brought is on the <a href="https://github.com/${REPO}/releases">releases page</a>.</p>`);
   }
 }
 
 // "Apoie o projeto": filled from doacoes.json; hidden while it has nothing.
 async function donations() {
+  if (!$('#apoie')) return; // the English page has no "Apoie" (its ways to give are Brazilian)
   let d;
   try {
-    d = await (await fetch('doacoes.json')).json();
+    d = await (await fetch(`${ROOT}doacoes.json`)).json();
   } catch {
     return;
   }
@@ -356,6 +557,7 @@ async function donations() {
 
 download();
 ports();
+tryShelf();
 shelf();
 news();
 donations();
