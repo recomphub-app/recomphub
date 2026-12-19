@@ -916,3 +916,36 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     que a página já carregava (conquistas, backups, capturas); nada é pedido a mais. Controle (setas, A, B,
     LB/RB), teclado e mouse como antes; com menos movimento, sem fade nem deslocamentos. O Modo TV e a estante
     não mudaram.
+
+112. **Traga seu progresso (ideia U1 da rodada de 18/12/2026).** O save feito num emulador de Nintendo 64 continua
+    no port. Até aqui a regra era só ler saves de jogos; o Gustavo autorizou em 18/12/2026 uma exceção: gravar, na
+    pasta do port, uma cópia convertida do save do emulador. Só com clique, com o jogo fechado, com backup antes
+    ("antes de trazer o save do emulador") e sem nunca tocar no save do emulador. Vale para os jogos que o Shelfport
+    sabe ler (`achievements.rs`): Banjo-Kazooie, Majora's Mask e Harvest Moon 64. `carry.rs` procura no RMG, no ares
+    (pasta de saves, pasta escolhida no `settings.bml` e ao lado do jogo), no RetroArch e no Project64, ou no arquivo
+    que o jogador apontar. A ordem dos bytes muda de um emulador para outro: cada uma é testada e só vale a que o
+    leitor do save reconhece, então nunca se grava algo que o Shelfport não entendeu. No Banjo, o port guarda dados
+    próprios depois dos 512 bytes do cartucho (`patches/save_extensions.c` do BanjoRecomp); essa parte vai zerada,
+    porque o Mupen64Plus a enche de 0xFF. O aviso na página só aparece quando o save do emulador está mais adiantado;
+    "Agora não" vale até aquele save mudar. Save state não serve.
+
+113. **Os emuladores com a arte deles.** Pedido do Gustavo em 18/12/2026: a página Emuladores estava poluída e o fundo
+    não lembrava o emulador. A arte verdadeira vem do ícone que está dentro do programa do emulador **instalado no PC do
+    jogador** (`exe_icon.rs`, comando `emu_art`, até 256 px): o Shelfport lê e mostra, sem distribuir nem baixar logos,
+    que têm licenças variadas. Sem emulador instalado, ou se o ícone não puder ser lido, vale o desenho nosso.
+    O ícone do `covers.rs` continua para os jogos de PC (o ajudante do Windows que ele usa para em 32 px).
+    A página mudou junto: as abas viraram uma coluna à esquerda (só ícones até 1060 px, faixa em cima até 640 px); as
+    caixas do topo saíram e os jogos aparecem já na primeira tela; o que falta (BIOS, firmware, atualização) fica à
+    vista com o botão, e o resto foi para "Pastas e detalhes", sem perder nenhuma ação. Cada emulador tem uma cena em
+    SVG nossa, parada e com fundo opaco (`EMU_SCENES`), que lembra a arte dele; os padrões de linhas da decisão 102
+    saíram, e os cinco jeitos de mostrar os jogos continuam. As cores de `EMU_LOOK` agora são as da arte verdadeira.
+
+114. **Jogar com convidados, sem motor nem driver (etapa 1 do Sofá no Shelfport).** Aprovada pelo Gustavo em 18/12/2026;
+    o plano completo está em `docs/ideias/2026-12-18/sofa.md`. O Windows dá os lugares (1 a 4) por ordem de chegada, então
+    um convidado do Parsec podia virar o Jogador 1. O `pad.rs` reconhece o convidado pelo número que o Parsec dá aos
+    controles virtuais (045E:0867, pela `XInputGetCapabilitiesEx`) e põe primeiro quem está neste PC. A cada Jogar, o
+    `emu.rs` escreve essa ordem nos emuladores instalados pelo Shelfport: Dolphin (GameCube) até 4, com as portas
+    ligadas e desligadas conforme os controles; PCSX2 e DuckStation até 2. Só mexe nas teclas que o próprio Shelfport
+    escreveu: qualquer ajuste do jogador faz aquela porta ficar como está. Sem controle de Xbox neste PC, os dois de
+    PlayStation seguem na ordem do SDL, que também vê um DualSense ligado direto. O convidado também não traz mais o
+    Shelfport para cima do jogo nem navega nas telas. Fora desta etapa: Wii com mais de um, multitap e outros emuladores.

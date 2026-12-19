@@ -15,6 +15,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use crate::github::{self, Release};
+use crate::pad::Players;
 
 // ---- Consoles ----
 
@@ -681,10 +682,12 @@ fn write_keys(path: &Path, keys: &[(&str, &str, String)]) -> Result<(), String> 
     std::fs::write(path, text).map_err(|e| format!("Não consegui gravar {}: {e}", path.display()))
 }
 
-/// Player 1 on the first controller, with the names DuckStation and PCSX2 use for SDL pads
-/// (read from their code: SDLInputSource and the controllers' binding lists).
-fn sony_pad(motor: bool) -> Vec<(&'static str, &'static str, String)> {
-    let mut keys: Vec<(&str, &str, String)> = [
+/// A player on one controller ("SDL-0", "XInput-2"), with the names DuckStation and PCSX2 use
+/// (read from their code: SDLInputSource, XInputSource and the controllers' binding lists; the
+/// two sources share the names and the direction of the sticks).
+fn sony_pad(pad: &'static str, device: &str) -> Vec<(&'static str, &'static str, String)> {
+    [
+        ("LargeMotor", "LargeMotor"), ("SmallMotor", "SmallMotor"),
         ("Up", "DPadUp"), ("Right", "DPadRight"), ("Down", "DPadDown"), ("Left", "DPadLeft"),
         ("Triangle", "Y"), ("Circle", "B"), ("Cross", "A"), ("Square", "X"),
         ("Select", "Back"), ("Start", "Start"), ("L1", "LeftShoulder"), ("R1", "RightShoulder"),
@@ -693,11 +696,53 @@ fn sony_pad(motor: bool) -> Vec<(&'static str, &'static str, String)> {
         ("RLeft", "-RightX"), ("RRight", "+RightX"), ("RUp", "-RightY"), ("RDown", "+RightY"),
     ]
     .iter()
-    .map(|(k, v)| ("Pad1", *k, format!("SDL-0/{v}")))
-    .collect();
-    if motor {
-        keys.push(("Pad1", "LargeMotor", "SDL-0/LargeMotor".into()));
-        keys.push(("Pad1", "SmallMotor", "SDL-0/SmallMotor".into()));
+    .map(|(k, v)| (pad, *k, format!("{device}/{v}")))
+    .collect()
+}
+
+/// Whose a player's keys are: nobody's yet, as Shelfport wrote them, or the player's own.
+#[derive(Debug, PartialEq, Clone, Copy)]
+enum Keys {
+    Empty,
+    Ours,
+    Theirs,
+}
+
+/// Compares the keys written in an .ini with the ones Shelfport would write.
+fn whose(text: &str, ours: &[(&str, &str, String)], skip: &str) -> Keys {
+    let now: Vec<(Option<String>, &String)> = ours.iter().filter(|(_, k, _)| *k != skip).map(|(s, k, v)| (ini_get(text, s, k), v)).collect();
+    if now.iter().all(|(have, _)| have.as_deref().unwrap_or("").is_empty()) {
+        Keys::Empty
+    } else if now.iter().all(|(have, want)| have.as_ref() == Some(*want)) {
+        Keys::Ours
+    } else {
+        Keys::Theirs
+    }
+}
+
+/// DuckStation and PCSX2: players 1 and 2. With two or more Xbox controllers and someone at this
+/// PC, the places are Windows' own, whoever is here first. Otherwise SDL's order, as always: it
+/// also sees a PlayStation controller plugged straight in. Keys the player changed stay.
+fn sony_players(text: &str, kind: &str, players: &Players) -> Vec<(&'static str, &'static str, String)> {
+    let by_place = players.local && players.slots.len() >= 2;
+    let device = |n: usize| if by_place { format!("XInput-{}", players.slots[n]) } else { format!("SDL-{n}") };
+    let mut keys = Vec::new();
+    for (n, pad) in ["Pad1", "Pad2"].into_iter().enumerate() {
+        let state = (0..4)
+            .flat_map(|i| [format!("SDL-{i}"), format!("XInput-{i}")])
+            .map(|d| whose(text, &sony_pad(pad, &d), ""))
+            .find(|k| *k != Keys::Theirs)
+            .unwrap_or(Keys::Theirs);
+        let other = ini_get(text, pad, "Type").map(|t| !t.is_empty() && !t.eq_ignore_ascii_case("None") && !t.eq_ignore_ascii_case(kind)).unwrap_or(false);
+        // Player 1 without keys in a file that exists was left so by the player.
+        if state == Keys::Theirs || other || (n == 0 && state == Keys::Empty) {
+            continue;
+        }
+        keys.push((pad, "Type", kind.to_string()));
+        keys.extend(sony_pad(pad, &device(n)));
+    }
+    if by_place && !keys.is_empty() {
+        keys.push(("InputSources", "XInput", "true".into()));
     }
     keys
 }
@@ -709,9 +754,10 @@ fn base_of(exe: &Path) -> PathBuf {
 
 /// Gets an emulator Shelfport installed ready before a game: the BIOS folder every time
 /// (the player may move Shelfport's folder), and on the first run the controller and the
-/// first-run assistant. Only when the emulator's portable switch is on, so the settings
-/// written are the ones it reads, inside its own folder.
-pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
+/// first-run assistant. The players (who is at this PC first, then Parsec guests) are set
+/// every time, in the keys Shelfport wrote itself. Only when the emulator's portable switch is
+/// on, so the settings written are the ones it reads, inside its own folder.
+pub fn prepare(emu: &Emulator, exe: &Path, root: &Path, players: &Players) -> Result<(), String> {
     let base = base_of(exe);
     let portable_on = emu.portable.iter().all(|p| base.join(p.trim_end_matches('/')).exists());
     if !portable_on {
@@ -735,9 +781,10 @@ pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
                     ("Hotkeys", "OpenPauseMenu", "Keyboard/Escape".into()),
                     ("Hotkeys", "ToggleFullscreen", "Keyboard/Alt & Keyboard/Return".into()),
                 ]);
-                keys.extend(sony_pad(true));
+                keys.extend(sony_pad("Pad1", "SDL-0"));
             }
-            write_keys(&ini, &keys)
+            write_keys(&ini, &keys)?;
+            set_sony_players(&ini, "DualShock2", players)
         }
         "duckstation" => {
             let ini = base.join("settings.ini");
@@ -751,9 +798,10 @@ pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
                     ("Pad1", "Type", "AnalogController".into()),
                     ("Hotkeys", "OpenPauseMenu", "Keyboard/Escape".into()),
                 ]);
-                keys.extend(sony_pad(true));
+                keys.extend(sony_pad("Pad1", "SDL-0"));
             }
-            write_keys(&ini, &keys)
+            write_keys(&ini, &keys)?;
+            set_sony_players(&ini, "AnalogController", players)
         }
         "dolphin" => {
             let config = base.join("User").join("Config");
@@ -768,12 +816,12 @@ pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
                 )?;
             }
             if !config.join("GCPadNew.ini").exists() {
-                write_keys(&config.join("GCPadNew.ini"), &dolphin_gc_pad())?;
+                write_keys(&config.join("GCPadNew.ini"), &dolphin_gc_pad(GC_PADS[0], 0))?;
             }
             if !config.join("WiimoteNew.ini").exists() {
                 write_keys(&config.join("WiimoteNew.ini"), &dolphin_wiimote())?;
             }
-            Ok(())
+            dolphin_players(&config, players)
         }
         "xemu" => xemu_files(&base.join("xemu.toml"), &bios_dir(root, "xbox")),
         // PPSSPP, mGBA, RMG and RPCS3 already use the first controller out of the box, ask for no
@@ -783,10 +831,68 @@ pub fn prepare(emu: &Emulator, exe: &Path, root: &Path) -> Result<(), String> {
     }
 }
 
-/// Dolphin's GameCube pad on the first XInput controller, with Dolphin's names for it.
-fn dolphin_gc_pad() -> Vec<(&'static str, &'static str, String)> {
+/// Writes only what changed, so a game with the same players leaves the file alone.
+fn write_changed(path: &Path, keys: &[(&str, &str, String)]) -> Result<(), String> {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let new: Vec<(&str, &str, String)> = keys.iter().filter(|(s, k, v)| ini_get(&text, s, k).as_ref() != Some(v)).cloned().collect();
+    if new.is_empty() { Ok(()) } else { write_keys(path, &new) }
+}
+
+fn set_sony_players(ini: &Path, kind: &str, players: &Players) -> Result<(), String> {
+    let text = std::fs::read_to_string(ini).map_err(|e| format!("Não consegui ler {}: {e}", ini.display()))?;
+    write_changed(ini, &sony_players(&text, kind, players))
+}
+
+const GC_PADS: [&str; 4] = ["GCPad1", "GCPad2", "GCPad3", "GCPad4"];
+const SI_DEVICES: [&str; 4] = ["SIDevice0", "SIDevice1", "SIDevice2", "SIDevice3"];
+/// Dolphin's numbers for what is in a GameCube port: nothing, or a standard controller.
+const SI_NONE: &str = "0";
+const SI_CONTROLLER: &str = "6";
+
+/// The four GameCube ports: each player's keys and what is plugged in each port. A port the
+/// player set up (other keys, a Game Boy Advance, a keyboard) is left alone.
+fn dolphin_ports(pads: &str, main: &str, players: &Players) -> (Vec<(&'static str, &'static str, String)>, Vec<(&'static str, &'static str, String)>) {
+    let (mut keys, mut ports) = (Vec::new(), Vec::new());
+    for (n, pad) in GC_PADS.into_iter().enumerate() {
+        // Port 1 always has its controller, on the first place when nobody is here yet.
+        let slot = players.slots.get(n).copied().or((n == 0).then_some(0));
+        let device = ini_get(pads, pad, "Device").unwrap_or_default();
+        let our_device = device.is_empty() || (0..4).any(|i| device == format!("XInput/{i}/Gamepad"));
+        let state = whose(pads, &dolphin_gc_pad(pad, 0), "Device");
+        let port = ini_get(main, "Core", SI_DEVICES[n]).unwrap_or_default();
+        if !our_device || state == Keys::Theirs || !(port.is_empty() || port == SI_NONE || port == SI_CONTROLLER) {
+            continue;
+        }
+        match slot {
+            // Player 1 without keys was left so by the player.
+            Some(_) if n == 0 && state == Keys::Empty => {}
+            Some(s) => {
+                keys.extend(dolphin_gc_pad(pad, s));
+                if n > 0 {
+                    ports.push(("Core", SI_DEVICES[n], SI_CONTROLLER.to_string()));
+                }
+            }
+            // Whoever had this place left: the game sees the port empty again.
+            None if state == Keys::Ours && port == SI_CONTROLLER => ports.push(("Core", SI_DEVICES[n], SI_NONE.to_string())),
+            None => {}
+        }
+    }
+    (keys, ports)
+}
+
+fn dolphin_players(config: &Path, players: &Players) -> Result<(), String> {
+    let (pads, main) = (config.join("GCPadNew.ini"), config.join("Dolphin.ini"));
+    let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
+    let (keys, ports) = dolphin_ports(&read(&pads), &read(&main), players);
+    write_changed(&pads, &keys)?;
+    write_changed(&main, &ports)
+}
+
+/// A Dolphin GameCube pad on an XInput controller, with Dolphin's names for it.
+fn dolphin_gc_pad(pad: &'static str, slot: u32) -> Vec<(&'static str, &'static str, String)> {
+    let device = format!("XInput/{slot}/Gamepad");
     [
-        ("Device", "XInput/0/Gamepad"),
+        ("Device", device.as_str()),
         ("Buttons/A", "`Button A`"), ("Buttons/B", "`Button B`"), ("Buttons/X", "`Button X`"), ("Buttons/Y", "`Button Y`"),
         ("Buttons/Z", "`Shoulder R`"), ("Buttons/Start", "Start"),
         ("Main Stick/Up", "`Left Y+`"), ("Main Stick/Down", "`Left Y-`"), ("Main Stick/Left", "`Left X-`"), ("Main Stick/Right", "`Left X+`"),
@@ -796,7 +902,7 @@ fn dolphin_gc_pad() -> Vec<(&'static str, &'static str, String)> {
         ("Rumble/Motor", "`Motor L` | `Motor R`"),
     ]
     .iter()
-    .map(|(k, v)| ("GCPad1", *k, v.to_string()))
+    .map(|(k, v)| (pad, *k, v.to_string()))
     .collect()
 }
 
@@ -1134,6 +1240,71 @@ mod tests {
         assert!(out.find("SetupWizardIncomplete").unwrap() < out.find("[Pad1]").unwrap());
         let out = ini_set(&out, "Folders", "Bios", "C:\\BF\\BIOS\\ps2");
         assert!(out.ends_with("[Folders]\nBios = C:\\BF\\BIOS\\ps2\n"));
+    }
+
+    fn here(slots: &[u32]) -> Players {
+        Players { slots: slots.to_vec(), local: true }
+    }
+
+    fn with(text: &str, keys: &[(&str, &str, String)]) -> String {
+        keys.iter().fold(text.to_string(), |t, (s, k, v)| ini_set(&t, s, k, v))
+    }
+
+    #[test]
+    fn the_player_here_is_player_one_on_the_playstation_emulators() {
+        // As Shelfport wrote it before there was a player 2.
+        let old = with("[Pad2]\nType = None\n", &sony_pad("Pad1", "SDL-0"));
+        let old = ini_set(&old, "Pad1", "Type", "DualShock2");
+        // Two guests came first: places 0 and 1; the player is in 2.
+        let t = with(&old, &sony_players(&old, "DualShock2", &here(&[2, 0, 1])));
+        assert_eq!(ini_get(&t, "Pad1", "Cross").as_deref(), Some("XInput-2/A"));
+        assert_eq!(ini_get(&t, "Pad2", "Cross").as_deref(), Some("XInput-0/A"));
+        assert_eq!(ini_get(&t, "Pad2", "Type").as_deref(), Some("DualShock2"));
+        assert_eq!(ini_get(&t, "InputSources", "XInput").as_deref(), Some("true"));
+        // Alone again: SDL, which also sees a PlayStation controller.
+        let t = with(&t, &sony_players(&t, "DualShock2", &here(&[0])));
+        assert_eq!(ini_get(&t, "Pad1", "LUp").as_deref(), Some("SDL-0/-LeftY"));
+        assert_eq!(ini_get(&t, "Pad2", "LUp").as_deref(), Some("SDL-1/-LeftY"));
+        // Only guests on Xbox places: the one here may be on a PlayStation controller.
+        let t = with(&t, &sony_players(&t, "DualShock2", &Players { slots: vec![0, 1], local: false }));
+        assert_eq!(ini_get(&t, "Pad1", "Cross").as_deref(), Some("SDL-0/A"));
+    }
+
+    #[test]
+    fn keys_the_player_changed_stay() {
+        let ours = with("", &sony_pad("Pad1", "SDL-0"));
+        let t = ini_set(&ours, "Pad1", "Cross", "SDL-0/B");
+        assert!(sony_players(&t, "DualShock2", &here(&[1, 0])).iter().all(|(s, ..)| *s != "Pad1"));
+        // Another kind of controller in port 2, or a port 1 emptied by hand.
+        let t = ini_set(&ours, "Pad2", "Type", "Guitar");
+        assert!(sony_players(&t, "DualShock2", &here(&[1, 0])).iter().all(|(s, ..)| *s != "Pad2"));
+        assert!(sony_players("", "DualShock2", &here(&[0])).iter().all(|(s, ..)| *s != "Pad1"));
+
+        let pads = ini_set(&with("", &dolphin_gc_pad("GCPad1", 0)), "GCPad1", "Buttons/A", "`Button B`");
+        let pads = ini_set(&pads, "GCPad2", "Device", "DInput/0/Keyboard Mouse");
+        let (keys, ports) = dolphin_ports(&pads, "[Core]\nSIDevice2 = 5\n", &here(&[0, 1, 2, 3]));
+        assert!(keys.iter().all(|(s, ..)| *s == "GCPad4"), "{keys:?}");
+        assert_eq!(ports, vec![("Core", "SIDevice3", "6".to_string())]);
+    }
+
+    #[test]
+    fn four_players_on_the_gamecube() {
+        let old = with("", &dolphin_gc_pad("GCPad1", 0));
+        let (keys, ports) = dolphin_ports(&old, "", &here(&[3, 0, 1]));
+        let (pads, main) = (with(&old, &keys), with("", &ports));
+        assert_eq!(ini_get(&pads, "GCPad1", "Device").as_deref(), Some("XInput/3/Gamepad"));
+        assert_eq!(ini_get(&pads, "GCPad2", "Device").as_deref(), Some("XInput/0/Gamepad"));
+        assert_eq!(ini_get(&pads, "GCPad3", "Buttons/A").as_deref(), Some("`Button A`"));
+        assert_eq!(ini_get(&main, "Core", "SIDevice2").as_deref(), Some("6"));
+        assert_eq!(ini_get(&main, "Core", "SIDevice0"), None, "a porta 1 já vem ligada");
+        // Everyone left: ports 2 and 3 are empty again and the player is back on the first place.
+        let (keys, ports) = dolphin_ports(&pads, &main, &Players::default());
+        let (pads, main) = (with(&pads, &keys), with(&main, &ports));
+        assert_eq!(ini_get(&pads, "GCPad1", "Device").as_deref(), Some("XInput/0/Gamepad"));
+        assert_eq!(ini_get(&main, "Core", "SIDevice1").as_deref(), Some("0"));
+        // And they come back.
+        let (_, ports) = dolphin_ports(&pads, &main, &here(&[0, 1]));
+        assert_eq!(ports, vec![("Core", "SIDevice1", "6".to_string())]);
     }
 
     #[test]

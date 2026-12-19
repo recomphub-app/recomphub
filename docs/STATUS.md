@@ -66,6 +66,7 @@
 - [x] **v0.68** Primeira rodada de ideias (docs/ideias/QUADRO.md): placa de vídeo por jogo mantém o Auto HDR e as outras opções do Windows; protetor de tela no Modo TV (decisão 107); avisos em três tons e "o projeto saiu do GitHub" sem confundir com falha de rede (decisão 108); Sala dos consoles na tela Emuladores (decisão 109); resumo da sessão com "Contar como foi" (decisão 110); página do jogo em palco (decisão 111); a barra de cima não some mais ao rolar. Agentes: sai o publicador, entra o técnico
 - [x] **v0.67** Biblioteca mais enxuta: uma aba Jogos de PC, tela inicial fixa, nomes sem o código do disco; Modo TV com a arte em tela cheia e troca de jogo animada (decisão 106); site em página única rolando (decisão 105); agentes site e divulgador, Codex e Gemini nos agentes
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
+- [x] **v0.69** Traga seu progresso, do emulador de N64 para o port (decisão 112); página Emuladores com abas do lado, cena e arte de cada emulador (decisão 113); jogadores 2 a 4 e convidados do Parsec nos emuladores (decisão 114)
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 
 ## Rumo novo: launcher de jogos geral (decidido em 24/10/2026)
