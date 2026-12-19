@@ -15,6 +15,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use crate::github::{self, Release};
+use crate::pad::Players;
 
 // ---- Consoles ----
 
@@ -754,8 +755,8 @@ fn base_of(exe: &Path) -> PathBuf {
 /// Gets an emulator Shelfport installed ready before a game: the BIOS folder every time
 /// (the player may move Shelfport's folder), and on the first run the controller and the
 /// first-run assistant. The players (who is at this PC first, then Parsec guests) are set
-/// every time, in the keys Shelfport wrote itself. Only when the emulator's portable switch is on, so the settings
-/// written are the ones it reads, inside its own folder.
+/// every time, in the keys Shelfport wrote itself. Only when the emulator's portable switch is
+/// on, so the settings written are the ones it reads, inside its own folder.
 pub fn prepare(emu: &Emulator, exe: &Path, root: &Path, players: &Players) -> Result<(), String> {
     let base = base_of(exe);
     let portable_on = emu.portable.iter().all(|p| base.join(p.trim_end_matches('/')).exists());
