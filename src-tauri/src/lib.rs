@@ -1,6 +1,7 @@
 mod achievements;
 mod autosave;
 mod captures;
+mod carry;
 mod catalog;
 mod catalog_sync;
 mod community;
@@ -2725,6 +2726,113 @@ async fn restore_backup(app: AppHandle, id: String, file: String) -> Result<Stri
         let n = autosave::restore(&state.auto_root, &id, &file, &sources)?;
         autosave::trim(&state.auto_root, &id, keep);
         Ok(format!("Backup restaurado ({n} arquivo(s)). Os saves de antes ficaram num backup \"antes de restaurar\"."))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// ---- Traga seu progresso: the save of an N64 emulator goes on in the port (carry.rs) ----
+
+/// What carrying a save needs to know about a port: its save reader, its save file and a word
+/// of the game's name. None for games whose save Shelfport cannot read.
+fn carry_target(state: &AppState, id: &str) -> Option<(&'static str, PathBuf, &'static str)> {
+    let game = catalog::get(id)?;
+    let reader = achievements::builtin().games.get(id)?.reader.as_str();
+    let catalog::Verifier::N64Rom { name_hint, .. } = &game.files else { return None };
+    let dir = state.library.lock().unwrap().install_dir(id)?;
+    Some((reader, files::n64_save_file(game, &dir)?, name_hint.as_str()))
+}
+
+/// Where the N64 emulators on this PC leave their saves: the ones Shelfport opens, and the
+/// usual folders of RetroArch and Project64.
+fn n64_save_places(state: &AppState) -> Vec<(String, carry::Place)> {
+    use carry::Place::{Beside, Folder};
+    let st = state.emu.lock().unwrap().clone();
+    let env = |v: &str| std::env::var_os(v).map(PathBuf::from);
+    let mut out = Vec::new();
+    let rmg = emu::emulator("rmg").and_then(|e| emu::locate(&st, e, &[])).and_then(|f| f.exe.parent().map(Path::to_path_buf));
+    out.extend(rmg.into_iter().chain(env("APPDATA").map(|p| p.join("RMG"))).map(|d| ("RMG".to_string(), Folder(d.join("Save").join("Game")))));
+    let ares = emu::emulator("ares").and_then(|e| emu::locate(&st, e, &[])).and_then(|f| f.exe.parent().map(Path::to_path_buf));
+    for base in ares.into_iter().chain(env("LOCALAPPDATA").map(|p| p.join("ares"))) {
+        let chosen = std::fs::read_to_string(base.join("settings.bml")).ok().and_then(|t| carry::ares_saves(&t));
+        out.extend([Some(base.join("Saves")), chosen].into_iter().flatten().map(|d| ("ares".to_string(), Folder(d.join("Nintendo 64")))));
+    }
+    // ares keeps the save beside the game unless the player chose a folder.
+    let games = state.library.lock().unwrap().games.clone();
+    for e in games.values().filter(|e| e.kind == library::EntryKind::Emulated && e.system.as_deref() == Some("n64")) {
+        out.push(("ares".to_string(), Beside(Path::new(&e.install_dir).join(e.exe.as_deref().unwrap_or("")))));
+    }
+    let retroarch = [env("APPDATA").map(|p| p.join("RetroArch")), env("SystemDrive").map(|p| PathBuf::from(format!("{}\\RetroArch-Win64", p.display())))];
+    out.extend(retroarch.into_iter().flatten().map(|d| ("RetroArch".to_string(), Folder(d.join("saves")))));
+    for base in [env("ProgramFiles(x86)"), env("ProgramFiles")].into_iter().flatten() {
+        out.extend(["Project64", "Project64 3.0"].iter().map(|n| ("Project64".to_string(), Folder(base.join(n).join("Save")))));
+    }
+    out
+}
+
+#[derive(Serialize)]
+struct CarryView {
+    /// What the port's own save says now; empty when there is none.
+    port: BTreeMap<String, u64>,
+    port_date: Option<u64>,
+    found: Vec<carry::Found>,
+}
+
+/// The game's saves in the emulators of this PC, compared with the port's. Only reads.
+#[tauri::command]
+async fn find_emulator_saves(app: AppHandle, id: String) -> Result<Option<CarryView>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (reader, file, hint) = carry_target(&state, &id)?;
+        let now = std::fs::read(&file).ok();
+        Some(CarryView {
+            found: carry::find(reader, hint, &n64_save_places(&state), now.as_deref()),
+            port: now.as_deref().map(|b| achievements::read_bytes(reader, b)).unwrap_or_default(),
+            port_date: now.as_ref().map(|_| carry::modified(&file)),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// "Escolher o arquivo do save": for an emulator kept somewhere else. Only reads.
+#[tauri::command]
+async fn pick_emulator_save(app: AppHandle, id: String) -> Result<Option<carry::Found>, String> {
+    let (reader, file, _) = carry_target(&app.state::<AppState>(), &id).ok_or("O Shelfport ainda não sabe ler o save deste jogo.")?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title(crate::i18n::t("Escolha o save do emulador"))
+        .add_filter(crate::i18n::t("Save de N64"), &["eep", "eeprom", "sra", "ram", "fla", "flash", "srm"])
+        .add_filter(crate::i18n::t("Todos os arquivos"), &["*"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok());
+    let Some(path) = picked else { return Ok(None) };
+    carry::describe(reader, &path, "", std::fs::read(&file).ok().as_deref()).map(Some)
+}
+
+/// "Continuar de onde parei": puts a converted copy of the emulator's save in the port, after
+/// backing up what the port has. Only on the player's click, and the emulator's own save is
+/// never touched (decision 112).
+#[tauri::command]
+async fn bring_emulator_save(app: AppHandle, id: String, path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        not_running(&state, &id)?;
+        let (reader, file, _) = carry_target(&state, &id).ok_or("O Shelfport ainda não sabe ler o save deste jogo.")?;
+        let save = carry::read(reader, Path::new(&path))?;
+        let folder = file.parent().ok_or("Pasta de saves inválida.")?.to_path_buf();
+        std::fs::create_dir_all(&folder).map_err(|e| format!("Não consegui criar a pasta de saves: {e}"))?;
+        let keep = state.settings.lock().unwrap().backup_keep as usize;
+        let sources = vec![("saves".to_string(), folder)];
+        let made = autosave::make(&state.auto_root, &id, &sources, "antes de trazer o save do emulador", usize::MAX, library::now())?;
+        carry::write(&file, &save.data)?;
+        autosave::trim(&state.auto_root, &id, keep);
+        Ok(match made {
+            autosave::Made::Empty => "Pronto: o port continua de onde você parou no emulador.",
+            _ => "Pronto: o port continua de onde você parou no emulador. O save que estava no port ficou num backup.",
+        }
+        .to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -5888,6 +5996,9 @@ pub fn run() {
             get_backups,
             backup_now,
             restore_backup,
+            find_emulator_saves,
+            pick_emulator_save,
+            bring_emulator_save,
             set_backup_locked,
             open_game_backups,
             get_backup_settings,

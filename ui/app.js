@@ -1437,6 +1437,129 @@ function decorateBackups(g) {
   if (pane) pane.insertAdjacentHTML('beforeend', backupsBoxHtml(g));
 }
 
+// ---- Traga seu progresso: an emulator's save goes on in the port (carry.rs) ----
+
+const carryCache = {};   // id -> 'loading' | null (not for this game) | CarryView
+const CARRY_LATER = 'shelfport-carry-later';
+// The numbers that say how far a save is, in the order they are read out.
+const CARRY_STATS = {
+  banjo: [['jiggies', 'Jiggy', 'Jiggies'], ['notes', 'nota', 'notas']],
+  mm: [['remains', 'máscara de chefe', 'máscaras de chefe'], ['masks', 'máscara', 'máscaras'], ['hearts', 'coração', 'corações']],
+  hm64: [['year', 'ano na fazenda', 'anos na fazenda'], ['gold', 'G', 'G']],
+};
+
+function carryStats(id, stats) {
+  return (CARRY_STATS[id] || []).map(([k, one, many]) => {
+    const n = stats[k] || 0;
+    return `<span class="n"><b>${n.toLocaleString(window.i18n && i18n.lang === 'en' ? 'en-US' : 'pt-BR')}</b> <span>${n === 1 ? one : many}</span></span>`;
+  }).join('');
+}
+
+// Refused ("Agora não") until the emulator's save changes again.
+function carryRefused(id, f) {
+  try { return (JSON.parse(localStorage.getItem(CARRY_LATER) || '{}')[id] || 0) >= f.modified; } catch { return false; }
+}
+
+function carryRefuse(id, f) {
+  try {
+    const all = JSON.parse(localStorage.getItem(CARRY_LATER) || '{}');
+    all[id] = f.modified;
+    localStorage.setItem(CARRY_LATER, JSON.stringify(all));
+  } catch { /* asks again next time */ }
+}
+
+const carryOf = (g) => (carryCache[g.id] && carryCache[g.id] !== 'loading' ? carryCache[g.id] : null);
+const carryNews = (g) => {
+  const c = carryOf(g);
+  const f = c && c.found.find((x) => x.ahead && !x.same);
+  return f && !carryRefused(g.id, f) ? f : null;
+};
+const carryRegion = (f) => (f.other_region
+  ? '<p class="warn-text">Pelo nome, este save é de uma versão de outra região. O port usa a americana, e o jogo pode não aceitar.</p>' : '');
+
+function carryCompareHtml(g, f) {
+  const c = carryOf(g);
+  const has = Object.keys(c.port).length > 0;
+  return `
+    <dl class="carry">
+      <div class="from"><dt>${f.emulator ? `No emulador ${esc(f.emulator)}` : 'No arquivo'}</dt><dd>${carryStats(g.id, f.stats)}</dd>
+        <dd class="when">${sessionDate(f.modified)}</dd></div>
+      <div><dt>No port</dt><dd>${has ? carryStats(g.id, c.port) : '<span class="n">Nenhum progresso ainda</span>'}</dd>
+        ${has && c.port_date ? `<dd class="when">${sessionDate(c.port_date)}</dd>` : ''}</div>
+    </dl>`;
+}
+
+function carryBannerHtml(g) {
+  const f = carryNews(g);
+  if (!f || IN_GAME.includes(g.status)) return '';
+  return `
+    <div class="sync-banner carry-banner">
+      <div><b>Achei o seu progresso no emulador</b>
+        ${carryCompareHtml(g, f)}
+        ${carryRegion(f)}</div>
+      <div class="row">
+        <button class="primary" data-act="carry-bring" data-path="${esc(f.path)}">Continuar de onde parei</button>
+        <button class="ghost" data-act="carry-later">Agora não</button>
+      </div>
+    </div>`;
+}
+
+function carryBoxHtml(g) {
+  const c = carryOf(g);
+  if (!c) return '';
+  const running = IN_GAME.includes(g.status);
+  const list = c.found.length ? `<ul class="backups">${c.found.map((f) => `
+      <li>
+        <span><b>${f.emulator ? esc(f.emulator) : 'Arquivo escolhido'}</b> <span class="carry-line">${carryStats(g.id, f.stats)}</span>
+          <span class="muted small-text">${sessionDate(f.modified)}</span>${carryRegion(f)}</span>
+        ${f.same ? '<span class="muted">O port já está com este save</span>'
+          : `<button class="small" data-act="carry-bring" data-path="${esc(f.path)}" ${running ? 'disabled' : ''}>Levar para o port</button>`}
+      </li>`).join('')}</ul>` : '<p>Não achei save deste jogo nos emuladores deste PC.</p>';
+  return `
+    <div class="box carry-box">
+      <h3>Progresso do emulador</h3>
+      <p class="muted">Começou este jogo num emulador de Nintendo 64? O port pode continuar de onde você parou. O save do
+        emulador não muda: o port recebe uma cópia.</p>
+      ${list}
+      <div class="row">
+        <button data-act="carry-pick">Escolher o arquivo do save</button>
+        <button class="ghost" data-act="carry-check">Procurar de novo</button>
+      </div>
+      <p class="muted">Serve o save do próprio jogo (.eep, .sra, .fla ou .srm). Save state não serve.</p>
+    </div>`;
+}
+
+function decorateCarry(g) {
+  if (!g.in_library || g.kind !== 'port' || !CARRY_STATS[g.id]) return;
+  if (carryCache[g.id] === undefined) {
+    carryCache[g.id] = 'loading';
+    invoke('find_emulator_saves', { id: g.id })
+      .then((c) => { carryCache[g.id] = c || null; if (openId === g.id) render(); })
+      .catch(() => { carryCache[g.id] = null; });
+    return;
+  }
+  const banner = carryBannerHtml(g);
+  const back = document.querySelector('#detail .back');
+  if (banner && back) back.insertAdjacentHTML('afterend', banner);
+  const pane = document.querySelector('#pane-saves');
+  if (pane) pane.insertAdjacentHTML('afterbegin', carryBoxHtml(g));
+}
+
+async function carryBring(g, path) {
+  const c = carryOf(g);
+  const f = c && c.found.find((x) => x.path === path);
+  if (!f) return;
+  const has = Object.keys(c.port).length > 0;
+  const behind = has && !f.ahead ? `O save do port está mais adiantado que este. ` : '';
+  if (has && !confirm(`${behind}Trocar o save do port pelo do emulador? Todos os arquivos de save do jogo no port são trocados; os de agora ficam num backup.`)) return;
+  const msg = await call('bring_emulator_save', { id: g.id, path });
+  if (msg) toast(msg);
+  delete carryCache[g.id];
+  delete backupCache[g.id];
+  delete achCache[g.id];
+  render();
+}
+
 // ---- Ports que se descrevem: the port's recomplauncher.json (manifest.rs) ----
 
 const portCache = {};   // id -> 'loading' | null (no file) | PortSupport
@@ -3649,6 +3772,7 @@ function renderDetail() {
   decorateBackups(g);
   decoratePort(g);
   decorateSync(g);
+  decorateCarry(g);
   decorateAchievements(g);
   decorateRa(g);
   decorateSteamAch(g);
@@ -4161,6 +4285,31 @@ async function act(action, g, el) {
       delete syncCache[g.id];
       delete backupCache[g.id];
       render();
+      break;
+    }
+    case 'carry-bring':
+      el.disabled = true;
+      await carryBring(g, el.dataset.path);
+      el.disabled = false;
+      break;
+    case 'carry-later': {
+      const f = carryNews(g);
+      if (f) carryRefuse(g.id, f);
+      toast('Tudo bem. Se mudar de ideia, está na aba Saves.');
+      render();
+      break;
+    }
+    case 'carry-check':
+      delete carryCache[g.id];
+      render();
+      break;
+    case 'carry-pick': {
+      const f = await call('pick_emulator_save', { id: g.id });
+      const c = carryOf(g);
+      if (f && c) {
+        c.found = [f, ...c.found.filter((x) => x.path !== f.path)];
+        render();
+      }
       break;
     }
     case 'sync-later':
@@ -4895,6 +5044,8 @@ listen('install-progress', (e) => {
 });
 
 listen('session', async (e) => {
+  // A session may have changed a save, in the port or in an emulator.
+  for (const id of Object.keys(carryCache)) if (carryCache[id] !== 'loading') delete carryCache[id];
   const { id, state, seconds } = e.payload;
   if (state === 'ended') delete historyCache[id];
   try {

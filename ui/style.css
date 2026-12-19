@@ -1593,6 +1593,18 @@ body.no-motion .palette, body.no-motion .pal-card { animation: none; }
 .sync-banner p { margin: 4px 0 0; color: var(--muted); }
 .sync-box p { margin: 6px 0 12px; }
 
+/* Traga seu progresso: the emulator's save against the port's. */
+.carry { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 10px 0 0; }
+.carry > div { min-width: 0; }
+.carry dt { color: var(--muted); font-size: 13px; }
+.carry dd { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.carry .n { color: var(--muted); }
+.carry .n b { font: 800 17px var(--wide); font-variant-numeric: tabular-nums; color: inherit; }
+.carry .from .n b { font-size: 24px; color: var(--text); }
+.carry .when { color: var(--muted); font-size: 12px; }
+.carry-line { display: inline-flex; flex-wrap: wrap; gap: 0 10px; margin: 0 8px; }
+.warn-text { color: var(--warn); }
+
 /* ---- v0.61: ports que se descrevem ---- */
 .copy-box { border-left: 4px solid var(--gold); }
 .copy-box.warn { border-left-color: var(--warn); }

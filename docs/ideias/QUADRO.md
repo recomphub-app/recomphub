@@ -61,6 +61,20 @@ Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o desi
 | T8 | O build avisa quando falta tradução em inglês de alguma frase | P | proposta |
 | T9 | Dividir o `lib.rs` (5.988 linhas, 167 comandos) em módulos | M | proposta |
 
+## Rodada de 18/12/2026: ideias únicas
+
+Pedido do Gustavo: recursos que nenhum concorrente tem. "Única" quer dizer "procuramos e não achamos".
+Detalhes, fontes e derrubadas em `2026-12-18/tecnico.md`. O Irori (github.com/irori-app/irori) entrou na comparação.
+
+| # | Ideia | Esforço | Certeza de ser única | Situação |
+|---|---|---|---|---|
+| U1 | Traga seu progresso: achar o save do emulador, comparar e continuar no port (começa com Banjo, Majora's Mask e Harvest Moon 64) | M | alta | aprovada em 18/12/2026, com a gravação da cópia no port; em teste (branch traga-progresso, decisão 112) |
+| U2 | O que mudou desde que funcionava: compara a falha com a última sessão boa e oferece desfazer | M | média | proposta |
+| U3 | Emulador ou port?: compara as suas partidas do mesmo jogo nos dois jeitos | M | média | proposta: o FPS depende do S1 |
+| U4 | Sessão de teste: ao fechar, guarda ou descarta o save e o tempo (só ports) | M | média | proposta |
+| U5 | Pronto para viajar: confere vários jogos antes de ficar sem internet | M | média | proposta |
+| U6 | Faxina sem arrependimento: separa o que a loja baixa de novo do que só existe neste PC | M | baixa a média | proposta |
+
 ## Pode sair? (o que o técnico achou demais)
 
 | # | O quê | Por que sairia | O que se perde | Decisão do Gustavo |

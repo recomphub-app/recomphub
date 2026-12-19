@@ -238,11 +238,15 @@ pub fn read_hm64_sram(bytes: &[u8]) -> BTreeMap<String, u64> {
 }
 
 pub fn read_save(reader: &str, path: &Path) -> BTreeMap<String, u64> {
-    let Ok(bytes) = std::fs::read(path) else { return BTreeMap::new() };
+    std::fs::read(path).map(|bytes| read_bytes(reader, &bytes)).unwrap_or_default()
+}
+
+/// What a save in the console's byte order says; empty when it is not one of the game.
+pub fn read_bytes(reader: &str, bytes: &[u8]) -> BTreeMap<String, u64> {
     match reader {
-        "bk_eeprom" => read_bk_eeprom(&bytes),
-        "mm_flash" => read_mm_flash(&bytes),
-        "hm64_sram" => read_hm64_sram(&bytes),
+        "bk_eeprom" => read_bk_eeprom(bytes),
+        "mm_flash" => read_mm_flash(bytes),
+        "hm64_sram" => read_hm64_sram(bytes),
         _ => BTreeMap::new(),
     }
 }

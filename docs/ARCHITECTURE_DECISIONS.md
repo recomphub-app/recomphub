@@ -916,3 +916,15 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     que a página já carregava (conquistas, backups, capturas); nada é pedido a mais. Controle (setas, A, B,
     LB/RB), teclado e mouse como antes; com menos movimento, sem fade nem deslocamentos. O Modo TV e a estante
     não mudaram.
+
+112. **Traga seu progresso (ideia U1 da rodada de 18/12/2026).** O save feito num emulador de Nintendo 64 continua
+    no port. Até aqui a regra era só ler saves de jogos; o Gustavo autorizou em 18/12/2026 uma exceção: gravar, na
+    pasta do port, uma cópia convertida do save do emulador. Só com clique, com o jogo fechado, com backup antes
+    ("antes de trazer o save do emulador") e sem nunca tocar no save do emulador. Vale para os jogos que o Shelfport
+    sabe ler (`achievements.rs`): Banjo-Kazooie, Majora's Mask e Harvest Moon 64. `carry.rs` procura no RMG, no ares
+    (pasta de saves, pasta escolhida no `settings.bml` e ao lado do jogo), no RetroArch e no Project64, ou no arquivo
+    que o jogador apontar. A ordem dos bytes muda de um emulador para outro: cada uma é testada e só vale a que o
+    leitor do save reconhece, então nunca se grava algo que o Shelfport não entendeu. No Banjo, o port guarda dados
+    próprios depois dos 512 bytes do cartucho (`patches/save_extensions.c` do BanjoRecomp); essa parte vai zerada,
+    porque o Mupen64Plus a enche de 0xFF. O aviso na página só aparece quando o save do emulador está mais adiantado;
+    "Agora não" vale até aquele save mudar. Save state não serve.
