@@ -1009,6 +1009,13 @@ input, textarea { caret-color: var(--red); }
 .pt-read span { font-size: 12.5px; }
 .pt-read b { font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
 .pt-tip { margin: 6px 0 0; font-size: 13px; }
+.players { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; padding: 0; }
+.players li { min-width: 150px; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.players li:first-child { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); }
+.players b { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+#players { margin: 18px 0; }
+#players h3 { margin: 0; font-size: 17px; }
+#players .muted { margin: 4px 0 0; font-size: 13px; }
 .pt-list { list-style: none; margin: 4px 0 8px; padding: 0; }
 .pt-list li { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .pt-list li:last-child { border-bottom: 0; }

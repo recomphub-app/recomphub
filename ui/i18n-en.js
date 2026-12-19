@@ -1983,5 +1983,18 @@ window.SHELFPORT_EN = {
 "Último: {}": "Last: {}",
 "Nenhum jogo aqui ainda": "No games here yet",
 "Coloque os seus jogos na pasta do console. Eles aparecem aqui em alguns segundos.": "Put your games in the console's folder. They show up here in a few seconds.",
-"Escolher a pasta do console": "Choose the console's folder"
+"Escolher a pasta do console": "Choose the console's folder",
+"O seu controle de PlayStation está ligado direto, e o Dolphin só reconhece controles no padrão Xbox. Antes de jogar, abra um programa que o traduza, como o DS4Windows.": "Your PlayStation controller is connected directly, and Dolphin only recognizes Xbox-style controllers. Before playing, open a program that translates it, such as DS4Windows.",
+"Quem joga": "Who is playing",
+"Jogador {}": "Player {}",
+"Convidado do Parsec": "Parsec guest",
+"convidado do Parsec": "Parsec guest",
+"Seu controle": "Your controller",
+"Controle {}, neste PC": "Controller {}, at this PC",
+"Vale para quem já está ligado quando você clica em Jogar. O jogo também precisa aceitar mais de um jogador.": "It counts for whoever is already connected when you click Play. The game also has to support more than one player.",
+"Neste emulador, o Shelfport prepara {} jogadores. Vale para quem já está ligado quando você clica em Jogar. O jogo também precisa aceitar mais de um jogador.": "In this emulator, Shelfport sets up {} players. It counts for whoever is already connected when you click Play. The game also has to support more than one player.",
+"Um convidado do Parsec saiu": "A Parsec guest left",
+"Um convidado do Parsec voltou": "A Parsec guest is back",
+"Era o controle {}. O jogo continua aberto.": "It was controller {}. The game is still open.",
+"Pode continuar a jogar.": "You can keep playing."
 };

@@ -3646,13 +3646,17 @@ fn pad_alert_text(alert: pad::Alert) -> (&'static str, String, String) {
 }
 
 /// Over the game when one runs; the page shows the same as a toast.
-pub(crate) fn pad_alert(app: &AppHandle, alert: pad::Alert) {
+pub(crate) fn pad_alert(app: &AppHandle, alert: pad::Alert, guest: bool) {
     let state = app.state::<AppState>();
     let settings = state.settings.lock().unwrap().clone();
     if !settings.pad_alerts {
         return;
     }
-    let (kind, title, description) = pad_alert_text(alert);
+    let (kind, title, description) = match alert {
+        pad::Alert::Lost(n) if guest => ("pad", "Um convidado do Parsec saiu".to_string(), format!("Era o controle {n}. O jogo continua aberto.")),
+        pad::Alert::Back(_) if guest => ("pad-ok", "Um convidado do Parsec voltou".to_string(), "Pode continuar a jogar.".to_string()),
+        _ => pad_alert_text(alert),
+    };
     let _ = app.emit("pad-alert", PadAlertEvent { kind, title: title.clone(), description: description.clone() });
     let playing = !state.sessions.lock().unwrap().running.is_empty();
     if playing {
@@ -5337,7 +5341,7 @@ fn play_emulated(app: &AppHandle, id: &str, entry: &library::Entry) -> Result<()
     let found = found.ok_or_else(|| format!("Falta o {}. Instale em Emuladores (menu Adicionar).", e.name))?;
     let root = st.root();
     if found.managed {
-        emu::prepare(e, &found.exe, &root)?;
+        emu::prepare(e, &found.exe, &root, &pad::players())?;
     }
     let need = emu::needs_status(system, &root, Some(&found));
     if need.blocks {
@@ -5677,7 +5681,7 @@ fn emu_run(app: AppHandle, id: String) -> Result<(), String> {
     let st = app.state::<AppState>().emu.lock().unwrap().clone();
     let f = emu::locate(&st, e, &[]).ok_or_else(|| format!("O {} não está neste PC.", e.name))?;
     if f.managed {
-        emu::prepare(e, &f.exe, &st.root())?;
+        emu::prepare(e, &f.exe, &st.root(), &pad::players())?;
     }
     std::process::Command::new(&f.exe)
         .current_dir(f.exe.parent().unwrap_or(Path::new(".")))

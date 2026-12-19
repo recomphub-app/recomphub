@@ -939,3 +939,13 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     vista com o botão, e o resto foi para "Pastas e detalhes", sem perder nenhuma ação. Cada emulador tem uma cena em
     SVG nossa, parada e com fundo opaco (`EMU_SCENES`), que lembra a arte dele; os padrões de linhas da decisão 102
     saíram, e os cinco jeitos de mostrar os jogos continuam. As cores de `EMU_LOOK` agora são as da arte verdadeira.
+
+114. **Jogar com convidados, sem motor nem driver (etapa 1 do Sofá no Shelfport).** Aprovada pelo Gustavo em 18/12/2026;
+    o plano completo está em `docs/ideias/2026-12-18/sofa.md`. O Windows dá os lugares (1 a 4) por ordem de chegada, então
+    um convidado do Parsec podia virar o Jogador 1. O `pad.rs` reconhece o convidado pelo número que o Parsec dá aos
+    controles virtuais (045E:0867, pela `XInputGetCapabilitiesEx`) e põe primeiro quem está neste PC. A cada Jogar, o
+    `emu.rs` escreve essa ordem nos emuladores instalados pelo Shelfport: Dolphin (GameCube) até 4, com as portas
+    ligadas e desligadas conforme os controles; PCSX2 e DuckStation até 2. Só mexe nas teclas que o próprio Shelfport
+    escreveu: qualquer ajuste do jogador faz aquela porta ficar como está. Sem controle de Xbox neste PC, os dois de
+    PlayStation seguem na ordem do SDL, que também vê um DualSense ligado direto. O convidado também não traz mais o
+    Shelfport para cima do jogo nem navega nas telas. Fora desta etapa: Wii com mais de um, multitap e outros emuladores.

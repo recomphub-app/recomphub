@@ -1106,6 +1106,60 @@ function shortcutsRow(g) {
     </div>`;
 }
 
+// ---- Quem joga: who each player is in the emulators Shelfport prepares (emu.rs) ----
+
+// How many players Shelfport sets up there.
+const PLAYERS_IN = { dolphin: 4, pcsx2: 2, duckstation: 2 };
+let playersTimer = null;
+
+// Who is here first, then the Parsec guests, as pad.rs `line_up` does.
+function playersHtml(pads, g, emu) {
+  const line = [...pads.filter((p) => !p.guest), ...pads.filter((p) => p.guest)];
+  const direct = padKind === 'playstation' && !pads.some((p) => !p.guest);
+  if (emu === 'dolphin' && direct) {
+    return `<p class="players-note warn-text">O seu controle de PlayStation está ligado direto, e o Dolphin só reconhece
+      controles no padrão Xbox. Antes de jogar, abra um programa que o traduza, como o DS4Windows.</p>`;
+  }
+  // PlayStation emulators: without an Xbox controller here, the emulator itself decides the order.
+  if (line.length < 2 || (emu !== 'dolphin' && line[0].guest)) return '';
+  const max = PLAYERS_IN[emu];
+  const locals = line.filter((p) => !p.guest).length;
+  return `<h3>Quem joga</h3>
+    <ol class="players">${line.slice(0, max).map((p, i) => `<li${p.guest ? ' class="guest"' : ''}><b>Jogador ${i + 1}</b>
+      <span>${p.guest ? 'Convidado do Parsec' : locals === 1 ? 'Seu controle' : `Controle ${p.number}, neste PC`}</span></li>`).join('')}</ol>
+    <p class="muted">${line.length > max ? `Neste emulador, o Shelfport prepara ${max} jogadores. ` : ''}Vale para quem já está ligado
+      quando você clica em Jogar. O jogo também precisa aceitar mais de um jogador.</p>`;
+}
+
+async function decoratePlayers(g) {
+  clearTimeout(playersTimer);
+  if (g.kind !== 'emulated' || !$('#players')) return;
+  // Wii games keep the one emulated Wii Remote.
+  if (g.system === 'wii') return;
+  if (!emuData) {
+    try { emuData = await invoke('emu_overview'); } catch { return; }
+  }
+  const emu = gameEmuId(g);
+  const e = emuById(emu);
+  if (!PLAYERS_IN[emu] || !e || !e.found || !e.found.managed) return;
+  const look = async () => {
+    const el = $('#players');
+    if (openId !== g.id || !el) return;
+    if (!document.hidden) {
+      const s = await invoke('get_pad_status').catch(() => null);
+      const html = s ? playersHtml(s.pads, g, emu) : '';
+      if (el._html !== html) {
+        el._html = html;
+        el.innerHTML = html;
+        el.hidden = !html;
+      }
+    }
+    clearTimeout(playersTimer);
+    playersTimer = setTimeout(look, 2500);
+  };
+  look();
+}
+
 function renderPcDetail(g) {
   const missing = g.status === 'missing' ? `
     <div class="box bad">
@@ -1128,6 +1182,7 @@ function renderPcDetail(g) {
         ${folderLine(g)}
         ${missing}
         ${emuGameBox(g)}
+        <div id="players" hidden></div>
         ${crashBox(g)}
         ${pcCheckBox(g, 'bad')}
         ${pcCheckBox(g, 'warn')}
@@ -3774,6 +3829,7 @@ function renderDetail() {
   decoratePort(g);
   decorateSync(g);
   decorateCarry(g);
+  decoratePlayers(g);
   decorateAchievements(g);
   decorateRa(g);
   decorateSteamAch(g);
@@ -5644,11 +5700,49 @@ function padName(which) {
   return PAD_NAMES[padKind || 'xbox'][which];
 }
 
-// The first connected controller, its family remembered; `changed` when the family is new.
+// A Parsec guest's controller looks the same as ours here; only the native side tells them apart
+// (pad.rs). So while a guest is connected, each Xbox controller is asked about on its first press,
+// and a guest's never moves Shelfport. Index -> true (someone here) | false (a guest) | 'asking'.
+let padGuests = 0;
+let padWho = {};
+
+function setPadGuests(n) {
+  if (n !== padGuests) padWho = {};
+  padGuests = n;
+}
+
+const padPressed = (pad) => pad.buttons.some((b) => b && b.pressed) || pad.axes.some((a) => Math.abs(a) > 0.5);
+
+function padAllowed(pad) {
+  if (!padGuests || padFamily(pad) !== 'xbox') return true;
+  const who = padWho[pad.index];
+  if (who === undefined && padPressed(pad)) {
+    padWho[pad.index] = 'asking';
+    invoke('get_pad_status').then((s) => {
+      const on = s.pads.filter((p) => p.active);
+      // Both pressing at once says nothing: asked again on the next press.
+      if (on.length && on.every((p) => p.guest === on[0].guest)) padWho[pad.index] = !on[0].guest;
+      else delete padWho[pad.index];
+    }).catch(() => { delete padWho[pad.index]; });
+  }
+  return who === true;
+}
+
+// The controller that moves Shelfport: the one being pressed, else the first one.
+function myPad() {
+  const mine = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((p) => p && padAllowed(p));
+  return mine.find(padPressed) || mine[0] || null;
+}
+
+window.addEventListener('gamepaddisconnected', (e) => { delete padWho[e.gamepad.index]; });
+listen('pad-guests', (e) => setPadGuests(e.payload));
+invoke('get_pad_status').then((s) => setPadGuests(s.pads.filter((p) => p.guest).length)).catch(() => {});
+
+// The controller in use, its family remembered; `changed` when the family is new.
 function readPad() {
   // Only while Shelfport is the window in front: with a game on top, the controller is the game's.
   if (!document.hasFocus()) return null;
-  const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+  const pad = myPad();
   if (!pad) return null;
   const fam = padFamily(pad);
   const changed = fam !== padKind;
@@ -5981,7 +6075,7 @@ function tvSound(kind) {
 
 function tvRumble() {
   if (!tvSoundOn()) return;
-  const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+  const pad = myPad();
   try {
     if (pad && pad.vibrationActuator) pad.vibrationActuator.playEffect('dual-rumble', { duration: 45, strongMagnitude: 0.25, weakMagnitude: 0.35 });
   } catch { /* no rumble */ }
@@ -8462,7 +8556,7 @@ function padtestPadsHtml() {
     return `<p class="muted">O Windows não vê nenhum controle de Xbox agora. Controles de PlayStation ligados direto não informam
       bateria nem queda; pelo Steam ou pelo DS4Windows, informam.</p>`;
   }
-  return `<ul class="pt-list">${s.pads.map((p) => `<li><b>Controle ${p.number}</b><span>${padtestBattery(p)}</span></li>`).join('')}</ul>`;
+  return `<ul class="pt-list">${s.pads.map((p) => `<li><b>Controle ${p.number}</b><span>${p.guest ? 'convidado do Parsec' : padtestBattery(p)}</span></li>`).join('')}</ul>`;
 }
 
 function renderPadtest() {
