@@ -68,7 +68,7 @@ Detalhes, fontes e derrubadas em `2026-12-18/tecnico.md`. O Irori (github.com/ir
 
 | # | Ideia | Esforço | Certeza de ser única | Situação |
 |---|---|---|---|---|
-| U1 | Traga seu progresso: achar o save do emulador, comparar e continuar no port (começa com Banjo, Majora's Mask e Harvest Moon 64) | M | alta | aprovada em 18/12/2026, com a gravação da cópia no port; em teste (branch traga-progresso, decisão 112) |
+| U1 | Traga seu progresso: achar o save do emulador, comparar e continuar no port (começa com Banjo, Majora's Mask e Harvest Moon 64) | M | alta | aprovada em 18/12/2026, com a gravação da cópia no port; feita (v0.69, decisão 112) |
 | U2 | O que mudou desde que funcionava: compara a falha com a última sessão boa e oferece desfazer | M | média | proposta |
 | U3 | Emulador ou port?: compara as suas partidas do mesmo jogo nos dois jeitos | M | média | proposta: o FPS depende do S1 |
 | U4 | Sessão de teste: ao fechar, guarda ou descarta o save e o tempo (só ports) | M | média | proposta |

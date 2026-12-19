@@ -125,4 +125,6 @@ coautor dos commits 0.56 a 0.60 ser outro modelo; o pulo da 0.35 para a 0.40 (se
 
 ## A roteirizar
 
-(vazio)
+- 18/12, v0.69: **Traga seu progresso** (save de N64 do emulador continua no port; ideia U1 do técnico, decisão 112).
+- 18/12, v0.69: **Emuladores com a arte deles** (abas do lado, uma cena por emulador; pedido do Gustavo, decisão 113).
+- 18/12, v0.69: **Jogar com convidados** (o Sofá, programa de controles do Gustavo, começa a entrar no Shelfport; o dono é o Jogador 1 mesmo com convidados do Parsec; o Gustavo testou e funcionou; decisão 114).
