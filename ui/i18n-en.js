@@ -794,7 +794,6 @@ window.SHELFPORT_EN = {
 "Confirmar todos como estão": "Confirm all as they are",
 "Último": "Last",
 "Pasta de jogos: {}": "Games folder: {}",
-"Nenhum jogo ainda. Coloque os jogos na pasta do console e clique em Procurar jogos na Visão geral.": "No games yet. Put the games in the console's folder and click Find games in Overview.",
 "Jogos no {}": "Games on {}",
 "Procurando os emuladores neste PC…": "Looking for emulators on this PC…",
 "· {} para você escolher o console": "· {} for you to choose the console",
@@ -1972,5 +1971,17 @@ window.SHELFPORT_EN = {
 "Este arquivo é grande demais para ser um save de N64. Save state não serve: precisa ser o save do próprio jogo.": "This file is too big to be an N64 save. Save states do not work: it must be the game's own save.",
 "O RetroArch guardou este save compactado. Desligue a compressão de saves nele, salve de novo no jogo e tente outra vez.": "RetroArch kept this save compressed. Turn off save compression there, save again in the game and try once more.",
 "Não consegui criar a pasta de saves: {}": "I could not create the saves folder: {}",
-"Não consegui gravar o save do port: {}": "I could not write the port's save: {}"
+"Não consegui gravar o save do port: {}": "I could not write the port's save: {}",
+"Pastas e detalhes": "Folders and details",
+"✓ {}": "✓ {}",
+"desligadas": "off",
+"Instalação": "Installation",
+"BIOS pronta": "BIOS ready",
+"Firmware pronto": "Firmware ready",
+"Conquistas ligadas": "Achievements on",
+"Entrar nas conquistas": "Sign in to achievements",
+"Último: {}": "Last: {}",
+"Nenhum jogo aqui ainda": "No games here yet",
+"Coloque os seus jogos na pasta do console. Eles aparecem aqui em alguns segundos.": "Put your games in the console's folder. They show up here in a few seconds.",
+"Escolher a pasta do console": "Choose the console's folder"
 };

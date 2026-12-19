@@ -934,3 +934,8 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     jogador** (`exe_icon.rs`, comando `emu_art`, até 256 px): o Shelfport lê e mostra, sem distribuir nem baixar logos,
     que têm licenças variadas. Sem emulador instalado, ou se o ícone não puder ser lido, vale o desenho nosso.
     O ícone do `covers.rs` continua para os jogos de PC (o ajudante do Windows que ele usa para em 32 px).
+    A página mudou junto: as abas viraram uma coluna à esquerda (só ícones até 1060 px, faixa em cima até 640 px); as
+    caixas do topo saíram e os jogos aparecem já na primeira tela; o que falta (BIOS, firmware, atualização) fica à
+    vista com o botão, e o resto foi para "Pastas e detalhes", sem perder nenhuma ação. Cada emulador tem uma cena em
+    SVG nossa, parada e com fundo opaco (`EMU_SCENES`), que lembra a arte dele; os padrões de linhas da decisão 102
+    saíram, e os cinco jeitos de mostrar os jogos continuam. As cores de `EMU_LOOK` agora são as da arte verdadeira.
