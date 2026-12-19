@@ -928,3 +928,9 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     próprios depois dos 512 bytes do cartucho (`patches/save_extensions.c` do BanjoRecomp); essa parte vai zerada,
     porque o Mupen64Plus a enche de 0xFF. O aviso na página só aparece quando o save do emulador está mais adiantado;
     "Agora não" vale até aquele save mudar. Save state não serve.
+
+113. **Os emuladores com a arte deles.** Pedido do Gustavo em 18/12/2026: a página Emuladores estava poluída e o fundo
+    não lembrava o emulador. A arte verdadeira vem do ícone que está dentro do programa do emulador **instalado no PC do
+    jogador** (`exe_icon.rs`, comando `emu_art`, até 256 px): o Shelfport lê e mostra, sem distribuir nem baixar logos,
+    que têm licenças variadas. Sem emulador instalado, ou se o ícone não puder ser lido, vale o desenho nosso.
+    O ícone do `covers.rs` continua para os jogos de PC (o ajudante do Windows que ele usa para em 32 px).

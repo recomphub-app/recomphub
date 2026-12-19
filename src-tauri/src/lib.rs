@@ -8,6 +8,7 @@ mod community;
 mod community_art;
 mod diagnose;
 mod emu;
+mod exe_icon;
 mod facts;
 mod covers;
 mod files;
@@ -5435,6 +5436,25 @@ fn emu_ra_enable(app: AppHandle) -> Result<(), String> {
     emu::pcsx2_ra_enable(&found.exe)
 }
 
+/// Each emulator on this PC with its own art: the icon inside its program, read from the player's
+/// copy (decisão 113). One we cannot read is left out, and the page draws ours.
+#[tauri::command]
+async fn emu_art(app: AppHandle) -> HashMap<&'static str, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<AppState>().emu.lock().unwrap().clone();
+        let programs = emu::installed_programs();
+        emu::EMULATORS
+            .iter()
+            .filter_map(|e| {
+                let png = exe_icon::png(&emu::locate(&st, e, &programs)?.exe)?;
+                Some((e.id, format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png))))
+            })
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
 /// The Emuladores page: every console with its emulator, what it needs and its games.
 #[tauri::command]
 async fn emu_overview(app: AppHandle) -> Result<EmuOverview, String> {
@@ -6043,6 +6063,7 @@ pub fn run() {
             open_link,
             open_report_draft,
             emu_overview,
+            emu_art,
             emu_install,
             emu_check_updates,
             emu_locate,
