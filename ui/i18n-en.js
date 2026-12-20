@@ -149,6 +149,7 @@ window.SHELFPORT_EN = {
 "O disco {}, onde este jogo está, não está conectado. Ligue o disco e tente de novo.": "Drive {}, where this game is, is not connected. Connect it and try again.",
 "Instalar de novo, neste PC": "Install again, on this PC",
 "Fechando…": "Closing…",
+"Requisitos: {}": "Requirements: {}",
 "{} ainda está aberto": "{} is still open",
 "O Shelfport pediu para o jogo fechar e esperou 10 segundos. Ele pode estar salvando, ou perguntando algo na tela.": "Shelfport asked the game to close and waited 10 seconds. It may be saving, or asking something on screen.",
 "Forçar fecha na hora, sem esperar.": "Forcing closes it at once, without waiting.",
