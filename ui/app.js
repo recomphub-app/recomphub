@@ -990,8 +990,9 @@ async function closeGame(g) {
       <p>O Shelfport pediu para o jogo fechar e esperou 10 segundos. Ele pode estar salvando, ou perguntando algo na tela.</p>
       <p>Forçar fecha na hora, sem esperar. <b>Um save no meio da gravação pode se perder.</b></p>`,
   });
-  if (force) await call('stop_game', { id: g.id, force: true });
-  else await call('play', { id: g.id });
+  // It may have finished closing while the question was on screen.
+  const now = await invoke('get_game', { id: g.id }).catch(() => null);
+  if (force && now && now.status === 'running') await call('stop_game', { id: g.id, force: true });
 }
 
 // "Desinstalar": first what goes (the folder, files, size), then the whole folder is erased.
