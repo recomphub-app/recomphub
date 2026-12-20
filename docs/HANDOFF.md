@@ -5,6 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
+- **Publicada em 20/12/2026:** v0.70.0, ideias vistas no Mango com código nosso (decisão 115): fechar o jogo com calma, backup antes de atualizar, disco desconectado, álbum de capturas e procurar a ROM nas pastas de Nintendo 64 do jogador.
 - **Publicada em 18/12/2026:** v0.69.0, "Traga seu progresso" (decisão 112), página Emuladores com abas do lado e a arte de cada emulador (decisão 113) e jogar com convidados do Parsec, a etapa 1 do Sofá (decisão 114). As etapas 2 a 4 do Sofá estão em docs/ideias/2026-12-18/sofa.md e cada uma espera a aprovação do Gustavo.
 - **Publicada em 16/12/2026:** v0.68.0, o bug da placa de vídeo por jogo e o top 5 da primeira rodada de ideias (decisões 107 a 111): protetor de tela no Modo TV, avisos em três tons com "o projeto saiu do GitHub", Sala dos consoles, resumo da sessão com "Contar como foi" e página do jogo em palco. Ideias e decisões do Gustavo em docs/ideias/QUADRO.md; agente tecnico no lugar do publicador.
 - **Publicada em 15/12/2026:** v0.67.0, biblioteca mais enxuta e Modo TV com a arte em tela cheia e troca de jogo animada (decisão 106); site novo em página única (decisão 105, cuidado pelo agente site); plano de divulgação em docs/DIVULGACAO.md (agente divulgador). Agentes usam o Codex e o Gemini (pesquisar.sh, codex-revisar.sh, mesa.sh em C:\Users\User\Desktop\calude).

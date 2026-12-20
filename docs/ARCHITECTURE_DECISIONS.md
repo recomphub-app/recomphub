@@ -949,3 +949,22 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     escreveu: qualquer ajuste do jogador faz aquela porta ficar como está. Sem controle de Xbox neste PC, os dois de
     PlayStation seguem na ordem do SDL, que também vê um DualSense ligado direto. O convidado também não traz mais o
     Shelfport para cima do jogo nem navega nas telas. Fora desta etapa: Wii com mais de um, multitap e outros emuladores.
+
+115. **Ideias vistas no Mango, com código nosso.** Pedido do Gustavo em 20/12/2026: comparar com o Mango 0.8.2
+    (github.com/therealshulgin/mango, MIT) e trazer o que servisse, sem copiar. O código dele foi só lido; nada foi
+    instalado nem copiado. O Codex comparou junto. Entraram cinco coisas:
+    - **Fechar com calma.** "Fechar jogo" encerrava o processo na hora. Agora pede às janelas que fechem (WM_CLOSE, como
+      o X) e espera até 10 segundos. Se o jogo continuar aberto, a página oferece "Forçar", que só vale com um segundo
+      sim. Janela de console fica de fora do pedido: fechá-la faz o Windows encerrar o programa. Sem janela nenhuma, o
+      jogo é encerrado como antes.
+    - **Backup antes de atualizar.** Instalar uma versão por cima guarda os saves antes ("antes de atualizar"), no
+      catálogo e na Comunidade. Se o backup falhar, nada é instalado.
+    - **Disco desconectado.** Jogo num disco que não está ligado diz isso, em vez de "não encontrado" ou "não instalado".
+      A busca nas lojas também não tira mais da biblioteca os jogos de um disco desligado (era um erro nosso).
+    - **Álbum.** As capturas de todos os jogos da biblioteca numa página só, por mês, com filtro por jogo. O que não é de
+      nenhum jogo da biblioteca não aparece, porque a pasta Vídeos também tem os vídeos da pessoa.
+    - **Procurar a ROM no PC.** Além de Downloads, olha as pastas de Nintendo 64 que o jogador já usa em Emuladores. Só
+      com clique, só a ROM exata, e nunca o disco inteiro.
+
+    Ficaram de fora: emuladores de Switch e as chaves deles, cofre de DLLs de DLSS/FSR, preparo de dumps, catálogo grande
+    sem conferência e prints das pastas dos emuladores (sem arquivos reais para conferir os nomes).

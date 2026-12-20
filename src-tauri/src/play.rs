@@ -65,6 +65,11 @@ impl Sessions {
         self.stopped.insert(id.to_string());
     }
 
+    /// The game was asked to close and is still open: how it ends from here counts again.
+    pub fn unmark_stopped(&mut self, id: &str) {
+        self.stopped.remove(id);
+    }
+
     pub fn started(&self, id: &str) -> Option<u64> {
         self.running.get(id).map(|s| s.started)
     }
@@ -734,7 +739,86 @@ pub fn start_emulated(app: &AppHandle, id: &str, exe: &Path, args: &[String]) ->
     Ok(())
 }
 
-/// "Fechar jogo" for an emulated game: its emulator, and what it started.
+/// The windows a game can be asked to close: visible, top level, and not a console. Closing a
+/// console makes Windows end its program after a few seconds, saved or not.
+fn closable_windows(pids: Vec<u32>) -> Vec<windows_sys::Win32::Foundation::HWND> {
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindow, GetWindowThreadProcessId, IsWindowVisible, GW_OWNER};
+    struct Search {
+        pids: Vec<u32>,
+        found: Vec<HWND>,
+    }
+    unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let s = &mut *(lparam as *mut Search);
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if s.pids.contains(&pid) && IsWindowVisible(hwnd) != 0 && GetWindow(hwnd, GW_OWNER).is_null() {
+            let mut buf = [0u16; 64];
+            let n = GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32).max(0) as usize;
+            if String::from_utf16_lossy(&buf[..n]) != "ConsoleWindowClass" {
+                s.found.push(hwnd);
+            }
+        }
+        1
+    }
+    let mut search = Search { pids, found: Vec::new() };
+    // SAFETY: `search` outlives EnumWindows, which calls `each` synchronously.
+    unsafe {
+        EnumWindows(Some(each), &mut search as *mut Search as LPARAM);
+    }
+    search.found
+}
+
+/// What came of asking a game to close.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Closing {
+    /// It ended by itself.
+    Closed,
+    /// It was asked and is still open after CLOSE_WAIT (it may be asking something on screen).
+    StillOpen,
+    /// There was no window to ask, or Windows did not let the message through.
+    NoWindow,
+}
+
+/// Enough for a game to write its save on a slow disk.
+const CLOSE_WAIT: Duration = Duration::from_secs(10);
+
+/// Asks the game's windows to close, as the X does, and waits for its programs to end. Nothing
+/// is forced here. `emulator`: the emulator's process, for a console game. Blocks: not for the
+/// main thread.
+pub fn ask_to_close(install_dir: &Path, exe_name: Option<&str>, emulator: Option<u32>) -> Closing {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+    let mut sys = System::new();
+    refresh(&mut sys);
+    let pids: Vec<u32> = match emulator {
+        Some(pid) => tree(&sys, pid),
+        None => processes_in(&sys, &folder_prefix(install_dir), exe_name).iter().map(|p| p.as_u32()).collect(),
+    };
+    if pids.is_empty() {
+        return Closing::NoWindow;
+    }
+    let mut asked = 0;
+    for hwnd in closable_windows(pids.clone()) {
+        // SAFETY: posting a message to a window that may already be gone only fails.
+        if unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) } != 0 {
+            asked += 1;
+        }
+    }
+    if asked == 0 {
+        return Closing::NoWindow;
+    }
+    let until = Instant::now() + CLOSE_WAIT;
+    while Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(400));
+        refresh(&mut sys);
+        if !pids.iter().any(|p| sys.process(Pid::from_u32(*p)).is_some()) {
+            return Closing::Closed;
+        }
+    }
+    Closing::StillOpen
+}
+
+/// "Forçar" for an emulated game: its emulator, and what it started.
 pub fn stop_emulated(pid: u32) -> usize {
     let mut sys = System::new();
     refresh(&mut sys);
@@ -854,7 +938,7 @@ pub fn start(
     Ok(started)
 }
 
-/// Closes every program running from the game's folder ("Fechar jogo").
+/// Ends every program running from the game's folder at once ("Forçar").
 pub fn stop(install_dir: &Path, exe_name: Option<&str>) -> Result<usize, String> {
     let mut sys = System::new();
     refresh(&mut sys);
@@ -878,6 +962,14 @@ pub fn stop(install_dir: &Path, exe_name: Option<&str>) -> Result<usize, String>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_program_without_a_window_is_not_waited_for() {
+        // No program runs from a folder that does not exist, and this test has no window.
+        let nowhere = std::env::temp_dir().join("shelfport-nao-existe");
+        assert_eq!(super::ask_to_close(&nowhere, None, None), super::Closing::NoWindow);
+        assert!(super::closable_windows(vec![]).is_empty());
+    }
+
 
     #[test]
     fn elevated_launch_survives_the_command_line() {

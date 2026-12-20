@@ -283,6 +283,8 @@ impl Library {
             .filter(|(id, e)| {
                 e.store.as_deref() == Some(store)
                     && !found.contains(id)
+                    // A disk that is away is not an uninstall.
+                    && drive_off(Path::new(&e.install_dir)).is_none()
                     && (!Path::new(&e.install_dir).is_dir() || steam_manifest_gone(id, Path::new(&e.install_dir)))
             })
             .map(|(id, _)| id.clone())
@@ -300,6 +302,23 @@ impl Library {
     pub fn install_dir(&self, id: &str) -> Option<PathBuf> {
         self.games.get(id).map(|e| PathBuf::from(&e.install_dir))
     }
+}
+
+/// The letter of the drive `path` is on ("E:"); None for a network address.
+fn drive_letter(path: &Path) -> Option<String> {
+    use std::path::{Component, Prefix};
+    match path.components().next()? {
+        Component::Prefix(p) => match p.kind() {
+            Prefix::Disk(l) | Prefix::VerbatimDisk(l) => Some(format!("{}:", (l as char).to_ascii_uppercase())),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The drive of a game that was not found, when the whole drive is away (a USB disk unplugged).
+pub fn drive_off(path: &Path) -> Option<String> {
+    drive_letter(path).filter(|d| !Path::new(&format!("{d}\\")).exists())
 }
 
 /// A Steam game ("steam-<app>") in `...\steamapps\common\<folder>` whose
@@ -337,6 +356,28 @@ pub fn now() -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use super::{drive_off, Library};
+    use std::path::{Path, PathBuf};
+
+    /// A drive letter with nothing on it, when this PC has one free.
+    fn free_drive() -> Option<String> {
+        ('E'..='Z').rev().map(|l| format!("{l}:")).find(|d| !Path::new(&format!("{d}\\")).exists())
+    }
+
+    #[test]
+    fn an_unplugged_drive_is_not_an_uninstall() {
+        assert_eq!(drive_off(&std::env::temp_dir()), None);
+        assert_eq!(drive_off(Path::new(r"\\servidor\jogos\x")), None);
+        assert_eq!(drive_off(Path::new("jogos")), None);
+        let Some(d) = free_drive() else { return };
+        let dir = PathBuf::from(format!("{d}\\SteamLibrary\\steamapps\\common\\Jogo"));
+        assert_eq!(drive_off(&dir), Some(d));
+        let mut lib = Library::default();
+        lib.upsert_store_game("steam-620", "steam", "Portal 2", &dir, None, None);
+        assert!(lib.drop_uninstalled("steam", &[]).is_empty());
+        assert!(lib.games.contains_key("steam-620"));
+    }
+
     #[test]
     fn dates() {
         assert_eq!(super::date(0), "1970-01-01");

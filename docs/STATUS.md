@@ -67,6 +67,7 @@
 - [x] **v0.67** Biblioteca mais enxuta: uma aba Jogos de PC, tela inicial fixa, nomes sem o código do disco; Modo TV com a arte em tela cheia e troca de jogo animada (decisão 106); site em página única rolando (decisão 105); agentes site e divulgador, Codex e Gemini nos agentes
 - [x] Repositório público (MIT) na organização `recomphub-app`, com site no GitHub Pages; a situação atual está em `HANDOFF.md`
 - [x] **v0.69** Traga seu progresso, do emulador de N64 para o port (decisão 112); página Emuladores com abas do lado, cena e arte de cada emulador (decisão 113); jogadores 2 a 4 e convidados do Parsec nos emuladores (decisão 114)
+- [x] **v0.70** Fechar o jogo com calma, backup dos saves antes de atualizar, disco desconectado, álbum de capturas de todos os jogos e busca da ROM nas pastas de Nintendo 64 do jogador (decisão 115)
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 
 ## Rumo novo: launcher de jogos geral (decidido em 24/10/2026)
