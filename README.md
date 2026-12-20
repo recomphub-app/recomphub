@@ -24,7 +24,7 @@ and keeps your saves backed up. Your Steam, Epic, GOG and emulator games go in t
   scam warning.
 - Steam, Epic and GOG games are read from disk, with no login. There are 16 emulators
   for 24 consoles, downloaded from their official pages. BIOS and firmware are checked, never downloaded.
-- Saves are backed up automatically when you close a game. You can restore any backup, and
+- Saves are backed up automatically when you close a game and before a port is updated. You can restore any backup, and
   a folder you already sync (OneDrive, Dropbox…) carries your saves to another PC.
 - Play time is counted even when you start the game outside the launcher.
   Achievements are read from the saves of a few ports (Banjo-Kazooie, Majora's Mask, Harvest Moon 64),
