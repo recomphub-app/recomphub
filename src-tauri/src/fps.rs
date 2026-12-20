@@ -443,7 +443,7 @@ mod tests {
 
     #[test]
     fn sids_and_assets() {
-        assert_eq!(parse_user_sid("\"pc\\gustavo\",\"S-1-5-21-1004336348-1177238915-682003330-1001\"\r\n").as_deref(), Some("S-1-5-21-1004336348-1177238915-682003330-1001"));
+        assert_eq!(parse_user_sid("\"pc\\likon\",\"S-1-5-21-1004336348-1177238915-682003330-1001\"\r\n").as_deref(), Some("S-1-5-21-1004336348-1177238915-682003330-1001"));
         assert!(!valid_sid("S-1-5-21-1 & calc"));
         assert!(!valid_sid("S-1-5-21--1"));
         assert!(is_console_asset("PresentMon-2.6.0-x64.exe"));

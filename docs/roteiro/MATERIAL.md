@@ -103,7 +103,7 @@ Avisos sobre o material:
 ## O que não existe no histórico (e como contornar)
 
 - **O programa na 0.20 (visual de manual) com jogos:** não há captura; só a casca vazia (`04-casca-programa-2`).
-  Para mostrar com jogos, o Gustavo pode instalar a release 0.20.0 do próprio repositório numa máquina de teste
+  Para mostrar com jogos, o Likon pode instalar a release 0.20.0 do próprio repositório numa máquina de teste
   e gravar. Decisão dele.
 - **A primeira versão do bichinho de pixel** (a que lembrava o alienígena de fliperama) e as ideias da OpenArt
   para a caveira: não estão no repositório. Contar só em narração.

@@ -1182,9 +1182,9 @@ mod tests {
 
     #[test]
     fn ini_values_are_read_by_section() {
-        let text = "[UI]\nEnabled = false\n\n[Achievements]\n; Enabled = false\nEnabled = true\nUsername = gustavo\n";
+        let text = "[UI]\nEnabled = false\n\n[Achievements]\n; Enabled = false\nEnabled = true\nUsername = likon\n";
         assert_eq!(ini_get(text, "Achievements", "Enabled").as_deref(), Some("true"));
-        assert_eq!(ini_get(text, "achievements", "username").as_deref(), Some("gustavo"));
+        assert_eq!(ini_get(text, "achievements", "username").as_deref(), Some("likon"));
         assert_eq!(ini_get(text, "Achievements", "Token"), None);
     }
 

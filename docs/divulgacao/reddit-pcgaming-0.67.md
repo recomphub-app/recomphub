@@ -1,7 +1,7 @@
 # Reddit r/pcgaming: versão 0.67.0
 
 **Regra de autopromoção: NÃO CONFIRMADA.** As regras do Reddit não puderam ser abertas daqui. Antes de postar, o
-Gustavo lê a aba Regras do r/pcgaming. Em subs grandes de notícia de PC costuma haver autopromoção limitada ou
+Likon lê a aba Regras do r/pcgaming. Em subs grandes de notícia de PC costuma haver autopromoção limitada ou
 proibida, filtro para conta nova e exigência de dizer o vínculo. Se a regra proibir autopromoção de projeto próprio,
 **não postar**: mandar modmail perguntando se um launcher gratuito e de código aberto cabe, ou ir direto para
 r/recomps (ver `reddit-emulation-0.67.md`). Em qualquer caso: um post só, dizer que é o autor.

@@ -24,7 +24,7 @@ recurso e no `lib.rs` monolítico.
 
 ## Ideias técnicas
 
-Ordem: primeiro o que é barato e certo, depois o que é maior. Três delas são de emuladores, como o Gustavo pediu.
+Ordem: primeiro o que é barato e certo, depois o que é maior. Três delas são de emuladores, como o Likon pediu.
 
 ### 1. Corrigir a placa de vídeo por jogo, que hoje apaga opções do Windows (bug)
 
@@ -106,7 +106,7 @@ Ordem: primeiro o que é barato e certo, depois o que é maior. Três delas são
 
 ### 6. Atualização assinada
 
-- **O jogador ganha:** a garantia de que o "Atualizar agora" só roda um instalador feito pelo Gustavo.
+- **O jogador ganha:** a garantia de que o "Atualizar agora" só roda um instalador feito pelo Likon.
 - **Hoje:** `lib.rs` (perto da linha 1460) confere o sha256 que o próprio GitHub dá para o arquivo da release. Isso
   pega download corrompido, mas não um arquivo trocado: quem troca o arquivo na release troca o hash junto. Uma
   assinatura minisign, com a chave pública dentro do programa, fecha essa porta (Codex, com
@@ -122,7 +122,7 @@ Ordem: primeiro o que é barato e certo, depois o que é maior. Três delas são
 - **O jogador ganha:** o status do Discord mostra o port ou o jogo emulado que ele está jogando, com o tempo.
   Para o projeto, cada amigo vê o nome Shelfport: divulgação sem custo.
 - **Como:** IPC local com o Discord aberto, crate `discord-rich-presence` (MIT,
-  https://github.com/vionya/discord-rich-presence). Precisa de um "Application ID" do Discord criado pelo Gustavo
+  https://github.com/vionya/discord-rich-presence). Precisa de um "Application ID" do Discord criado pelo Likon
   (é público, não é segredo). Não mostrar para jogos da Steam, que já fazem o próprio.
 - **Onde mexe:** módulo novo pequeno, `play.rs` (início e fim), Configurações em `app.js`.
 - **Esforço:** P. **Risco:** baixo. Como manda o nome do jogo para o Discord, só com o jogador ligando a opção.
@@ -232,7 +232,7 @@ acentos quebrados e o texto da v0.51 repetido; o artefato do `build.yml` ainda s
 | 5 | Vários ports do mesmo jogo | viável | Campo `game` no catálogo e o `guess_game` que já existe. O agrupamento da Comunidade erra em nomes parecidos: deixar o jogador ver de onde veio. |
 | 6 | Port que saiu do ar | viável com ressalva | Hoje `check_releases` (`community.rs`) joga fora qualquer erro (`continue`), não separa 404/451 de falha de rede. É P mudando isso, mas só cobre ports da Comunidade; os do catálogo precisam do mesmo na checagem de atualização. |
 | 7 | Aviso do Steam Input | viável com ressalva | Saber que o jogo veio de um atalho da Steam: o Shelfport recebe `--play <id>` e pode ver se o processo pai é o `steam.exe`. Não confirmei que isso basta em todos os casos; começar só pelo texto com os passos. |
-| 8 | "Funcionou no meu PC?" | viável com ressalva | O token do workflow lê Discussions pela GraphQL (permissão `discussions: read`); uma leitura por dia é folgada. Spam e moderação ficam com o Gustavo. Mostrar o texto no Shelfport antes de abrir o navegador, porque o link já leva os dados do PC para o GitHub. |
+| 8 | "Funcionou no meu PC?" | viável com ressalva | O token do workflow lê Discussions pela GraphQL (permissão `discussions: read`); uma leitura por dia é folgada. Spam e moderação ficam com o Likon. Mostrar o texto no Shelfport antes de abrir o navegador, porque o link já leva os dados do PC para o GitHub. |
 | 9 | `shelfport://` | viável com ressalva | `tauri-plugin-deep-link` existe. Abrir jogo já existe por `--play`; o ganho real é o botão do site. Só abrir página, nunca instalar sozinho, como ele propôs. |
 | 10 | Trazer biblioteca de outro launcher | viável | "Aponte a pasta" usa o que já existe (`recomplauncher.json`, catálogo, `find_executables`). Sem ler banco de outro programa. |
 | 11 | Protetor de tela | viável | P de verdade. Se o Modo TV for fundido com a Início (Pode sair 2), fazer só uma vez, na tela fundida. |

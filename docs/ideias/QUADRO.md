@@ -1,10 +1,10 @@
 # Quadro de ideias
 
-Todas as ideias das rodadas, com o que o Gustavo decidiu. Cada rodada tem a sua pasta (`docs/ideias/<data>/`), com
+Todas as ideias das rodadas, com o que o Likon decidiu. Cada rodada tem a sua pasta (`docs/ideias/<data>/`), com
 os arquivos de cada agente: `recomp.md` (pesquisador-recomp), `design.md` (designer) e `tecnico.md` (técnico).
 Os detalhes (fontes, esboço, onde mexe no código) estão lá; aqui fica só o resumo e a decisão.
 
-Situações: **proposta** (esperando o Gustavo), **aprovada**, **recusada**, **depois**, **feita** (com a versão).
+Situações: **proposta** (esperando o Likon), **aprovada**, **recusada**, **depois**, **feita** (com a versão).
 Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o designer e o pesquisador.
 
 ## Rodada de 16/12/2026
@@ -63,7 +63,7 @@ Esforço: P (pequeno), M (médio), G (grande). **[dupla]**: fechada entre o desi
 
 ## Rodada de 18/12/2026: ideias únicas
 
-Pedido do Gustavo: recursos que nenhum concorrente tem. "Única" quer dizer "procuramos e não achamos".
+Pedido do Likon: recursos que nenhum concorrente tem. "Única" quer dizer "procuramos e não achamos".
 Detalhes, fontes e derrubadas em `2026-12-18/tecnico.md`. O Irori (github.com/irori-app/irori) entrou na comparação.
 
 | # | Ideia | Esforço | Certeza de ser única | Situação |
@@ -77,7 +77,7 @@ Detalhes, fontes e derrubadas em `2026-12-18/tecnico.md`. O Irori (github.com/ir
 
 ## Pode sair? (o que o técnico achou demais)
 
-| # | O quê | Por que sairia | O que se perde | Decisão do Gustavo |
+| # | O quê | Por que sairia | O que se perde | Decisão do Likon |
 |---|---|---|---|---|
 | S1 | Contador de FPS | Steam, Game Bar, NVIDIA e AMD já mostram; e ele põe a conta num grupo do Windows que pede administrador. Codex e Gemini concordaram | Ver FPS sem abrir outro programa | proposta |
 | S2 | Modo TV como tela separada | Fundir com a tela Início em tela cheia (antes, deixar a Início legível a 3 metros) | Um modo "só sofá" separado | proposta |

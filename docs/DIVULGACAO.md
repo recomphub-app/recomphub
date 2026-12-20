@@ -2,14 +2,14 @@
 
 Plano vivo, mantido pelo agente `divulgador`. Complementa `IDEIAS_E_DIVULGACAO.md` (de 01/12/2026), que já
 cuidou do nome, da interface em inglês e do README bilíngue: tudo isso está feito (0.64). O agente só prepara; **quem
-posta, envia e cria conta é o Gustavo.** Rascunhos prontos: `docs/divulgacao/`.
+posta, envia e cria conta é o Likon.** Rascunhos prontos: `docs/divulgacao/`.
 
 ## Ponto de partida (14/12/2026)
 
 - Versão 0.66.0 saiu hoje. Downloads somados de todas as versões: 33 (a 0.66.0 tem 0; as 0.63 a 0.65 têm de 1 a 3 cada).
   Estrelas e visitas: anotar antes do primeiro post (não consegui ler pela CLI nesta rodada).
 - Pesquisa: Codex respondeu; **Gemini não respondeu (cota 429)**. As regras do Reddit **não foram conferidas na
-  fonte** (acesso bloqueado nesta sessão). Tudo marcado "conferir" abaixo precisa de uma olhada do Gustavo antes de postar.
+  fonte** (acesso bloqueado nesta sessão). Tudo marcado "conferir" abaixo precisa de uma olhada do Likon antes de postar.
 - Regras que não mudam: dizer que é o autor; declarar o uso de IA; nunca prometer jogo grátis nem citar ROM/ISO/BIOS;
   um post por lugar por versão; sem marca, logo ou interface de console nas imagens.
 
@@ -53,28 +53,28 @@ origem das visitas (Traffic > Referring sites), issues abertas por gente de fora
 Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 
 **Semana 1 (15/12 a 21/12)**
-- 16/12 (qua) ou quando der: Gustavo posta `x-0.67.md` (PT e EN com `foco.mp4`). Anota estrelas/visitas/downloads antes.
+- 16/12 (qua) ou quando der: Likon posta `x-0.67.md` (PT e EN com `foco.mp4`). Anota estrelas/visitas/downloads antes.
 - 16/12 (qua): Claude entrega MP4 e GIFs, imagens 1200x675 e 1080x1920 e confere README e tópicos do repositório (ver checklist).
-- 17/12 (qui): Gustavo lê as regras do r/recomps, r/emulation e r/pcgaming e cadastra o AlternativeTo (`alternativeto.md`).
-- 18/12 (sex): Gustavo envia 2 e-mails de pauta BR (Adrenaline e Critical Hits) com `kit-imprensa.md`.
-- 20/12 (dom): se a regra confirmar, Gustavo posta no r/recomps (`reddit-emulation-0.67.md`). Responde comentários no dia.
+- 17/12 (qui): Likon lê as regras do r/recomps, r/emulation e r/pcgaming e cadastra o AlternativeTo (`alternativeto.md`).
+- 18/12 (sex): Likon envia 2 e-mails de pauta BR (Adrenaline e Critical Hits) com `kit-imprensa.md`.
+- 20/12 (dom): se a regra confirmar, Likon posta no r/recomps (`reddit-emulation-0.67.md`). Responde comentários no dia.
 - 21/12 (seg): primeira medição semanal.
 
 **Semana 2 (22/12 a 28/12)**
 - 22/12 (seg): Claude corta um clipe vertical de 20 s do Modo TV. 
-- 23/12 (ter): Gustavo posta o clipe no X/Bluesky/TikTok/Shorts.
+- 23/12 (ter): Likon posta o clipe no X/Bluesky/TikTok/Shorts.
 - 24 a 26/12: sem posts novos. Só responder Issues e comentários.
 - 28/12 (seg): medição.
 
 **Semana 3 (29/12 a 04/01)**
 - 29/12 (ter): Claude prepara o texto de retrospectiva "o que mudou com o retorno de vocês" (usa as respostas reais).
-- 30/12 (qua): Gustavo posta a retrospectiva do ano (a tela Retrospectiva do programa dá uma imagem).
+- 30/12 (qua): Likon posta a retrospectiva do ano (a tela Retrospectiva do programa dá uma imagem).
 - 01/01 (sex): sem post.
 - 04/01 (seg): medição; decidir se r/pcgaming vale a pena (só se a regra deixar e se o r/recomps tiver gerado retorno).
 
 **Semana 4 (05/01 a 11/01)**
 - 05/01 (ter): Claude prepara o post da próxima versão (0.67 ou o que estiver pronto) com o mesmo kit.
-- 06/01 (qua): Gustavo envia pauta aos veículos de fora (PC Gamer, Tom's Hardware, TweakTown) **só se houver marco novo**; se não, esperar a assinatura.
+- 06/01 (qua): Likon envia pauta aos veículos de fora (PC Gamer, Tom's Hardware, TweakTown) **só se houver marco novo**; se não, esperar a assinatura.
 - 08/01 (sex): X/Bluesky da nova versão; clipe semanal.
 - 11/01 (seg): medição e revisão deste plano (o que repetir, o que cortar).
 
@@ -87,7 +87,7 @@ Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 5. Rascunhos novos em `docs/divulgacao/` (X PT/EN ≤280 caracteres, Reddit só se for marco, Discord).
 6. Vídeo de 10 a 20 s convertido para MP4 (e vertical 1080x1920 se for ao TikTok/Shorts).
 7. Conferir: sem promessa de jogo grátis, sem ROM/ISO/BIOS, sem logo ou interface de console, IA declarada.
-8. Gustavo posta; Claude anota o link e a data neste arquivo.
+8. Likon posta; Claude anota o link e a data neste arquivo.
 9. Segunda seguinte: números na tabela abaixo.
 
 ## Registro de números
@@ -99,9 +99,9 @@ Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 
 ## Já publicado
 
-(vazio; o Claude preenche com link e data quando o Gustavo avisar)
+(vazio; o Claude preenche com link e data quando o Likon avisar)
 
-## O que só o Gustavo pode fazer
+## O que só o Likon pode fazer
 
 - Postar em X/Bluesky, Reddit, Discord, TikTok e YouTube, e responder às pessoas com a conta dele.
 - Criar contas (AlternativeTo, Product Hunt, itch.io, Reddit se faltar, TikTok) e aceitar termos.
@@ -112,7 +112,7 @@ Natal e Ano Novo derrubam o alcance: poucos posts novos, mais preparação.
 
 ## O que o Claude pode executar sozinho
 
-- Site, changelog, notas de release, README (EN e PT), tópicos e descrição do repositório (via `gh`, se o Gustavo autorizar).
+- Site, changelog, notas de release, README (EN e PT), tópicos e descrição do repositório (via `gh`, se o Likon autorizar).
 - Vídeos curtos com ffmpeg (MP4, vertical 1080x1920, GIF) a partir de `site/video` e das capturas, e imagens 1200x675 e 1080x1920.
 - Rascunhos de todos os textos, kit de imprensa, calendário e medição semanal (`gh api` das releases).
 - Pesquisa de canais e regras (Codex e Gemini via `pesquisar.sh`), e revisão deste plano.

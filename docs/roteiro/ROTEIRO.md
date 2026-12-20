@@ -1,6 +1,6 @@
 # Roteiro: "Shelfport, dois meses e três nomes"
 
-Versão 3, 20/12/2026, até a v0.70.0 (20/12/2026). Narração em primeira pessoa (Gustavo), frases curtas, para ler em voz
+Versão 3, 20/12/2026, até a v0.70.0 (20/12/2026). Narração em primeira pessoa (Likon), frases curtas, para ler em voz
 alta. Cada fato tem prova em `LINHA-DO-TEMPO.md`; o material de cada cena está em `MATERIAL.md` (mesmo
 número de cena). Números marcados com **[conferir]** mudam com o tempo: atualize antes de gravar.
 

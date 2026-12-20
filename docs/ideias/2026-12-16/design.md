@@ -177,7 +177,7 @@ Duas observações antes das ideias:
 - **Esforço:** G.
 
 ### D. Sala dos consoles (a tela Emuladores)
-- **O que o jogador sente:** a integração com emuladores, de que o Gustavo mais gosta, ganha a vitrine que merece.
+- **O que o jogador sente:** a integração com emuladores, de que o Likon mais gosta, ganha a vitrine que merece.
   Hoje é uma grade de cartões com listra colorida, botões em texto cinza e listas vermelhas do que falta
   (`site/img/emuladores.jpg`, `emu-falta.jpg`): cara de painel de servidor.
 - **Proposta:** a mesma linguagem do Início. No palco, o console em foco com o fundo desenhado dele (o SVG da decisão
@@ -241,7 +241,7 @@ Duas observações antes das ideias:
 ## Top 5 da dupla (o que eu faria primeiro, em ordem)
 
 1. **Protetor de tela** (ideia 11 do pesquisador, **[dupla]**). P. Barato, bonito, e é a cena de abertura do vídeo.
-2. **Sala dos consoles** (minha D). M. A tela mais "painel" que sobrou, justo no recurso de que o Gustavo mais gosta.
+2. **Sala dos consoles** (minha D). M. A tela mais "painel" que sobrou, justo no recurso de que o Likon mais gosta.
 3. **Resumo da sessão com "Contar como foi"** (minha B e a ideia 8 do pesquisador, **[dupla]**). M. Junta o que já
    existe num momento só e abre a porta para os relatos.
 4. **Avisos em três tons: projeto fora do ar e Steam Input** (ideias 6 e 7 do pesquisador, **[dupla]**). P. Tira o
@@ -252,5 +252,5 @@ Duas observações antes das ideias:
 Logo depois: o momento do Jogar (A) e O que chegou (F). Antes de tudo, se der: a parte 4 do `DESIGN_CONSOLE.md`
 (tokens de raio, sombra, anel de foco e botões), de que quase todas dependem.
 
-Nada disto vira código sem o ok do Gustavo. Uma ideia aprovada de visual vira entrada em
+Nada disto vira código sem o ok do Likon. Uma ideia aprovada de visual vira entrada em
 `docs/ARCHITECTURE_DECISIONS.md` quando for feita.

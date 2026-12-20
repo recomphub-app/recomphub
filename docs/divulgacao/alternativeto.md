@@ -1,6 +1,6 @@
 # AlternativeTo: cadastro (uma vez; atualizar quando mudar muito)
 
-Quem faz: o Gustavo (precisa de conta com e-mail verificado; o Claude não cria conta). Dados do formulário conforme
+Quem faz: o Likon (precisa de conta com e-mail verificado; o Claude não cria conta). Dados do formulário conforme
 o FAQ do site (plataforma, licença, descrição, tags). Conferir os campos na hora.
 
 - **Nome:** Shelfport

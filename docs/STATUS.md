@@ -72,7 +72,7 @@
 
 ## Rumo novo: launcher de jogos geral (decidido em 24/10/2026)
 
-O Gustavo decidiu que o programa deixa de ser só de ports nativos e vira um launcher que
+O Likon decidiu que o programa deixa de ser só de ports nativos e vira um launcher que
 reconhece jogos de vários lugares e configura tudo pelo próprio programa, e passa a se chamar Black Flag. Fases, cada uma testada antes da próxima:
 
 - [x] **Fase 1: jogos das lojas** (v0.28, Steam, Epic e GOG). Achar os jogos instalados da Steam, da Epic e da GOG, só
@@ -125,7 +125,7 @@ Rodam no GitHub Actions antes de gerar o instalador (`cargo test --lib`):
 ## Regras de trabalho
 
 - Toda mudança passa pelo ciclo: código → GitHub Actions (testes + instalador) → teste do
-  Gustavo no Windows → correção.
+  Likon no Windows → correção.
 - Uma decisão de `ARCHITECTURE_DECISIONS.md` só muda com o motivo escrito lá primeiro.
 - Port novo no catálogo: dados tirados do código-fonte do port, `revision` aumentado, e
   `cargo test` passando. Veja `CATALOG.md`.

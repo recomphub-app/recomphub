@@ -1,6 +1,6 @@
 # Técnico, rodada de 18/12/2026: ideias únicas
 
-Pedido do Gustavo: ideias que nenhum concorrente tenha. Pensei em cerca de 20, pesquisei 11 e ficaram 6.
+Pedido do Likon: ideias que nenhum concorrente tenha. Pensei em cerca de 20, pesquisei 11 e ficaram 6.
 
 **O que "única" quer dizer aqui:** procurei e não achei. Não é prova de que não existe. O que está marcado como
 Irori, Quiver, RecompLauncher e mupen64plus foi lido nos arquivos deles (textos e código públicos), sem instalar
@@ -43,7 +43,7 @@ Recomendo fazer a 1 primeiro e a 2 em seguida. A 3 aproveita a ligação "mesmo 
   o leitor reconhece; comando novo em `lib.rs`; cartão na página do jogo em `app.js`.
 - **Limites:** começa com 3 jogos: Banjo, Majora's Mask e Harvest Moon 64. Donkey Kong 64 não tem leitor de save.
   Save state não serve, só o save do próprio jogo.
-- **Precisa da decisão do Gustavo:** a regra atual é "saves são só leitura". A fase 1 (achar e comparar) respeita a
+- **Precisa da decisão do Likon:** a regra atual é "saves são só leitura". A fase 1 (achar e comparar) respeita a
   regra. A fase 2 grava uma cópia convertida na pasta do port: só com clique, jogo fechado e backup antes, sem
   tocar no save do emulador.
 - **Testar antes:** nomes e pastas reais dos saves no RMG e no ares, e um save de verdade de cada jogo.

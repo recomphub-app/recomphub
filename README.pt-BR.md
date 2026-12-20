@@ -66,7 +66,7 @@ Os ports da aba Comunidade não são conferidos por nós, e o programa avisa iss
 
 ## Como é feito
 
-O Shelfport é feito pelo Gustavo, do Brasil. **A maior parte do código é escrita com IA** (Claude, com
+O Shelfport é feito pelo Likon, do Brasil. **A maior parte do código é escrita com IA** (Claude, com
 o Codex como segundo revisor), e cada build roda 144 testes automáticos no GitHub Actions antes de
 gerar o instalador. Dizemos isso logo de cara porque a comunidade de recomp tem bons motivos para
 desconfiar de projetos feitos com IA. O Shelfport não contém nem altera código de nenhum port.

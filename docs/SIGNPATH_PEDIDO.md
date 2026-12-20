@@ -1,6 +1,6 @@
 # Pedido de assinatura grátis (SignPath Foundation)
 
-O pedido é feito pelo Gustavo, no site da SignPath, com a conta dele. Este arquivo tem o passo a passo e as
+O pedido é feito pelo Likon, no site da SignPath, com a conta dele. Este arquivo tem o passo a passo e as
 respostas prontas (em inglês, a língua do formulário). As condições foram lidas em signpath.org/terms em
 01/12/2026.
 
@@ -31,7 +31,7 @@ perguntas podem mudar):
 | What will be signed | The NSIS installer (`Shelfport_x.y.z_x64-setup.exe`) and the program inside it, built by GitHub Actions from tagged releases. |
 | Build system | GitHub Actions, `windows-latest`, Tauri 2 (Rust) with `npx tauri build`; tests run before each build (`.github/workflows/build.yml`). |
 | Code signing policy | https://github.com/recomphub-app/recomphub/blob/main/CODE_SIGNING_POLICY.md |
-| Team | One maintainer (Gustavo, GitHub owner of recomphub-app), who is author, reviewer and approver. |
+| Team | One maintainer (Likon, GitHub owner of recomphub-app), who is author, reviewer and approver. |
 | Proprietary components | None. All dependencies are open source (Rust crates and npm packages under MIT/Apache-2.0). |
 | Third-party binaries in the package | None. Ports and emulators are downloaded by the user from their official pages at run time and are not part of the signed package. |
 | AI | Most of the code is written with AI assistance (Claude), reviewed and released by the maintainer. This is stated in the README. |
@@ -51,6 +51,6 @@ A SignPath manda os dados da organização e do projeto. Aí:
 ## O que pode dar errado
 
 - A SignPath pode recusar sem explicar e não tem recurso.
-- O certificado sai em nome da "SignPath Foundation", não do Shelfport nem do Gustavo. O aviso do Windows
+- O certificado sai em nome da "SignPath Foundation", não do Shelfport nem do Likon. O aviso do Windows
   some aos poucos, conforme mais gente baixa (o SmartScreen também olha a reputação do arquivo).
 - As regras da SignPath não falam de código feito com IA. Declaramos isso mesmo assim.

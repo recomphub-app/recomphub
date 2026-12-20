@@ -1,6 +1,6 @@
 # Shelfport com cara de console (pesquisa e especificação, 14/12/2026)
 
-Pedido do Gustavo: o modo janela (Biblioteca) parece "simples, meio arcaico". Ele quer a sensação de um
+Pedido do Likon: o modo janela (Biblioteca) parece "simples, meio arcaico". Ele quer a sensação de um
 videogame de mesa moderno, com requinte, no espírito das telas iniciais de PS4/PS5, Xbox Series, Switch e
 Steam Big Picture. Tudo original: nada de interface, ícone, som, fonte ou logo de Sony, Microsoft, Nintendo
 ou Valve. O Modo TV, a estante de caixas e o visual por emulador (decisão 102) ficam como estão.

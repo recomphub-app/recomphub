@@ -1,6 +1,6 @@
 # Sofá dentro do Shelfport (18/12/2026)
 
-Pedido do Gustavo: integrar as partes interessantes do Sofá (programa de controles dele) ou trazer ideia melhor.
+Pedido do Likon: integrar as partes interessantes do Sofá (programa de controles dele) ou trazer ideia melhor.
 Situação: **etapa 1 aprovada e programada** (18/12/2026, decisão 114, branch jogar-junto). Etapas 2 a 4 esperam aprovação.
 
 **Ideia:** uma página "Jogar junto" no Shelfport, com o Sofá como motor escondido (processo auxiliar sem janela, em C#,

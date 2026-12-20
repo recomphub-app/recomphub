@@ -569,9 +569,9 @@ mod tests {
 
     #[test]
     fn user_name_is_hidden() {
-        let t = "C:\\Users\\Gustavo\\AppData\\Local\\x.log and c:/users/gustavo/y";
-        let out = anonymize(t, Some("C:\\Users\\Gustavo"), Some("Gustavo"));
-        assert!(!out.to_lowercase().contains("gustavo"), "{out}");
+        let t = "C:\\Users\\Likon\\AppData\\Local\\x.log and c:/users/likon/y";
+        let out = anonymize(t, Some("C:\\Users\\Likon"), Some("Likon"));
+        assert!(!out.to_lowercase().contains("likon"), "{out}");
         assert!(out.contains("%USERPROFILE%\\AppData"));
     }
 

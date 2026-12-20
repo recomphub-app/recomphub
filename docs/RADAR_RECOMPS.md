@@ -4,13 +4,13 @@ Relatórios do agente pesquisador-recomp. O mais novo fica no alto.
 
 ## 14/12/2026 — primeiro radar (janela: 30/10/2026 a 14/12/2026)
 
-Fontes usadas: cache da aba Comunidade do PC do Gustavo (`%APPDATA%\io.github.recomphub\community.json`, 1442 itens), `gh api` / `gh search repos` (consultas feitas em 14/12/2026) e o `src-tauri/catalog.json` (revisão 7, 5 jogos). O feed do GitHub Actions ainda não existia, então ficou de fora. WebSearch não foi usado: o GitHub deu o que precisava. Nada foi baixado nem executado; só li páginas, README, releases e a lista de assets.
+Fontes usadas: cache da aba Comunidade do PC do Likon (`%APPDATA%\io.github.recomphub\community.json`, 1442 itens), `gh api` / `gh search repos` (consultas feitas em 14/12/2026) e o `src-tauri/catalog.json` (revisão 7, 5 jogos). O feed do GitHub Actions ainda não existia, então ficou de fora. WebSearch não foi usado: o GitHub deu o que precisava. Nada foi baixado nem executado; só li páginas, README, releases e a lista de assets.
 
 Aviso sobre o cache: as estrelas dele vêm de buscas e estão defasadas em alguns casos (ex.: `Odrannnn/MetroidPrimePort` aparece com 678 estrelas e hoje dá 404; `ProjectLeonida/mandy` e `ubiquitarianism/leonida` foram bloqueados por DMCA da Take-Two em 03/12/2026, https://github.com/github/dmca/blob/master/2026/12/2026-12-03-take-two-4.md). Vale o app limpar do cache o que voltar 404/451 na checagem de release.
 
 ### 1. Destaques da janela (projetos reais, com release Windows própria)
 
-Todos conferidos via `gh api repos/<repo>/releases`. "Dono desde" é a data de criação da conta, para o Gustavo pesar o risco.
+Todos conferidos via `gh api repos/<repo>/releases`. "Dono desde" é a data de criação da conta, para o Likon pesar o risco.
 
 | Projeto | Jogo / origem | Estrelas | Última release | Asset Windows | Dono desde | Licença |
 |---|---|---|---|---|---|---|

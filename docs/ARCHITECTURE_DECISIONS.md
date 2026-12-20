@@ -340,7 +340,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     pelo próprio programa (Web Audio) e, com a vibração, são desligados em Sistema; a escolha
     fica no navegador do app (`localStorage`), por ser só uma preferência deste PC.
 
-61. **De launcher de ports a launcher geral.** Pedido do Gustavo em 24/10/2026: reconhecer jogos
+61. **De launcher de ports a launcher geral.** Pedido do Likon em 24/10/2026: reconhecer jogos
     de vários lugares e configurá-los pelo programa (fases em `STATUS.md`). O princípio 1 continua
     valendo: nenhum jogo, BIOS ou firmware passa pelo programa. Lojas são lidas só nos arquivos e
     no registro delas, sem login nem senha; emuladores só vêm da página oficial de cada um.
@@ -355,7 +355,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     jogo desinstalado na loja sai da biblioteca guardando o tempo de jogo. A capa da Steam vem
     do cache local dela (`appcache\librarycache`).
 
-63. **O nome passa a ser Black Flag** (escolha do Gustavo em 24/10/2026, avisado de que é também
+63. **O nome passa a ser Black Flag** (escolha do Likon em 24/10/2026, avisado de que é também
     o subtítulo de Assassin's Creed IV e o nome de uma banda). Muda o que o jogador vê: nome do
     programa, janela, instalador, ícone (bandeira vermelha no quadrado preto), site e textos.
     Ficam iguais, de propósito, os nomes internos: o identificador `io.github.recomphub` (é
@@ -475,7 +475,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     mudou, procura de novo; o jogo novo aparece sozinho e a capa vem depois. No Modo TV, quando
     a biblioteca tem ports e jogos emulados, cada grupo ganha uma seção (LB/RB).
 
-75. **Visual de console, preto e dourado.** Pedido do Gustavo em 25/10/2026, com o PS4-UI e o
+75. **Visual de console, preto e dourado.** Pedido do Likon em 25/10/2026, com o PS4-UI e o
     xbox_dashboard como referência (de novo só ideias, nada copiado; decisão 60). O que muda é a
     organização: as seções principais ficam no alto, no meio e grandes, como os pivôs do painel
     do Xbox (Biblioteca, Emuladores, Instalar ports, Comunidade, Estatísticas), e LB/RB trocam de
@@ -486,7 +486,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     se confundirem com ele. Os jogos viram blocos arredondados que crescem e brilham ao serem
     escolhidos (mouse, teclado ou controle). O tutorial espera 2 s por passo, não 6.
 
-76. **Conquistas do RetroAchievements no PCSX2, lidas do log.** Pedido do Gustavo em
+76. **Conquistas do RetroAchievements no PCSX2, lidas do log.** Pedido do Likon em
     25/10/2026. Quem desbloqueia é o PCSX2 (rcheevos, com o login feito nele; a senha e o token
     nunca passam pelo Black Flag). O Black Flag abre o PCSX2 com `-logfile` apontando para um
     arquivo dele (PCSX2 grava linha a linha, com `fflush`) e lê o que entra a cada segundo:
@@ -499,7 +499,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     um minuto e consultas à toa. "Ligar as conquistas" só escreve no PCSX2 que o Black Flag
     instalou (decisão 73); no do jogador, o cartão explica onde ligar.
 
-77. **Conquistas de Majora's Mask e Harvest Moon 64 lidas do save.** Pedido do Gustavo em
+77. **Conquistas de Majora's Mask e Harvest Moon 64 lidas do save.** Pedido do Likon em
     26/10/2026. Mesmo caminho do Banjo (decisão 33): só leitura, layout tirado das
     decompilações públicas e conferido em teste. Majora's Mask: a flash de 128 KB (zeldaret/mm,
     `z64save.h` e `z_sram_NES.c`), 2 arquivos com cópia e save da coruja, valendo o melhor de
@@ -509,7 +509,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     assinatura "PACKINSOFT FARM2". Donkey Kong 64 ficou de fora: o save é um fluxo de bits com
     tabelas ainda sem nome na decompilação; ler errado daria conquistas falsas.
 
-78. **Conquistas da Steam lidas dos arquivos do cliente.** Pedido do Gustavo em 26/10/2026. A
+78. **Conquistas da Steam lidas dos arquivos do cliente.** Pedido do Likon em 26/10/2026. A
     Steam guarda em `appcache/stats` o esquema de cada jogo (`UserGameStatsSchema_<app>.bin`:
     nome e descrição em cada idioma, ícone) e o progresso da conta
     (`UserGameStats_<conta>_<app>.bin`: um bit por conquista e a data de cada uma), os dois em
@@ -520,7 +520,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     por cima do jogo. Limite conhecido: o aviso depende de quando a Steam regrava esse arquivo;
     o registro dela (`logs/stats_log.txt`) mostra a gravação, mas não o nome da conquista.
 
-79. **As chaves num passo à parte, depois do tutorial.** Pedido do Gustavo em 26/10/2026: quem
+79. **As chaves num passo à parte, depois do tutorial.** Pedido do Likon em 26/10/2026: quem
     pulava o tutorial nunca via o passo das capas. Agora o tutorial só explica o programa e, ao
     terminar ou ser pulado, abre "Capas e conquistas" enquanto faltar a chave da SteamGridDB ou a
     conta do RetroAchievements (cada uma com Salvar e testar e com o passo a passo para conseguir
@@ -529,7 +529,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     preferência deste PC). Ao salvar a chave da SteamGridDB, todos os jogos sem capa são
     buscados de novo na hora.
 
-80. **Movimento e acabamento, com as skills de design.** Pedido do Gustavo em 26/10/2026, com
+80. **Movimento e acabamento, com as skills de design.** Pedido do Likon em 26/10/2026, com
     as skills frontend-design, impeccable e taste-skill como régua. O mundo preto e dourado da
     decisão 75 fica; muda o acabamento. Um único momento autoral: o jogo em foco na biblioteca
     (mouse ou controle) enche o fundo com a própria arte, em duas camadas que se cruzam. A troca
@@ -543,7 +543,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     contagens ficam alinhados. Com "reduzir movimento" do Windows ou "sem animações" do perfil,
     some o deslocamento e ficam só as trocas de cor e opacidade.
 
-81. **Logo: a bandeira do programa com a caveira de controle.** Pedido do Gustavo em 26/10/2026:
+81. **Logo: a bandeira do programa com a caveira de controle.** Pedido do Likon em 26/10/2026:
     uma caveira dentro da bandeira, com o direcional num olho e os quatro botões no outro. A
     OpenArt (pelo conector MCP dela) gerou ideias; a escolhida foi redesenhada em vetor e, a pedido
     dele, sem a "cara de IA" (dourado em degradê, bandeira de clip-art com mastro, caveira redonda
@@ -554,7 +554,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     desenho sai de `docs/logo/logo-gen.js`; o `app-icon.png` (1024 px, transparente) gera os
     ícones no CI.
 
-82. **Estado do controle: avisos por cima do jogo e a tela "Testar controle".** Pedido do Gustavo
+82. **Estado do controle: avisos por cima do jogo e a tela "Testar controle".** Pedido do Likon
     em 26/10/2026, a ideia que ficou em 1º na rodada de ideias com o Codex. A mesma linha que já
     lia o controle pelo XInput para trazer o programa de volta (`pad.rs`) passa a lembrar o estado
     de cada controle e a pedir a bateria a cada 30 s (`XInputGetBatteryInformation`). Avisa só
@@ -572,7 +572,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     ali é um teste, a navegação pelo controle fica parada; sai segurando Voltar (B ou ○) por 1,5 s,
     com uma barra que enche, ou com Fechar e Esc.
 
-83. **Atualizar o Black Flag pelo próprio programa.** Pedido do Gustavo em 26/10/2026: a versão
+83. **Atualizar o Black Flag pelo próprio programa.** Pedido do Likon em 26/10/2026: a versão
     nova deve chegar sozinha ao programa instalado. Ele já perguntava ao GitHub na abertura, mas a
     faixa só abria a página da release. Agora pergunta também a cada 6 horas (o Modo TV fica aberto
     dias) e a faixa tem "Atualizar agora": o programa baixa o instalador `_x64-setup.exe` da última
@@ -585,7 +585,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     clique: o programa não fecha sozinho no meio de uma partida. Vale a partir da 0.50.0; quem tem
     uma versão anterior atualiza uma vez pela página, como antes.
 
-84. **Instalar ports como vitrine, e a ficha do port.** Pedido do Gustavo em 26/10/2026, depois de
+84. **Instalar ports como vitrine, e a ficha do port.** Pedido do Likon em 26/10/2026, depois de
     estudar o recomplauncher.com. A tela deixa de ser uma grade e vira uma vitrine: um destaque que
     passa sozinho a cada 7 s pelos ports verificados (para quando o mouse ou o controle está nele, e
     não passa com "reduzir movimento"), atalhos por console com a contagem da Comunidade, e
@@ -600,7 +600,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     consultas ao GitHub por projeto, guardadas por 6 horas; sem resposta, fica a última ficha. Do
     site deles não veio a aparência (azul e vidro) nem as capas oficiais; ficam o preto e dourado.
 
-85. **Catálogo de ports no site, uma página por port.** Pedido do Gustavo em 26/10/2026, a segunda
+85. **Catálogo de ports no site, uma página por port.** Pedido do Likon em 26/10/2026, a segunda
     parte do estudo do recomplauncher.com. As páginas são HTML pronto, geradas na publicação por
     `tools/site-ports.mjs` a partir do mesmo `catalog.json` do programa, e não montadas no navegador:
     assim o Google lê cada port e o visitante não esbarra no limite de consultas do GitHub. A
@@ -612,7 +612,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     página no nosso site pareceria uma recomendação. Sem arte de jogos (regra do site): um quadro
     com o console e o nome do jogo no lugar da capa.
 
-86. **Capas e banners da SteamGridDB nas páginas de ports do site.** Pedido do Gustavo em 26/10/2026,
+86. **Capas e banners da SteamGridDB nas páginas de ports do site.** Pedido do Likon em 26/10/2026,
     para o site ficar como o recomplauncher.com, que faz o mesmo. Muda a regra de não ter arte de
     jogos no site, só para estas páginas, e por escolha dele, sabendo do risco: muitas imagens da
     SteamGridDB são a arte oficial dos jogos, e um pedido de remoção da Nintendo ou da Sony ao GitHub
@@ -620,12 +620,12 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     SteamGridDB (capa quadrada, artes de fãs antes de capas escaneadas), cada página credita quem
     enviou, o rodapé diz que qualquer imagem sai a pedido do dono (abrindo um pedido no GitHub), e
     `SKIP_ART` no script tira as de um port sem mexer no resto. A busca usa uma chave da SteamGridDB
-    guardada como segredo do repositório (`SGDB_KEY`), posta pelo próprio Gustavo; sem ela, ficam os
+    guardada como segredo do repositório (`SGDB_KEY`), posta pelo próprio Likon; sem ela, ficam os
     quadros com o nome. As imagens são as versões menores da SteamGridDB (as originais chegam a 4 MB),
     baixadas na publicação, e não entram no git.
 
 87. **Cinco ideias do Selene: capturas, retomar, buscar pelo controle, surpreenda-me e filtros.** Pedido
-    do Gustavo em 27/10/2026, o Top 5 que Claude e Codex fecharam lendo o guia do Selene (tema de tela
+    do Likon em 27/10/2026, o Top 5 que Claude e Codex fecharam lendo o guia do Selene (tema de tela
     cheia do Playnite, MIT). Capturas: a página de cada jogo ganha a aba Capturas com os prints e
     vídeos que já estão no PC (Steam por app id; Xbox Game Bar em Videos\Captures pelo nome da janela
     sem a data; NVIDIA em Videos\NVIDIA\<jogo> e Videos\<jogo>), com miniaturas em cache e um
@@ -640,7 +640,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     controle: segurar View (ou apertar o analógico esquerdo, ou / no teclado) abre um teclado na
     tela; os jogos aparecem enquanto digita, LB/RB escolhem e Menu leva o jogo para a fileira.
 
-88. **A aba Comunidade acompanha ports novos e versões novas.** Pedido do Gustavo em 07/11/2026:
+88. **A aba Comunidade acompanha ports novos e versões novas.** Pedido do Likon em 07/11/2026:
     a aba não mostrava os lançamentos. A busca por tópico pegava só os 100 ou 200 projetos com mais
     estrelas de cada tópico, e os tópicos já passam de 800 projetos (game-port sozinho tem 351); 352
     ficavam de fora, quase todos criados nas últimas semanas e com 0 estrelas. Agora cada tópico é
@@ -651,7 +651,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     token, os dois. Na tela: selo Novo (criado há até 14 dias), ordem "Novos no GitHub" e a
     prateleira "Novos na Comunidade" na vitrine.
 
-89. **Cada emulador com a sua cor, o seu desenho e uma aba própria.** Pedido do Gustavo em 07/11/2026.
+89. **Cada emulador com a sua cor, o seu desenho e uma aba própria.** Pedido do Likon em 07/11/2026.
     Na tela Emuladores, cada cartão de console usa a cor do projeto do emulador (borda de cima, brilho
     no canto e botões) e um desenho nosso que lembra ele: pato no DuckStation, disco no PCSX2, chip no
     RPCS3, ondas no Dolphin, melancia no melonDS, flor no Azahar e assim por diante. São traços
@@ -659,7 +659,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     dele ao lado de Visão geral: a página inteira troca o dourado pela cor dele, com o desenho grande,
     versão, tempo jogado, o que falta (BIOS, firmware), conquistas do PCSX2 e os jogos que abrem nele.
     Um jogo aberto dessa aba volta para ela no ←. As cores ficam em EMU_LOOK (app.js).
-90. **Capas como caixas de jogo, numa estante.** Pedido do Gustavo em 08/11/2026, a partir do Boxshelf
+90. **Capas como caixas de jogo, numa estante.** Pedido do Likon em 08/11/2026, a partir do Boxshelf
     (GPL-3.0): só as ideias, nenhum código dele (o Black Flag é MIT). Cada console tem a sua caixa,
     com a proporção, a cor do plástico e a faixa de cima das caixas de verdade (CASES em app.js);
     jogos de PC, ports e lojas usam uma caixa de PC sem faixa. A faixa não é desenhada sobre capas
@@ -672,7 +672,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     caixa escolhida. Sem animação (perfil ou Windows), nada gira; o verso aparece no lugar da frente.
     Desliga em Perfil > Aparência > "Capas como caixas de jogo". Ideias deixadas para depois, em
     consenso com o Codex: Museu 3D, prévias em vídeo e o disco saindo da caixa.
-91. **A caixa de verdade, que vira na estante.** Pedido do Gustavo em 09/11/2026: as capas mais
+91. **A caixa de verdade, que vira na estante.** Pedido do Likon em 09/11/2026: as capas mais
     perto do Boxshelf, com os dados do jogo no verso. A caixa passa a ter frente, verso, lombada e
     a outra lateral (um bloco, com a espessura em --d), dobradiça nas caixas de plástico, uma faixa
     de luz que cruza a capa do jogo escolhido e uma luz dourada atrás dele. Parada, ela é uma
@@ -718,7 +718,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     de fora também ordenar a Comunidade por downloads: pede uma chamada ao GitHub por projeto, e
     "Em alta" e "Mais estrelas" já respondem a pergunta. A linha "Pasta do jogo" continua sob o
     Jogar, como decidido antes (é o que o jogador procura logo depois de instalar).
-96. **Saves que seguem o jogador de um PC para outro.** Pedido do Gustavo em 09/11/2026. O
+96. **Saves que seguem o jogador de um PC para outro.** Pedido do Likon em 09/11/2026. O
     jogador escolhe uma pasta que já sincroniza entre os PCs (OneDrive, Google Drive, Dropbox,
     pendrive); não há servidor nem conta nossos. Ao fechar um jogo, o backup mais novo dos saves
     (autosave.rs) é copiado para `Black Flag saves/<jogo>/<este PC>.zip`, gravado primeiro com
@@ -734,7 +734,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     a pasta de saves; emulados e jogos de PC ficam de fora por enquanto. Limite conhecido: as
     datas vêm do relógio de cada PC, então relógios muito errados podem inverter "mais novo".
     A pasta fica em sync.json, ao lado das configurações.
-97. **Ports que se descrevem (recomplauncher.json).** Pedido do Gustavo em 25/11/2026, depois de
+97. **Ports que se descrevem (recomplauncher.json).** Pedido do Likon em 25/11/2026, depois de
     estudar o RecompLauncher (GPL-3.0; só a documentação, nenhum código; estudo em
     docs/RECOMPLAUNCHER.md). O sucesso dele veio de um arquivo que os próprios ports trazem na
     release. O Black Flag passa a ler esse arquivo (manifest.rs, leitor nosso, tolerante: campo
@@ -748,7 +748,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     SHA-256 que o GitHub guarda por arquivo (digest) conferida no download, e o Restaurar recusa
     trocar uma pasta que tenha arquivo grande demais para o backup. Em acordo com o Codex: a cópia
     não é lida por dentro (serial, CRC) e a tela diz isso; ajustes, preparo e dumps ficam para depois.
-98. **A Comunidade acompanha os ports novos e os em andamento.** Pedido do Gustavo em 27/11/2026,
+98. **A Comunidade acompanha os ports novos e os em andamento.** Pedido do Likon em 27/11/2026,
     com o exemplo do remake de Ocarina of Time (Hookshot, 760 estrelas em uma semana) e dos ports de
     GTA VI. A lista só achava projetos com tópico no GitHub ou na lista curada, e esses não têm
     tópico. Agora, antes dos tópicos, cinco buscas por palavras no nome e na descrição (recomp,
@@ -761,13 +761,13 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Projeto com menos de 3 semanas e poucas estrelas ganha o aviso "Projeto muito novo": ports de
     jogos recém-lançados são onde aparecem .zip com vírus e launchers falsos (há até repositórios
     só para rastrear esses golpes de GTA VI). O site usa as mesmas buscas por palavras.
-99. **Your Gamer Profile: só um atalho.** Pedido do Gustavo em 01/12/2026. Em Perfil, o jogador guarda
+99. **Your Gamer Profile: só um atalho.** Pedido do Likon em 01/12/2026. Em Perfil, o jogador guarda
     o nome dele no yourgamerprofile.com e abre a página no navegador (também pelo Ctrl+K). O programa
     não lê o site nem envia horas: os termos (seção 6) proíbem acesso automatizado sem permissão por
     escrito e não achamos API pública. O caminho do plugin do Playnite (rotas internas e cookie da
     conta em texto puro) foi recusado. Se o site autorizar ou abrir uma API, a sincronização das horas
     de ports, emulados e jogos de PC avulsos volta à mesa.
-100. **Shelfport, inglês e assinatura.** Pedido do Gustavo em 01/12/2026, depois do relatório de divulgação
+100. **Shelfport, inglês e assinatura.** Pedido do Likon em 01/12/2026, depois do relatório de divulgação
     (docs/IDEIAS_E_DIVULGACAO.md). O nome Black Flag colidia com o Assassin's Creed Black Flag Resynced da Ubisoft
     e a bandeira pirata sugeria pirataria. Portshelf foi a primeira ideia, mas dois projetos de ports no GitHub já
     usavam esse nome; Shelfport não tinha nenhum resultado. O id do app (io.github.recomphub) e o nome do
@@ -783,10 +783,10 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     português em vez de quebrar. O Rust usa o mesmo dicionário para as janelas de escolher arquivo e o menu da
     bandeja (src-tauri/src/i18n.rs). Idioma em Configurações > Geral e no Ctrl+K; o padrão segue o Windows.
     Assinatura: a SignPath Foundation assina grátis projetos de código aberto. A página CODE_SIGNING_POLICY.md
-    (papéis e privacidade) já está no repositório; o pedido é do Gustavo (docs/SIGNPATH_PEDIDO.md) e precisa
+    (papéis e privacidade) já está no repositório; o pedido é do Likon (docs/SIGNPATH_PEDIDO.md) e precisa
     da 0.64 publicada e de 2FA no GitHub.
-101. **Logo do Shelfport.** Pedido do Gustavo em 01/12/2026. A bandeira pirata com a caveira saiu: não
-    combinava com o nome novo e sugeria pirataria. O Gustavo escolheu, entre quatro caminhos (estojo aberto
+101. **Logo do Shelfport.** Pedido do Likon em 01/12/2026. A bandeira pirata com a caveira saiu: não
+    combinava com o nome novo e sugeria pirataria. O Likon escolheu, entre quatro caminhos (estojo aberto
     com disco, caixa em pé, vitrine e caixa com S), a vitrine: a caixa escolhida maior no meio, de frente,
     com a faixa do console cortada no alto, e as vizinhas viradas para os lados, numa estante, como no Modo
     TV. Depois ele pediu algo do mundo dos jogos: na capa da caixa do meio entrou, recortado, um bichinho de
@@ -794,7 +794,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     Space Invaders (Taito) e foi trocada. Dourado chapado, legível em 16 px. Feito por docs/logo/logo-gen.js; o PNG do ícone (app-icon.png,
     1024 px) e o do site (site/img/icone.png) saem do mesmo SVG, e no topo do programa a marca é uma máscara
     CSS na cor do perfil.
-102. **Uma biblioteca com cara própria para cada emulador.** Pedido do Gustavo em 02/12/2026. Pesquisa do
+102. **Uma biblioteca com cara própria para cada emulador.** Pedido do Likon em 02/12/2026. Pesquisa do
     Codex (com busca na web) em frontends de código aberto (ES-DE, Pegasus, RetroArch, Batocera, RetroBat,
     Playnite, Lakka, Kodi) e crítica do Gemini; tudo em docs/EMULADORES_VISUAL.md. Em vez de 16 telas feitas à
     mão, cada aba de emulador combina um de cinco formatos (grade em três densidades, fileira que rola de
@@ -806,7 +806,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     código dos projetos pesquisados foi usado. A pedido dele, o mesmo visual vale na Biblioteca, na aba
     Emulados filtrada por um console (os jogos de um emulador só), e as cores e os fundos ficaram mais fortes.
 
-103. **A Biblioteca abre como a tela inicial de um console.** Pedido do Gustavo em 14/12/2026 ("o modo
+103. **A Biblioteca abre como a tela inicial de um console.** Pedido do Likon em 14/12/2026 ("o modo
     janela mais parecido com videogame, PS4, Xbox", "requinte"). O agente designer (.claude/agents/designer.md)
     pesquisou telas de console e front-ends abertos e escreveu as medidas em docs/DESIGN_CONSOLE.md. No alto
     da aba Todos, a tela Início ocupa a janela: a arte do jogo em foco, nítida e sob sombras, passa por baixo
@@ -817,7 +817,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     página. A estante continua logo abaixo, com o título "Sua estante". A opção do perfil que escondia a capa
     do alto da biblioteca agora esconde a tela Início. Nada de interface, ícone ou som de console: o padrão é
     comum a todos, o desenho é nosso. Fica para depois: logo do jogo (pede campo novo no backend).
-104. **Comunidade sempre em dia: as buscas rodam no GitHub, e as iscas ficam escondidas.** Pedido do Gustavo
+104. **Comunidade sempre em dia: as buscas rodam no GitHub, e as iscas ficam escondidas.** Pedido do Likon
     em 14/12/2026 ("a aba comunidade não atualiza quando vem algum recomp novo"). Causa: sem token, cada PC só
     fazia parte das buscas a cada 6 horas, e só com o programa aberto; os novos ficavam no meio de 1.400. Agora
     o workflow community-feed.yml (tools/community-feed.mjs) faz a cada 2 horas, com o token do repositório,
@@ -833,7 +833,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     contas ou mais com descrições 70% iguais. Ficam em Situação > "Escondidos, parecem isca", com aviso
     vermelho; os da lista awesome, os instalados e os do catálogo nunca são escondidos.
 
-105. **O site é uma página só, que se conta rolando.** Pedido do Gustavo (14/12/2026), inspirado nas páginas de
+105. **O site é uma página só, que se conta rolando.** Pedido do Likon (14/12/2026), inspirado nas páginas de
     produto da RED MAGIC, sem copiar nada delas. As abas viraram capítulos: Início, Destaques (carrossel), Recursos
     (lista que troca a imagem ao lado), Em números, Jogos (fileira de capas), Segurança, Perguntas, Novidades,
     Baixar e Apoie. Menu fixo com o capítulo atual e o Baixar; animações por IntersectionObserver e por
@@ -896,7 +896,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     repositório do próprio Shelfport (`open_report_draft`; o endereço é montado no Rust, `report_draft_url`, e
     nunca aponta para outro repositório). Nunca no GitHub do port: a equipe do Zelda64Recomp já recusou launchers
     feitos com IA (issue #743), e os autores não pediram relatos. O repositório está sem Discussions; quando o
-    Gustavo ligar, com uma categoria de relatos, basta trocar o endereço em `report_draft_url`. Fica para depois:
+    Likon ligar, com uma categoria de relatos, basta trocar o endereço em `report_draft_url`. Fica para depois:
     juntar os relatos na página do port no site ("Em PCs como o seu"), que depende de ler o GitHub pelo Actions.
     Esc e o botão Voltar do controle saem do relato para o resumo, e do resumo fecham.
 
@@ -918,7 +918,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     não mudaram.
 
 112. **Traga seu progresso (ideia U1 da rodada de 18/12/2026).** O save feito num emulador de Nintendo 64 continua
-    no port. Até aqui a regra era só ler saves de jogos; o Gustavo autorizou em 18/12/2026 uma exceção: gravar, na
+    no port. Até aqui a regra era só ler saves de jogos; o Likon autorizou em 18/12/2026 uma exceção: gravar, na
     pasta do port, uma cópia convertida do save do emulador. Só com clique, com o jogo fechado, com backup antes
     ("antes de trazer o save do emulador") e sem nunca tocar no save do emulador. Vale para os jogos que o Shelfport
     sabe ler (`achievements.rs`): Banjo-Kazooie, Majora's Mask e Harvest Moon 64. `carry.rs` procura no RMG, no ares
@@ -929,7 +929,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     porque o Mupen64Plus a enche de 0xFF. O aviso na página só aparece quando o save do emulador está mais adiantado;
     "Agora não" vale até aquele save mudar. Save state não serve.
 
-113. **Os emuladores com a arte deles.** Pedido do Gustavo em 18/12/2026: a página Emuladores estava poluída e o fundo
+113. **Os emuladores com a arte deles.** Pedido do Likon em 18/12/2026: a página Emuladores estava poluída e o fundo
     não lembrava o emulador. A arte verdadeira vem do ícone que está dentro do programa do emulador **instalado no PC do
     jogador** (`exe_icon.rs`, comando `emu_art`, até 256 px): o Shelfport lê e mostra, sem distribuir nem baixar logos,
     que têm licenças variadas. Sem emulador instalado, ou se o ícone não puder ser lido, vale o desenho nosso.
@@ -940,7 +940,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     SVG nossa, parada e com fundo opaco (`EMU_SCENES`), que lembra a arte dele; os padrões de linhas da decisão 102
     saíram, e os cinco jeitos de mostrar os jogos continuam. As cores de `EMU_LOOK` agora são as da arte verdadeira.
 
-114. **Jogar com convidados, sem motor nem driver (etapa 1 do Sofá no Shelfport).** Aprovada pelo Gustavo em 18/12/2026;
+114. **Jogar com convidados, sem motor nem driver (etapa 1 do Sofá no Shelfport).** Aprovada pelo Likon em 18/12/2026;
     o plano completo está em `docs/ideias/2026-12-18/sofa.md`. O Windows dá os lugares (1 a 4) por ordem de chegada, então
     um convidado do Parsec podia virar o Jogador 1. O `pad.rs` reconhece o convidado pelo número que o Parsec dá aos
     controles virtuais (045E:0867, pela `XInputGetCapabilitiesEx`) e põe primeiro quem está neste PC. A cada Jogar, o
@@ -950,7 +950,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     PlayStation seguem na ordem do SDL, que também vê um DualSense ligado direto. O convidado também não traz mais o
     Shelfport para cima do jogo nem navega nas telas. Fora desta etapa: Wii com mais de um, multitap e outros emuladores.
 
-115. **Ideias vistas no Mango, com código nosso.** Pedido do Gustavo em 20/12/2026: comparar com o Mango 0.8.2
+115. **Ideias vistas no Mango, com código nosso.** Pedido do Likon em 20/12/2026: comparar com o Mango 0.8.2
     (github.com/therealshulgin/mango, MIT) e trazer o que servisse, sem copiar. O código dele foi só lido; nada foi
     instalado nem copiado. O Codex comparou junto. Entraram cinco coisas:
     - **Fechar com calma.** "Fechar jogo" encerrava o processo na hora. Agora pede às janelas que fechem (WM_CLOSE, como

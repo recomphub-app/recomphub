@@ -422,7 +422,7 @@ async function ports() {
   if (!list || !list.length) return;
   $('#vports').innerHTML = list.map((p) => `
     <li><a href="${ROOT}port-${esc(p.id)}.html"><b>${esc(p.title)}</b><span>${esc(p.port_name)} · ${esc(p.family)}</span></a></li>`).join('');
-  // "Feito por": who made each verified port (the catalog's authors) and their GitHub, with the picture
+  // "Quem fez cada port": who made each verified port (the catalog's authors) and their GitHub, with the picture
   // GitHub shows for them; the letter stays when the picture does not come.
   const owner = (p) => String(p.repo || '').split('/')[0];
   $('#makers').innerHTML = list.filter((p) => /^[\w.-]+$/.test(owner(p))).map((p) => {

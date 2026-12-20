@@ -1,6 +1,6 @@
 # Discord: versão 0.67.0
 
-Quem posta: o Gustavo. Servidores onde NÃO postar: Discord do N64Recomp (não divulga nem dá suporte a projetos feitos
+Quem posta: o Likon. Servidores onde NÃO postar: Discord do N64Recomp (não divulga nem dá suporte a projetos feitos
 com IA, segundo `docs/IDEIAS_E_DIVULGACAO.md`) e o de modding N64: Recompiled (é para desenvolvedores de mods).
 Nenhum convite foi confirmado como ativo. Regra geral: entrar, ler as regras, achar o canal de projetos/showcase,
 um post só, e só onde a regra permitir autopromoção.

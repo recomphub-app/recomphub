@@ -27,7 +27,7 @@ coisa, com uma imagem ou um vídeo. Tudo é código nosso: nenhum HTML, CSS, ima
    CI: mantenha os links para elas e o estilo combinando.
 5. Confira numa prévia local (a configuração `site-build`/`ui` em `.claude/launch.json` serve uma pasta) em
    1440x900 e 390x844 antes de dizer que acabou.
-6. Fotos e vídeos do programa: gravados com a biblioteca de verdade do Gustavo (capas e artes reais, nunca
+6. Fotos e vídeos do programa: gravados com a biblioteca de verdade do Likon (capas e artes reais, nunca
    jogos inventados), pelas ferramentas em `C:\Users\User\Desktop\calude\capturas-site\` (leia o LEIA.md
    de lá). A vitrine roda em http://localhost:4190 e o site em http://localhost:4180.
 
@@ -61,4 +61,4 @@ O Gemini do plano grátis às vezes não responde (cota); siga com o Codex e dig
 - Não copie código, imagens, textos ou marcas de outros sites (nem da Red Magic, que foi a inspiração).
 - Nada de logo ou interface de console (Sony, Microsoft, Nintendo) no site.
 - Nunca indique onde baixar jogos, ROMs, BIOS ou firmware.
-- Push no main publica o site: só com o "pode publicar" do Gustavo na conversa.
+- Push no main publica o site: só com o "pode publicar" do Likon na conversa.

@@ -499,14 +499,14 @@ mod tests {
 
     #[test]
     fn the_gamer_profile_link_only_leads_to_a_profile() {
-        for t in ["Gustavo", "@Gustavo", " yourgamerprofile.com/Gustavo ", "https://www.yourgamerprofile.com/Gustavo/?x=1#y"] {
-            assert_eq!(clean_gamer_profile(t).unwrap(), "Gustavo", "{t}");
+        for t in ["Likon", "@Likon", " yourgamerprofile.com/Likon ", "https://www.yourgamerprofile.com/Likon/?x=1#y"] {
+            assert_eq!(clean_gamer_profile(t).unwrap(), "Likon", "{t}");
         }
         assert_eq!(clean_gamer_profile("  ").unwrap(), "");
         for t in ["https://outro.com/x", "a/b", "../x", "..", "login", "Games", "nome com espaço", "a@b.com", "yourgamerprofile.com.br/x"] {
             assert!(clean_gamer_profile(t).is_err(), "{t}");
         }
-        assert_eq!(gamer_profile_page("Gustavo").as_deref(), Some("https://yourgamerprofile.com/Gustavo"));
+        assert_eq!(gamer_profile_page("Likon").as_deref(), Some("https://yourgamerprofile.com/Likon"));
         assert_eq!(gamer_profile_page(""), None);
         assert_eq!(gamer_profile_page("https://outro.com/x"), None);
     }

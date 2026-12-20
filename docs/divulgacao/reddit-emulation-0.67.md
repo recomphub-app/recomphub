@@ -6,7 +6,7 @@ Segundo a pesquisa do Codex (fonte: anúncio de regras do r/emulation, reddit.co
 em 2026 o r/emulation passou a encaminhar anúncios de **ports baseados em recompilação** para o **r/recomps**;
 só entram lá avanços relevantes em recompilação estática. Um launcher não é emulador nem avanço técnico, então
 **provavelmente não cabe no r/emulation**. A página do Reddit não pôde ser aberta para conferir o texto exato:
-o Gustavo confere as regras dos dois subs e, na dúvida, manda modmail antes de postar.
+o Likon confere as regras dos dois subs e, na dúvida, manda modmail antes de postar.
 
 Para o r/recomps, um resumo de terceiros (subriff.com, não oficial) cita autopromoção em dia fixo (domingo) e
 exceção para desenvolvedores que mostram o próprio repositório. **Conferir no sub.** Data sugerida: domingo

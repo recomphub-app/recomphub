@@ -7,7 +7,7 @@ Atualizado em 16/12/2026 (versão 0.67.0).
 Shelfport é um launcher gratuito e de código aberto (MIT) para Windows 10/11 que junta, numa estante com cara de
 console, jogos da Steam, Epic e GOG, emuladores e ports nativos de jogos de console (recompilações e decompilações).
 Instala cada port da versão oficial do projeto e confere a cópia do jogo que o jogador já tem. É feito no Brasil por
-Gustavo, com ajuda de IA (declarado no README).
+Likon, com ajuda de IA (declarado no README).
 
 ## 5 fatos
 

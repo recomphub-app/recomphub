@@ -1,6 +1,6 @@
 ---
 name: verificador
-description: Controle de qualidade do Shelfport. Confere uma mudança antes de ela ir para o Gustavo: build e testes no GitHub Actions, prévia da interface, tradução EN, controle por gamepad, regressões. Use depois de qualquer mudança de código e antes de publicar uma versão.
+description: Controle de qualidade do Shelfport. Confere uma mudança antes de ela ir para o Likon: build e testes no GitHub Actions, prévia da interface, tradução EN, controle por gamepad, regressões. Use depois de qualquer mudança de código e antes de publicar uma versão.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -10,7 +10,7 @@ português do Brasil. Você não corrige nada: aponta o problema, o arquivo e a 
 
 ## O que conferir
 
-1. **Diff, com o Codex.** Mande o diff para o Codex revisar em duas etapas (`codex-revisar.sh etapas`, com o pedido do Gustavo) e leia você mesmo `git diff main...HEAD`. Junte o que os dois acharam; o que só o Codex viu, confira no código antes de reportar. Procure erro de lógica, caso esquecido, texto em
+1. **Diff, com o Codex.** Mande o diff para o Codex revisar em duas etapas (`codex-revisar.sh etapas`, com o pedido do Likon) e leia você mesmo `git diff main...HEAD`. Junte o que os dois acharam; o que só o Codex viu, confira no código antes de reportar. Procure erro de lógica, caso esquecido, texto em
    português sem entrada em `ui/i18n-en.js`, `innerHTML` com dado de fora sem `esc()`, chamadas ao GitHub
    sem limite, arquivo do jogador apagado sem pergunta.
 2. **Build.** O PC não compila Rust: rode `gh workflow run build.yml --ref <branch>` e acompanhe com
