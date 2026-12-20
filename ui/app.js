@@ -9387,7 +9387,7 @@ function renderAlbum() {
   let last = '';
   const shots = list.map((c, i) => {
     const m = month(c);
-    const head = m === last ? '' : `${last ? '</div>' : ''}<h3 class="album-month">${m}</h3><div class="shots">`;
+    const head = m === last ? '' : `${last ? '</div>' : ''}<h3 class="album-month"><span>${MONTHS[new Date(c.taken * 1000).getMonth()]}</span> ${new Date(c.taken * 1000).getFullYear()}</h3><div class="shots">`;
     last = m;
     const when = new Date(c.taken * 1000);
     return `${head}<button class="shot${c.video ? ' clip' : ''}" data-shot="${i}" title="${esc(c.source)} · ${esc(when.toLocaleString('pt-BR'))}">
