@@ -139,6 +139,8 @@ struct GameView {
     /// Installed by Shelfport, the folder is there, but the port's files are not: usually the
     /// antivirus removed them.
     lost_files: bool,
+    /// The drive ("E:") the game is on, when it is not connected now: the game is not gone.
+    drive_off: Option<String>,
     /// Installed by Shelfport (it may uninstall it), not added from the player's folder.
     installed_by_hub: bool,
     /// Saves kept from an uninstall, waiting for the next install.
@@ -223,6 +225,10 @@ fn modified(path: &Path) -> Option<u64> {
     t.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_secs())
 }
 
+fn drive_off_text(drive: &str) -> String {
+    format!("O disco {drive}, onde este jogo está, não está conectado. Ligue o disco e tente de novo.")
+}
+
 fn view(state: &AppState, game: &'static GameDef) -> GameView {
     let entry = state.library.lock().unwrap().games.get(game.id.as_str()).cloned();
     let latest = state.latest.lock().unwrap().get(game.id.as_str()).cloned();
@@ -299,6 +305,7 @@ fn view(state: &AppState, game: &'static GameDef) -> GameView {
         skipped_version: entry.as_ref().and_then(|e| e.skipped_version.clone()),
         lost_files: !installed
             && dir.as_deref().map(|d| d.is_dir() && d.starts_with(&state.games_root)).unwrap_or(false),
+        drive_off: dir.as_deref().filter(|_| status == "not_installed").and_then(library::drive_off),
         installed_by_hub: entry.as_ref().map(|e| e.version.is_some() && Path::new(&e.install_dir).starts_with(&state.games_root)).unwrap_or(false),
         pending_saves: state.pending_root.join(&game.id).is_dir(),
         favorite: entry.as_ref().map(|e| e.favorite).unwrap_or(false),
@@ -389,6 +396,7 @@ fn view_pc(state: &AppState, id: &str, entry: &library::Entry) -> GameView {
         ignore_updates: entry.ignore_updates,
         skipped_version: entry.skipped_version.clone(),
         lost_files: community && status == "missing" && Path::new(&entry.install_dir).is_dir(),
+        drive_off: (status == "missing").then(|| library::drive_off(Path::new(&entry.install_dir))).flatten(),
         installed_by_hub,
         pending_saves: state.pending_root.join(id).is_dir(),
         favorite: entry.favorite,
@@ -935,6 +943,26 @@ async fn install_game(app: AppHandle, id: String, tag: Option<String>) -> Result
     Ok(view(&state, game))
 }
 
+/// A backup of the saves before a new version goes over the port. Without it nothing is
+/// installed: a version that breaks a save must leave a way back.
+async fn backup_before_update(app: &AppHandle, id: &str) -> Result<(), String> {
+    let (app, id) = (app.clone(), id.to_string());
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let sources = save_sources(&state, &id);
+        if sources.is_empty() {
+            return Ok(());
+        }
+        let keep = state.settings.lock().unwrap().backup_keep as usize;
+        autosave::make(&state.auto_root, &id, &sources, "antes de atualizar", usize::MAX, library::now())
+            .map_err(|e| format!("Nada foi instalado: não consegui guardar os seus saves antes. {e}"))?;
+        autosave::trim(&state.auto_root, &id, keep);
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Installs the newest release, or `tag` ("Escolher versão"). An older pick turns off the
 /// "versão nova" notice so the port is not swapped back behind the player's back.
 async fn install_inner(app: &AppHandle, game: &'static GameDef, tag: Option<String>) -> Result<(), String> {
@@ -952,6 +980,7 @@ async fn install_inner(app: &AppHandle, game: &'static GameDef, tag: Option<Stri
         Some(d) if game.matches(&d) => d,
         _ => state.games_root.join(game.id.as_str()),
     };
+    backup_before_update(app, &game.id).await?;
     install::install(app, game, &release, &target).await?;
     // Saves kept from an earlier uninstall go back in place.
     saves::restore(&state.pending_root.join(&game.id), &target)?;
@@ -1739,6 +1768,49 @@ async fn game_captures(app: AppHandle, id: String) -> Result<Vec<CaptureView>, S
     .map_err(|e| e.to_string())
 }
 
+/// "Álbum": the captures of every game in the library. The small pictures come one by one
+/// (`capture_thumb`), as the page scrolls.
+#[tauri::command]
+async fn capture_album(app: AppHandle) -> Result<Vec<captures::AlbumShot>, String> {
+    let ids: Vec<String> = {
+        let state = app.state::<AppState>();
+        let lib = state.library.lock().unwrap();
+        lib.games.iter().filter(|(_, e)| !e.hidden).map(|(id, _)| id.clone()).collect()
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let games: Vec<(String, String)> = ids.into_iter().filter_map(|id| title_of(&state, &id).map(|t| (id, t))).collect();
+        captures::album(&games)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// A game's name, without building its whole page.
+fn title_of(state: &AppState, id: &str) -> Option<String> {
+    let entry = state.library.lock().unwrap().games.get(id).cloned()?;
+    Some(match (entry.kind, catalog::get(id)) {
+        (library::EntryKind::Port, Some(game)) => game.title.to_string(),
+        (library::EntryKind::Emulated, _) => roms::strip_serial(&entry.title?).to_string(),
+        _ => entry.title?,
+    })
+}
+
+#[tauri::command]
+async fn capture_thumb(app: AppHandle, path: String) -> Result<Option<String>, String> {
+    let cache = app.state::<AppState>().community_path.with_file_name("capturas-miniaturas");
+    tauri::async_runtime::spawn_blocking(move || {
+        use base64::Engine;
+        let p = PathBuf::from(&path);
+        if !captures::allowed(&p) {
+            return Err("Arquivo fora das pastas de capturas.".to_string());
+        }
+        Ok(captures::thumbnail(&cache, &p).map(|b| format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(b))))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// A capture in full, for the viewer.
 #[tauri::command]
 async fn capture_picture(path: String) -> Result<String, String> {
@@ -1843,6 +1915,7 @@ async fn install_community_inner(app: &AppHandle, id: &str, repo: &str, asset: O
     let state = app.state::<AppState>();
     let target = state.games_root.join("community").join(id);
     let keep: Vec<String> = COMMUNITY_KEEP.iter().map(|s| s.to_string()).collect();
+    backup_before_update(app, id).await?;
     install::install_release(app, id, &release, &target, &keep).await?;
     saves::restore(&state.pending_root.join(id), &target)?;
     let exes = community::find_executables(&target);
@@ -4863,13 +4936,20 @@ async fn provide_files(app: AppHandle, id: String, path: Option<String>) -> Resu
     Ok(Some(status))
 }
 
-/// "Procurar na pasta Downloads": only when the player clicks, only ROM files, and only an
-/// exact match comes back. The player still confirms before it is handed to the port.
+/// "Procurar a ROM no PC": only when the player clicks, only ROM files, and only an exact match
+/// comes back. Looks in Downloads and in the folders the player already uses for Nintendo 64
+/// games in Emuladores, nowhere else. The player still confirms before the port gets it.
 #[tauri::command]
-async fn find_rom_in_downloads(app: AppHandle, id: String) -> Result<Option<String>, String> {
+async fn find_rom(app: AppHandle, id: String) -> Result<Option<String>, String> {
     let game = game_or_err(&id)?;
-    let downloads = app.path().download_dir().map_err(|_| "Não encontrei a pasta Downloads.".to_string())?;
-    let found = tauri::async_runtime::spawn_blocking(move || files::find_rom(game, &downloads))
+    let mut roots: Vec<PathBuf> = app.path().download_dir().into_iter().collect();
+    {
+        let state = app.state::<AppState>();
+        let st = state.emu.lock().unwrap();
+        roots.push(emu::games_dir(&st.root(), "n64"));
+        roots.extend(st.folders.iter().filter(|f| f.system.as_deref().map_or(true, |s| s == "n64")).map(|f| PathBuf::from(&f.path)));
+    }
+    let found = tauri::async_runtime::spawn_blocking(move || files::find_rom_in(game, &roots))
         .await
         .map_err(|e| e.to_string())?;
     Ok(found.map(|p| p.display().to_string()))
@@ -4879,6 +4959,9 @@ async fn find_rom_in_downloads(app: AppHandle, id: String) -> Result<Option<Stri
 fn play(app: AppHandle, id: String, tv: Option<bool>, pad: Option<String>) -> Result<(), String> {
     let state = app.state::<AppState>();
     let v = view_any(&state, &id)?;
+    if let Some(drive) = &v.drive_off {
+        return Err(drive_off_text(drive));
+    }
     match v.status {
         "ready" => {}
         "needs_copy" => return Err("Escolha a sua cópia do jogo na página do port (Sua cópia do jogo).".into()),
@@ -5026,18 +5109,40 @@ fn clear_input(app: AppHandle, id: String, input: String) -> Result<GameView, St
     view_any(&state, &id)
 }
 
+/// "Fechar jogo": asks the game to close, as the X of its window does, so it can save. True:
+/// it closed. False: it is still open, and the page offers `force`, which ends it at once.
 #[tauri::command]
-fn stop_game(app: AppHandle, id: String) -> Result<(), String> {
-    let entry = app.state::<AppState>().library.lock().unwrap().games.get(&id).cloned().ok_or("Jogo fora da biblioteca.")?;
-    let name = program_of(&id, &entry).and_then(|x| play::exe_name(&x));
-    // Marked first: the watcher may see the game end before stop returns.
-    app.state::<AppState>().sessions.lock().unwrap().mark_stopped(&id);
-    let pid = app.state::<AppState>().sessions.lock().unwrap().pids.get(&id).copied();
-    if let Some(pid) = pid {
-        play::stop_emulated(pid);
-        return Ok(());
-    }
-    play::stop(Path::new(&entry.install_dir), name.as_deref()).map(|_| ())
+async fn stop_game(app: AppHandle, id: String, force: Option<bool>) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let entry = state.library.lock().unwrap().games.get(&id).cloned().ok_or("Jogo fora da biblioteca.")?;
+        let name = program_of(&id, &entry).and_then(|x| play::exe_name(&x));
+        let dir = PathBuf::from(&entry.install_dir);
+        let pid = {
+            let mut s = state.sessions.lock().unwrap();
+            // Marked first: the watcher may see the game end before this returns.
+            s.mark_stopped(&id);
+            s.pids.get(&id).copied()
+        };
+        if !force.unwrap_or(false) {
+            match play::ask_to_close(&dir, name.as_deref(), pid) {
+                play::Closing::Closed => return Ok(true),
+                play::Closing::StillOpen => {
+                    state.sessions.lock().unwrap().unmark_stopped(&id);
+                    return Ok(false);
+                }
+                // Nothing to ask: the player already agreed to close it.
+                play::Closing::NoWindow => {}
+            }
+        }
+        match pid {
+            Some(pid) => play::stop_emulated(pid),
+            None => play::stop(&dir, name.as_deref())?,
+        };
+        Ok(true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // ---- "O jogo fechou com erro" (diagnose.rs) ----
@@ -6007,7 +6112,7 @@ pub fn run() {
             add_existing,
             install_game,
             provide_files,
-            find_rom_in_downloads,
+            find_rom,
             set_api_keys,
             set_github_token,
             add_to_steam,
@@ -6148,6 +6253,8 @@ pub fn run() {
             port_facts,
             saved_port_facts,
             game_captures,
+            capture_album,
+            capture_thumb,
             capture_picture,
             open_capture,
             take_pending_open,

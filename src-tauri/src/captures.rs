@@ -11,6 +11,8 @@ use std::time::UNIX_EPOCH;
 
 /// The newest ones of a game; enough for a page.
 const MAX: usize = 120;
+/// The newest ones of every game, in the album.
+const MAX_ALBUM: usize = 600;
 const THUMB_WIDTH: u32 = 480;
 /// A picture bigger than this is not opened (a capture is a few MB at most).
 const MAX_PICTURE: u64 = 40 * 1024 * 1024;
@@ -145,6 +147,71 @@ pub fn list(title: &str, steam_app: Option<u32>) -> Vec<Capture> {
     out
 }
 
+/// The game a capture's name belongs to, out of `games` (id, title): the same name first, else
+/// the longest title that fits ("God of War III Remastered" before "God of War III").
+fn owner<'a>(games: &'a [(String, String)], name: &str) -> Option<&'a (String, String)> {
+    let want = words(name);
+    games.iter().find(|(_, t)| !want.is_empty() && words(t) == want).or_else(|| {
+        games.iter().filter(|(_, t)| same_game(t, name)).max_by_key(|(_, t)| t.chars().count())
+    })
+}
+
+/// A capture in the album, with its game.
+#[derive(Serialize, Clone, Debug)]
+pub struct AlbumShot {
+    #[serde(flatten)]
+    pub capture: Capture,
+    pub game: String,
+    pub title: String,
+}
+
+/// The newest captures of every game in `games` (id, title), newest first. Whatever belongs to
+/// no game of the library stays out: the Videos folder also holds the player's own videos.
+pub fn album(games: &[(String, String)]) -> Vec<AlbumShot> {
+    let mut out = Vec::new();
+    let mut add = |found: Vec<Capture>, game: &(String, String)| {
+        out.extend(found.into_iter().map(|capture| AlbumShot { capture, game: game.0.clone(), title: game.1.clone() }));
+    };
+    if let Some(accounts) = crate::steam::steam_root().and_then(|r| std::fs::read_dir(r.join("userdata")).ok()) {
+        for a in accounts.flatten() {
+            for game in games {
+                let Some(app) = crate::steam_ach::app_of(&game.0) else { continue };
+                let mut found = Vec::new();
+                take(&a.path().join("760").join("remote").join(app.to_string()).join("screenshots"), "Steam", &|_| true, &mut found);
+                add(found, game);
+            }
+        }
+    }
+    if let Some(videos) = videos_dir() {
+        let mut clips = Vec::new();
+        take(&videos.join("Captures"), "Xbox Game Bar", &|_| true, &mut clips);
+        for c in clips {
+            let stem = Path::new(&c.path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            if let Some(game) = owner(games, &gamebar_title(&stem)) {
+                add(vec![c], game);
+            }
+        }
+        for base in [videos.join("NVIDIA"), videos.clone()] {
+            let Ok(read) = std::fs::read_dir(&base) else { continue };
+            for e in read.flatten() {
+                let name = e.file_name().to_string_lossy().to_string();
+                if name.eq_ignore_ascii_case("Captures") || name.eq_ignore_ascii_case("NVIDIA") || !e.path().is_dir() {
+                    continue;
+                }
+                if let Some(game) = owner(games, &name) {
+                    let mut found = Vec::new();
+                    take(&e.path(), "NVIDIA", &|_| true, &mut found);
+                    add(found, game);
+                }
+            }
+        }
+    }
+    out.sort_by(|a, b| b.capture.taken.cmp(&a.capture.taken).then_with(|| a.capture.path.cmp(&b.capture.path)));
+    out.dedup_by(|a, b| a.capture.path == b.capture.path);
+    out.truncate(MAX_ALBUM);
+    out
+}
+
 /// Only files inside the folders above are read or opened by the page.
 pub fn allowed(path: &Path) -> bool {
     if kind(path).is_none() {
@@ -209,6 +276,21 @@ mod tests {
         assert!(same_game("God of War III", "God of War III Remastered"));
         assert!(!same_game("Ori", "Origin"));
         assert!(!same_game("", "x"));
+    }
+
+    #[test]
+    fn each_capture_goes_to_the_closest_game() {
+        let games: Vec<(String, String)> = [("a", "God of War III"), ("b", "God of War III Remastered"), ("c", "Hades")]
+            .iter()
+            .map(|(i, t)| (i.to_string(), t.to_string()))
+            .collect();
+        let id = |n: &str| owner(&games, n).map(|g| g.0.as_str());
+        assert_eq!(id("God of War III"), Some("a"));
+        assert_eq!(id("God of War III Remastered"), Some("b"));
+        assert_eq!(id("Hades"), Some("c"));
+        assert_eq!(id("Hades II"), None);
+        assert_eq!(id("Aniversário da família"), None);
+        assert_eq!(id(""), None);
     }
 
     #[test]

@@ -49,6 +49,19 @@ pub fn find_rom(game: &GameDef, root: &Path) -> Option<PathBuf> {
     }
 }
 
+/// The same search in several folders, in order; a folder given twice is read once.
+pub fn find_rom_in(game: &GameDef, roots: &[PathBuf]) -> Option<PathBuf> {
+    let mut seen: Vec<String> = Vec::new();
+    roots.iter().find_map(|r| {
+        let key = r.to_string_lossy().trim_end_matches(['\\', '/']).to_lowercase();
+        if seen.contains(&key) {
+            return None;
+        }
+        seen.push(key);
+        find_rom(game, r)
+    })
+}
+
 /// The player picked `path`: check it and, when it is right, hand it to the port.
 pub fn provide(game: &GameDef, install_dir: &Path, path: &Path) -> FilesStatus {
     match &game.files {

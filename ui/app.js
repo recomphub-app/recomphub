@@ -24,6 +24,9 @@ const STATUS_TEXT = {
 
 const IN_GAME = ['starting', 'running'];
 
+// A game on a disk that is unplugged is not gone: that is what its card and page say.
+const statusText = (g) => (g.drive_off ? 'Disco desconectado' : STATUS_TEXT[g.status] || '');
+
 function sessionLength(g) {
   if (!g.session_started) return '';
   return playTime(Math.floor(Date.now() / 1000) - g.session_started).toLowerCase();
@@ -323,7 +326,7 @@ document.addEventListener('click', (e) => {
 // The card read aloud: the game, where it runs, what state it is in.
 function cardLabel(g) {
   const where = g.kind === 'port' ? `port de ${g.family}` : g.family || 'PC';
-  return `${g.title}, ${where}, ${g.update_available ? 'atualização disponível' : STATUS_TEXT[g.status] || ''}`;
+  return `${g.title}, ${where}, ${g.update_available ? 'atualização disponível' : statusText(g)}`;
 }
 
 // What is said under a case: only what matters right now. The rest is on the back.
@@ -331,7 +334,7 @@ function shelfLine(g) {
   if (g.status === 'running') return ['live', `Jogando há ${sessionLength(g)}`];
   if (!g.in_library) return ['', `Port ${esc(g.port_name)}`];
   if (g.update_available) return ['live', 'Atualização disponível'];
-  if (g.status !== 'ready') return ['warn', STATUS_TEXT[g.status] || ''];
+  if (g.status !== 'ready') return ['warn', statusText(g)];
   return ['', `${g.hidden ? 'Oculto · ' : ''}${g.total_seconds ? playTime(g.total_seconds) : 'Ainda não jogado'}`];
 }
 
@@ -350,7 +353,7 @@ function chips(g) {
   let html = g.favorite ? '<span class="chip fav" title="Favorito">★</span>' : '';
   html += `<span class="chip family">${esc(g.family)}</span>`;
   if (g.hidden) html += '<span class="chip family">Oculto</span>';
-  html += `<span class="chip ${g.status}">${STATUS_TEXT[g.status]}</span>`;
+  html += `<span class="chip ${g.status}">${statusText(g)}</span>`;
   if (g.update_available) html += `<span class="chip update">Atualização</span>`;
   return html;
 }
@@ -792,7 +795,7 @@ function renderGrid() {
   $('#grid').onmouseleave = () => setFocusArt(null);
 }
 
-const downloadsFound = {};   // id -> 'searching' | 'none' | path found in Downloads
+const downloadsFound = {};   // id -> 'searching' | 'none' | path found (Downloads and the Nintendo 64 folders)
 
 function dropZone(g) {
   const what = g.files_kind === 'folder' ? 'a pasta do dump' : 'o arquivo da ROM';
@@ -803,9 +806,9 @@ function dropZone(g) {
 function downloadsBox(g) {
   if (g.files_kind !== 'file') return '';
   const found = downloadsFound[g.id];
-  if (found === 'searching') return '<p class="muted">Procurando na pasta Downloads…</p>';
+  if (found === 'searching') return '<p class="muted">Procurando em Downloads e nas suas pastas de jogos de Nintendo 64…</p>';
   if (found === 'none') {
-    return '<p class="muted">Nenhuma ROM que sirva para este port na pasta Downloads (nem nas pastas logo abaixo dela).</p>';
+    return '<p class="muted">Nenhuma ROM que sirva para este port em Downloads nem nas suas pastas de jogos de Nintendo 64. Se ela está em outro lugar, escolha o arquivo.</p>';
   }
   if (found) {
     return `
@@ -825,7 +828,7 @@ function filesBox(g) {
   const files = picked && !picked.ok ? picked : g.files;
   const label = g.files_kind === 'folder' ? 'Escolher a pasta do dump' : 'Escolher a ROM';
   const searchBtn = g.files_kind === 'file' && !downloadsFound[g.id]
-    ? '<button class="ghost" data-act="find-downloads">Procurar na pasta Downloads</button>' : '';
+    ? '<button class="ghost" data-act="find-downloads">Procurar a ROM no PC</button>' : '';
   if (files && files.ok) {
     return `
       <div class="box ok">
@@ -962,6 +965,35 @@ function askDanger({ title, html, ok, wait = 2 }) {
   });
 }
 
+// "Fechar jogo": the game is asked to close, as the X of its window does, so it can save. Only
+// when it stays open is forcing offered, and only a second yes does it.
+const closingGames = new Set();
+
+async function closeGame(g) {
+  if (closingGames.has(g.id)) return;
+  if (!confirm(`Fechar ${g.title}? Salve no jogo antes: o que não foi salvo pode se perder.`)) return;
+  closingGames.add(g.id);
+  render();
+  let closed = true;
+  try {
+    closed = await invoke('stop_game', { id: g.id, force: false });
+  } catch (e) {
+    toast(String(e), true);
+  }
+  closingGames.delete(g.id);
+  render();
+  if (closed) return;
+  const force = await askDanger({
+    title: `${esc(g.title)} ainda está aberto`,
+    ok: 'Forçar',
+    html: `
+      <p>O Shelfport pediu para o jogo fechar e esperou 10 segundos. Ele pode estar salvando, ou perguntando algo na tela.</p>
+      <p>Forçar fecha na hora, sem esperar. <b>Um save no meio da gravação pode se perder.</b></p>`,
+  });
+  if (force) await call('stop_game', { id: g.id, force: true });
+  else await call('play', { id: g.id });
+}
+
 // "Desinstalar": first what goes (the folder, files, size), then the whole folder is erased.
 async function uninstallGame(g) {
   let info;
@@ -1000,7 +1032,7 @@ function playRow(g, what) {
     return `
       <div class="row">
         <button class="primary play" disabled>${g.status === 'running' ? `Jogando há ${sessionLength(g)}` : 'Abrindo…'}</button>
-        ${g.status === 'running' ? '<button data-act="play">Mostrar o jogo</button><button class="danger" data-act="stop">Fechar jogo</button>' : ''}
+        ${g.status === 'running' ? '<button data-act="play">Mostrar o jogo</button><button class="danger" data-act="stop"' + (closingGames.has(g.id) ? ' disabled>Fechando…' : '>Fechar jogo') + '</button>' : ''}
       </div>
       <p class="muted">O tempo é contado enquanto ${what} estiver aberto e salvo a cada 30 segundos.</p>`;
   }
@@ -1160,8 +1192,19 @@ async function decoratePlayers(g) {
   look();
 }
 
+function driveOffBox(g) {
+  if (!g.drive_off) return '';
+  return `
+    <div class="box warn">
+      <h3>O disco ${esc(g.drive_off)} não está conectado</h3>
+      <p>Este jogo está em <code>${esc(g.install_dir)}</code>. Ligue o disco e ele volta como estava, sem instalar de novo.
+        O tempo de jogo, a capa e os backups continuam guardados.</p>
+      <div class="row"><button class="primary" data-act="drive-again">Verificar de novo</button></div>
+    </div>`;
+}
+
 function renderPcDetail(g) {
-  const missing = g.status === 'missing' ? `
+  const missing = g.drive_off ? driveOffBox(g) : g.status === 'missing' ? `
     <div class="box bad">
       <h3>${g.kind === 'emulated' ? 'Arquivo do jogo não encontrado' : 'Programa não encontrado'}</h3>
       <p>O Shelfport não achou mais ${esc(g.install_dir)}. Se você moveu o jogo, ${g.kind === 'emulated' ? 'use Procurar jogos em Emuladores' : 'remova-o da biblioteca e adicione de novo'}.</p>
@@ -3808,6 +3851,7 @@ function renderSettings() {
 function renderDetail() {
   if (openId === '__covers') return renderCovers();
   if (openId === '__settings') return renderSettings();
+  if (openId === '__album') return renderAlbum();
   if (openId === '__stats') return renderStats();
   if (openId === '__profiles') return renderProfiles();
   if (openId === '__emu') return renderEmulators();
@@ -3893,14 +3937,14 @@ function renderPortDetail(g) {
   if (g.status === 'installing') {
     main = progressBox(g);
   } else if (g.status === 'not_installed') {
-    main = lostFilesBox(g) + pcCheckBox(g, 'bad') + `
+    main = driveOffBox(g) + lostFilesBox(g) + pcCheckBox(g, 'bad') + `
       <div class="box">
-        <h3>Instalar</h3>
+        <h3>${g.drive_off ? 'Instalar de novo, neste PC' : 'Instalar'}</h3>
         <p>O Shelfport baixa a versão mais recente do port na página oficial do projeto${latest ? ` (${esc(latest)})` : ''} e depois pede os arquivos da sua cópia.</p>
         <p class="muted">Requisitos: ${esc(g.requirements)}</p>
         ${g.pending_saves ? '<p><b>Seus saves da instalação anterior estão guardados</b> e voltam para o lugar quando você instalar.</p>' : ''}
         <div class="row">
-          <button class="primary" data-act="install">Instalar</button>
+          <button class="${g.drive_off ? 'ghost' : 'primary'}" data-act="install">Instalar</button>
           <button class="ghost" data-act="add">Já tenho instalado: escolher a pasta</button>
         </div>
       </div>
@@ -4209,6 +4253,10 @@ async function act(action, g, el) {
       }, was);
       break;
     }
+    case 'album':
+      albumGame = '';
+      await openAlbum();
+      break;
     case 'emulators':
       await openEmulators();
       break;
@@ -4277,7 +4325,7 @@ async function act(action, g, el) {
       render();
       let found = null;
       try {
-        found = await invoke('find_rom_in_downloads', { id: g.id });
+        found = await invoke('find_rom', { id: g.id });
       } catch (e) {
         toast(String(e), true);
       }
@@ -4390,8 +4438,11 @@ async function act(action, g, el) {
       setGame(await call('get_game', { id: g.id }));
       break;
     case 'stop':
-      if (!confirm(`Fechar ${g.title}? O progresso que não foi salvo no jogo será perdido.`)) break;
-      await call('stop_game', { id: g.id });
+      await closeGame(g);
+      break;
+    case 'drive-again':
+      await refresh();
+      if ((games.find((x) => x.id === g.id) || {}).drive_off) toast(`O disco ${g.drive_off} ainda não apareceu no Windows.`, true);
       break;
     case 'saves':
       await call('open_saves', { id: g.id });
@@ -5073,6 +5124,7 @@ $('#btn-add').addEventListener('click', addExisting);
 $('#btn-add-pc').addEventListener('click', addPcGame);
 $('#btn-stores').addEventListener('click', () => importStores(true));
 $('#btn-covers').addEventListener('click', openCovers);
+$('#btn-album').addEventListener('click', openAlbum);
 $('#btn-backup').addEventListener('click', backupSaves);
 document.querySelectorAll('#tabs button[data-tab]').forEach((b) => b.addEventListener('click', () => {
   tab = b.dataset.tab;
@@ -6390,7 +6442,7 @@ async function tvOk() {
     return;
   }
   if (g.status !== 'ready') {
-    toast(`${g.title}: ${STATUS_TEXT[g.status]}. Aperte ${padKind !== null ? padName('y') : 'I'} para ver os detalhes.`, true);
+    toast(`${g.title}: ${statusText(g)}. Aperte ${padKind !== null ? padName('y') : 'I'} para ver os detalhes.`, true);
     return;
   }
   try {
@@ -9299,7 +9351,89 @@ function capturesBox(g) {
           <span class="shot-meta">${c.video ? 'Vídeo · ' : ''}${esc(new Date(c.taken * 1000).toLocaleDateString('pt-BR'))}</span>
         </button>`).join('')}</div>
       <p class="muted">Os vídeos abrem no player do Windows.</p>
+      <div class="row"><button class="ghost" data-act="album">Ver as capturas de todos os jogos</button></div>
     </div>`;
+}
+
+// ---- Álbum: the captures of every game together. The small pictures are asked for one by one,
+// when they come near the screen. ----
+
+let albumAll = null;         // null while searching | [capture with game and title]
+let albumGame = '';          // only this game, or every one
+const albumThumbs = {};      // path -> data URL
+let albumWatch = null;
+
+async function openAlbum() {
+  openId = '__album';
+  albumAll = null;
+  render();
+  window.scrollTo(0, 0);
+  try {
+    albumAll = (await invoke('capture_album')) || [];
+  } catch (e) {
+    albumAll = [];
+    toast(String(e), true);
+  }
+  if (!albumAll.some((c) => c.game === albumGame)) albumGame = '';
+  if (openId === '__album') render();
+}
+
+function renderAlbum() {
+  // The viewer (shotOpen) walks this list, so it holds what the page shows.
+  const list = (albumAll || []).filter((c) => !albumGame || c.game === albumGame);
+  capturesCache.__album = list;
+  const names = new Map((albumAll || []).map((c) => [c.game, c.title]));
+  const month = (c) => { const d = new Date(c.taken * 1000); return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+  let last = '';
+  const shots = list.map((c, i) => {
+    const m = month(c);
+    const head = m === last ? '' : `${last ? '</div>' : ''}<h3 class="album-month">${m}</h3><div class="shots">`;
+    last = m;
+    const when = new Date(c.taken * 1000);
+    return `${head}<button class="shot${c.video ? ' clip' : ''}" data-shot="${i}" title="${esc(c.source)} · ${esc(when.toLocaleString('pt-BR'))}">
+      ${c.video ? '<span class="shot-play" aria-hidden="true"></span>' : `<img alt="" ${albumThumbs[c.path] ? `src="${albumThumbs[c.path]}"` : `data-thumb="${esc(c.path)}"`}>`}
+      <span class="shot-meta"><b translate="no">${esc(c.title)}</b><br>${c.video ? 'Vídeo · ' : ''}${esc(when.toLocaleDateString('pt-BR'))}</span>
+    </button>`;
+  }).join('');
+  let body = '<p class="muted">Procurando…</p>';
+  if (albumAll && !albumAll.length) {
+    body = '<p>Nenhuma captura dos jogos da sua biblioteca ainda. Durante o jogo, aperte <b>F12</b> na Steam ou <b>Win + Alt + PrtScn</b> no Windows.</p>';
+  } else if (albumAll) {
+    body = `
+      <div class="row album-filter">
+        <label for="album-game">Jogo</label>
+        <select id="album-game"><option value="">Todos os jogos</option>${[...names].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+          .map(([id, t]) => `<option value="${esc(id)}" ${id === albumGame ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <span class="muted">${list.filter((c) => !c.video).length} foto(s) · ${list.filter((c) => c.video).length} vídeo(s)</span>
+      </div>
+      ${shots}</div>`;
+  }
+  $('#detail').innerHTML = `
+    <button class="ghost back" data-act="back">← Biblioteca</button>
+    <div class="album-page">
+      <h2>Álbum</h2>
+      <p class="muted">As capturas dos jogos da sua biblioteca que já estão no PC: da Steam, do Xbox Game Bar (Win + Alt + PrtScn) e do app
+        da NVIDIA. O Shelfport só lê, não grava nada nessas pastas.</p>
+      ${body}
+    </div>`;
+  document.querySelectorAll('#detail [data-act]').forEach((el) =>
+    el.addEventListener('click', () => act(el.dataset.act, null, el)));
+  const pick = $('#album-game');
+  if (pick) pick.addEventListener('change', () => { albumGame = pick.value; render(); $('#album-game').focus(); });
+  if (albumWatch) albumWatch.disconnect();
+  albumWatch = new IntersectionObserver((seen) => seen.filter((x) => x.isIntersecting).forEach((x) => {
+    const img = x.target;
+    albumWatch.unobserve(img);
+    const path = img.dataset.thumb;
+    invoke('capture_thumb', { path }).then((url) => {
+      if (!url) return;
+      albumThumbs[path] = url;
+      img.src = url;
+      const c = list.find((y) => y.path === path);
+      if (c) c.thumb = url;
+    }).catch(() => {});
+  }), { rootMargin: '400px' });
+  document.querySelectorAll('#detail [data-thumb]').forEach((img) => albumWatch.observe(img));
 }
 
 async function shotOpen(id, i) {
@@ -9336,7 +9470,7 @@ function shotPaint() {
   el.innerHTML = `
     <img src="${shotView.url}" alt="">
     <div class="shot-bar">
-      <span>${shotView.i + 1} de ${list.length} · ${esc(c.source)} · ${esc(new Date(c.taken * 1000).toLocaleString('pt-BR'))}</span>
+      <span>${shotView.i + 1} de ${list.length} · ${c.title ? `${esc(c.title)} · ` : ''}${esc(c.source)} · ${esc(new Date(c.taken * 1000).toLocaleString('pt-BR'))}</span>
       <span class="grow"></span>
       <button class="ghost small" data-sv="prev">Anterior</button>
       <button class="ghost small" data-sv="next">Próxima</button>
@@ -9386,6 +9520,7 @@ function palPlaces() {
     ['Instalar ports', 'Página', () => goNav('discover')],
     ['Comunidade', 'Página', () => goNav('community')],
     ['Estatísticas e retrospectiva', 'Página', () => goNav('stats')],
+    ['Álbum de capturas', 'Página', () => moveTo(openAlbum)],
     ...(profiles && profiles.active && profiles.active.gamer_profile ? [['Your Gamer Profile', 'Abrir no navegador', () => call('open_gamer_profile')]] : []),
     ['Modo TV', 'Abrir', () => tvOpen()],
     ['Trocar de perfil', 'Abrir', () => openProfiles()],
