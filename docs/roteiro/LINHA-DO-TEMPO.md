@@ -2,25 +2,28 @@
 
 Mantida pelo agente `roteirista`. Só fatos com prova: commit curto, release (`gh release view vX`) ou
 documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdível).
-Última revisão: 16/12/2026 (até o commit `922a876`, v0.68.0).
+Última revisão: 20/12/2026 (até o commit `b82cd26`, v0.70.0).
 
-## Números de referência (16/12/2026, conferir antes de gravar)
+## Números de referência (20/12/2026, conferir antes de gravar)
 
 | O quê | Valor | Prova |
 |---|---|---|
-| Período | 19/10/2026 a 16/12/2026 (59 dias) | `git log` |
-| Commits | 164 | `git log --oneline \| wc -l` |
-| Versões | 0.1 a 0.67 (a 0.36–0.39 não existem: da 0.35.1 pulou para a 0.40.0) | `git log` |
-| Releases no GitHub | 13 (da 0.18.0 à 0.68.0) | `gh release list` |
+| Período | 19/10/2026 a 20/12/2026 (63 dias, contando o primeiro e o último) | `git log` |
+| Commits | 183 no `main`, 187 com os quatro da 0.70 (muda quando ela for juntada) | `git rev-list --count` |
+| Versões | 0.1 a 0.70 (a 0.36–0.39 não existem: da 0.35.1 pulou para a 0.40.0) | `git log` |
+| Releases no GitHub | 14, da 0.18.0 à 0.69.0; 15 com a 0.70.0, que estava sendo publicada nesta revisão **[conferir]** | `gh release list` |
 | Nomes | 3: RecompHUB, Black Flag, Shelfport | decisões 63 e 100 |
 | Ícones do programa | 6 versões do `app-icon.png` | `git log -- app-icon.png` |
-| Downloads somados | 38 | `gh api .../releases` (soma dos assets) |
-| Estrelas | 0 | `gh api repos/recomphub-app/recomphub` |
-| Testes automáticos | 144 | README |
+| Downloads somados | 42 (eram ~19 em 01/12 e 38 em 16/12) **[conferir]** | `gh api .../releases` (soma dos assets) |
+| Estrelas | 0 **[conferir]** | `gh api repos/recomphub-app/recomphub` |
+| Visitas ao repositório em 14 dias | 2, de 2 pessoas (eram 4, de 3 pessoas, em 01/12) **[conferir]** | `gh api .../traffic/views` |
+| Testes automáticos | 177 | CI de `b82cd26` ("177 passed") |
 | Emuladores / consoles | 16 / 24 | release v0.48.0, README |
 | Ports verificados | 5 (God of War III, Banjo-Kazooie, Majora's Mask, Donkey Kong 64, Harvest Moon 64) | README |
-| Jogos no site | ~600 | `f295f8a` |
-| Dicionário do inglês | 1.790 entradas, sem mexer nas 7 mil linhas do `app.js` | decisão 100 |
+| Jogos no site | ~600 na estreia da vitrine (26/11) | `f295f8a` |
+| Projetos na Comunidade | ~2.000, pelo texto do site **[conferir]** | `site/index.html` |
+| Dicionário do inglês | 1.790 entradas na 0.64, sem mexer nas 7 mil linhas que o `app.js` tinha | decisão 100 |
+| Agentes do projeto | 7 | `.claude/agents/` |
 
 ## Fase 1: RecompHUB, a primeira noite (19 e 20/10/2026)
 
@@ -66,6 +69,7 @@ documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdí
 | 26/10 | 0.48 | **Logo novo: a bandeira dourada com uma caveira cujos olhos são o direcional e os quatro botões de um controle.** Ideias geradas na OpenArt, redesenhado em vetor "sem a cara de IA" | Pedido do Gustavo | `0066b14`, decisão 81 | 3 |
 | 26/10 | site | Site novo em quatro abas, preto e dourado: "A sua estante de jogos, com cara de console." Capturas com uma biblioteca de demonstração (jogos e capas fictícios: Maré Negra, Coroa de Ferro...) | | `6d2d7d5` | 3 |
 | 26/10 | 0.48 publicada | Release "Black Flag 0.48.0" junta da 0.26 à 0.47 | | release v0.48.0 | 1 |
+| 26/10 | site | **Capas de jogos no site, contra a regra que o próprio projeto tinha.** Escolha do Gustavo, sabendo do risco de pedido de remoção; cada imagem tem crédito e sai a pedido do dono | Para o site ficar como o recomplauncher.com, que faz o mesmo | `df1aab9`, decisão 86 | 2 |
 | 26/10 | 0.49–0.51 | Testar controle (bateria, analógicos), atualizar pelo próprio programa (confere sha256), Instalar ports como vitrine; site com uma página por port | | `5d69fe1`, `aa3ca35`, `fc35abb`, `b1f6bbb` | 1 |
 | 27/10 | 0.52 | Ideias do Selene: aba Capturas por jogo, Surpreenda-me, busca pelo controle. Bug: Hades e Hades II misturavam as capturas | | `4d85010`, `cf7176f` | 1 |
 
@@ -90,13 +94,13 @@ documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdí
 | 01/12 | diagnóstico | Relatório com o Codex (cada um escreveu sem ver o outro, depois debate): **0 estrelas, ~19 downloads, 4 visitas em 14 dias** (3 pessoas). "Falta de recurso não é o problema": falta alguém de fora achar, confiar e entender | | IDEIAS_E_DIVULGACAO.md | 3 |
 | 01/12 | três avisos | (1) o nome colide com o remake Assassin's Creed Black Flag Resynced, de 2026, e a bandeira pirata sugere pirataria; (2) a comunidade de recomp rejeita projetos feitos com IA; (3) o aviso do SmartScreen | | IDEIAS_E_DIVULGACAO.md | 3 |
 | 01/12 | README | README novo em inglês e português, com o uso de IA declarado logo de cara | Os dois concordaram: declarar, não discutir, não postar onde a IA é recusada | `8be77b5`, README | 2 |
-| 01/12 | 0.63 publicada | Atalho para o Your Gamer Profile; só um link, porque os termos do site proíbem acesso automatizado | | `8651c27`, decisão 99, release v0.63.0 | 1 |
+| 01/12 | 0.63 publicada | Atalho para o Your Gamer Profile; só um link, porque os termos do site proíbem acesso automatizado. O caminho que usaria o cookie da conta do jogador foi recusado | | `8651c27`, decisão 99, release v0.63.0 | 1 |
 | 01/12 22:23 | 0.64 | **Black Flag vira Shelfport.** Portshelf foi a primeira ideia, mas dois projetos de ports no GitHub já usavam o nome; Shelfport não tinha nenhum resultado. O instalador remove o Black Flag e mantém tudo; atalhos e Steam passam a abrir o programa novo. **Interface em inglês** | Nome e público de fora | `a6ccd63`, decisão 100, release v0.64.0 | 3 |
 | 01/12 22:48 a 23:13 | 0.64.1 | **Logo novo em três passos na mesma noite:** duas caixas numa estante; a vitrine (escolhida pelo Gustavo entre quatro caminhos: estojo com disco, caixa em pé, vitrine, caixa com S); o bichinho de pixel (um cartucho com olhos) na capa. A 1ª versão do bichinho lembrava demais um alienígena de fliperama famoso e foi trocada | Pedido do Gustavo | `687c141`, `75a2ae3`, `a479a84`, decisão 101 | 3 |
 | 01/12 | assinatura | Política de assinatura pronta para a SignPath; o Gustavo decidiu ficar sem assinatura por enquanto | | `c0690e0`, HANDOFF | 1 |
 | 02/12 | 0.65 | Cada aba de emulador com biblioteca própria: 5 formatos, fundo desenhado na cor dele. Pesquisa do Codex, crítica do Gemini. A ideia de copiar a estética de um console foi recusada (marca) | | `4d2a6b5`, decisão 102 | 2 |
 
-## Fase 6: cara de console e uma equipe de agentes (14 a 16/12/2026)
+## Fase 6: cara de console e uma equipe de agentes (14 a 20/12/2026)
 
 | Data | Versão | O que mudou | Por quê | Prova | Nota |
 |---|---|---|---|---|---|
@@ -104,7 +108,7 @@ documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdí
 | 14/12 | 0.66 | **Tela Início com cara de console:** a arte do jogo em foco ocupa a janela, Jogar dourado, os 10 últimos numa fileira | "o modo janela mais parecido com videogame", "requinte" (Gustavo) | `1c70700`, decisão 103 | 3 |
 | 14/12 | agentes | Agentes do projeto em `.claude/agents`: pesquisador-recomp, designer, verificador, publicador; depois site e divulgador; em 16/12, o roteirista (este roteiro) | | `f91e50d`, `8d949c2`, `.claude/agents/` | 2 |
 | 14/12 | site | Site em página única que "se conta rolando": "Seus jogos. Uma estante." | Inspirado em páginas de produto, nada copiado | `0cd6951`, decisão 105 | 3 |
-| 15/12 | 0.67 | Biblioteca mais enxuta (uma aba Jogos de PC; "SLUS_216.78.DBZ BT3" vira "DBZ BT3"); Modo TV com a arte em tela cheia e troca de jogo animada | | `8d949c2`, `3fcfab5`, release v0.67.0 | 2 |
+| 15/12 | 0.67 | Biblioteca mais enxuta (as abas Steam, Epic e GOG, criadas na 0.35, viram uma só, Jogos de PC; "SLUS_216.78.DBZ BT3" vira "DBZ BT3"); Modo TV com a arte em tela cheia e troca de jogo animada | | `8d949c2`, `3fcfab5`, release v0.67.0 | 2 |
 | 16/12 | 0.68 | **Primeira "rodada de ideias" entre agentes.** O designer e o pesquisador-recomp propõem em dupla, o agente técnico confere a viabilidade; o publicador foi apagado (agora são 7 agentes). As ideias ficam num quadro com a decisão do Gustavo. Ele aprovou o top 5 | Em vez de uma ideia solta por vez, uma rodada com quadro e decisão registrada | `docs/ideias/QUADRO.md`, `.claude/agents/` | 3 |
 | 16/12 | 0.68 | **O bug que só o técnico achou:** escolher a placa de vídeo de um jogo sobrescrevia a configuração de gráficos do Windows e apagava o Auto HDR e as "Otimizações para jogos em janela". O Codex confirmou; corrigido na mesma versão | Correção, não ideia | `docs/ideias/QUADRO.md` (T1), `a5d6a0e`, release v0.68.0 | 3 |
 | 16/12 | 0.68 | **Página do jogo em palco:** arte em tela cheia, caixa à esquerda, Jogar igual ao da tela inicial, e cartões (onde você parou, conquista mais perto, último backup, mods, capturas) | Ideia D-C do designer | `f7d39b4`, decisão 111, release v0.68.0 | 3 |
@@ -116,15 +120,31 @@ documento. **Nota** = quanto rende em vídeo (0 nada, 1 pouco, 2 bom, 3 imperdí
 | 16/12 | 0.68 publicada | Release v0.68.0, notas em português e inglês | | release v0.68.0 (`gh release view v0.68.0`) | 1 |
 | 16/12 | site | Capítulo Emuladores ("Instala. Prepara. Joga."): cinco capturas novas (`emu-instala`, `emu-pronto`, `emu-falta`, `emu-estante`, `emu-estante-m`). As fotos de "Sua cópia" e "Antes de jogar" foram regravadas sem a pasta do PC (um caminho com nome de usuário aparecia) | Achado do próprio roteirista | `4256097`, `3ece048`, `docs/SITE-CAPTURAS.md` | 2 |
 | 16/12 | site | Capítulo Conquistas com o aviso de verdade; vitrine nova (Descobrir, Todos os jogos, Novidades, página de jogo) | | `75666e1`, `72173db` | 1 |
+| 12 a 16/12 | bastidor | **A recusa que mudou um recurso.** Em 12/12 a equipe do Zelda64Recomp fechou um pedido sobre um padrão de launcher e disse não querer um feito com IA. Por isso o "Contar como foi" nunca aponta para o GitHub dos ports, só para o do Shelfport | Respeitar quem não pediu relatos | decisão 110, `docs/ideias/2026-12-16/recomp.md` | 2 |
+| 17 e 18/12 | site | **Oito ideias no site:** mini estante para testar com teclado ou controle, página principal em inglês, kit de imprensa, capa que viaja até a página do jogo, prints que ampliam, capítulo Baixar com SHA-256, "Feito por" com os autores dos ports, números ao vivo | | `48ca50a` a `2705d30`, `e201e84` | 2 |
+| 17/12 | site | **O contador que se esconde:** os downloads só aparecem a partir de 1.000 e as estrelas a partir de 50. No dia eram 39 e 0, então a linha ficou escondida | | `86a7c88` | 3 |
+| 17/12 | site | Nas Perguntas, "E o Playnite ou o LaunchBox?": o site diz que são ótimos, têm mais integrações, e que quem está contente não precisa trocar | | `346ab73` | 1 |
+| 18/12 | ideias | **Rodada "ideias únicas".** Cerca de 20 ideias, 11 pesquisadas, 6 no quadro. "Única" quer dizer "procuramos e não achamos". Um concorrente parecido, o Irori, derrubou duas | O Gustavo pediu recursos que nenhum concorrente tem | `docs/ideias/2026-12-18/tecnico.md` | 2 |
+| 18/12 | 0.69 | **Traga seu progresso:** o save de um emulador de Nintendo 64 continua no port, em Banjo-Kazooie, Majora's Mask e Harvest Moon 64. Só com clique, com o jogo fechado, backup antes e sem tocar no save do emulador | Ideia U1 do técnico. Mudou uma regra: até ali o programa só lia saves; o Gustavo autorizou a exceção | `b7a4638`, decisão 112, release v0.69.0 | 3 |
+| 18/12 | 0.69 | **Emuladores com a arte deles:** abas do lado, uma cena por emulador e o ícone lido do programa instalado no PC do jogador, sem distribuir logos | Pedido do Gustavo: a página estava poluída e o fundo não lembrava o emulador | `f2773fd`, `3844fb2`, decisão 113 | 2 |
+| 18/12 | 0.69 | **Jogar com convidados:** o Sofá, programa de controles do Gustavo, começa a entrar no Shelfport. Um convidado do Parsec podia virar o Jogador 1; agora quem está no PC vem primeiro. Até 4 no Dolphin (GameCube), 2 no PCSX2 e no DuckStation. O Gustavo testou e funcionou | Etapa 1 de 4; as outras esperam a aprovação dele | `f715ff2`, decisão 114, anotação de 18/12 | 3 |
+| 18/12 | 0.69 publicada | Release v0.69.0, notas em português e inglês | | release v0.69.0 | 1 |
+| 20/12 | 0.70 | **O Mango.** O Gustavo mandou o link de outro launcher de recomps, de código aberto (MIT), e pediu para comparar e trazer o que fosse bom, "mas usando o nosso código. Nada de copiar". O código dele foi só lido: nada instalado, nada copiado. O Claude e o Codex compararam | Aprender com outro projeto e dar o crédito | decisão 115; a frase e os bastidores: relato do Claude principal, 20/12 | 3 |
+| 20/12 | 0.70 | **Backup antes de atualizar um port.** O Codex notou que faltava. Se o backup falhar, nada é instalado | | `47673ab`, decisão 115; quem notou: relato do Claude principal | 2 |
+| 20/12 | 0.70 | **O erro nosso que apareceu no caminho:** a busca nas lojas podia tirar da biblioteca os jogos de um disco desconectado. Corrigido, e o jogo agora diz "Disco desconectado" | Achado ao fazer o aviso de disco desligado | `47673ab`, decisão 115 | 3 |
+| 20/12 | 0.70 | **Fechar com calma:** antes o programa encerrava o jogo na hora. Agora pede, espera até 10 segundos, e só força com um segundo sim | | `47673ab`, `b82cd26`, decisão 115 | 2 |
+| 20/12 | 0.70 | **Álbum** com as capturas de todos os jogos, por mês; e procurar a ROM do jogador também nas pastas de Nintendo 64 que ele já usa | | `47673ab`, `bbf1c6d`, decisão 115 | 1 |
+| 20/12 | 0.70 | **O que ficou de fora:** emuladores de Switch e as chaves deles, cofre de DLLs de DLSS/FSR, preparo de dumps, catálogo grande sem conferência, prints das pastas dos emuladores | Decisão registrada | decisão 115 | 1 |
+| 20/12 | 0.70 publicada | Release v0.70.0, em publicação nesta revisão. **Ainda sem relato de teste com jogos de verdade [conferir]** | | release v0.70.0 | 1 |
 
 ## Fora do vídeo de propósito (nota 0)
 
 Commits só de handoff e docs; correções de build (feature do windows-sys, Mutex, barras invertidas); limites de
 tamanho dos mods; token do GitHub; cache de shaders; placa de vídeo por jogo; capas pequenas em cache; o
-coautor dos commits 0.56 a 0.60 ser outro modelo; o pulo da 0.35 para a 0.40 (sem motivo registrado).
+coautor dos commits 0.56 a 0.60 ser outro modelo; o pulo da 0.35 para a 0.40 (sem motivo registrado);
+a existência de outro projeto chamado RecompHub no GitHub (o nosso repositório ainda usa o nome antigo);
+as ideias do quadro que continuam só como proposta.
 
 ## A roteirizar
 
-- 18/12, v0.69: **Traga seu progresso** (save de N64 do emulador continua no port; ideia U1 do técnico, decisão 112).
-- 18/12, v0.69: **Emuladores com a arte deles** (abas do lado, uma cena por emulador; pedido do Gustavo, decisão 113).
-- 18/12, v0.69: **Jogar com convidados** (o Sofá, programa de controles do Gustavo, começa a entrar no Shelfport; o dono é o Jogador 1 mesmo com convidados do Parsec; o Gustavo testou e funcionou; decisão 114).
+(vazia: tudo até a v0.70.0 foi incorporado em 20/12/2026)
