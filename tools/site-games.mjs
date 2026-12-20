@@ -987,4 +987,12 @@ for (const g of all) writeFileSync(join(out, g.page), gamePage(g, all, built));
 writeFileSync(join(out, 'ports.html'), discoverPage(all, built));
 writeFileSync(join(out, 'todos.html'), allPage(all, built));
 writeFileSync(join(out, 'novidades.html'), newsPage(all, built));
+// The map search engines read (sent in Google Search Console): every page above, made again at each
+// publication so it never lists a page that is gone.
+const mapped = ['', 'en/', 'ports.html', 'todos.html', 'novidades.html', 'imprensa.html', ...new Set(all.map((g) => g.page))];
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${mapped.map((p) => `  <url><loc>${esc(SITE + encodeURI(p))}</loc></url>`).join('\n')}
+</urlset>
+`);
 console.log(`${all.length} jogos (${verified.length} verificados, ${lured.size} iscas fora), ${all.filter((g) => g.art && g.art.cover).length} com capa, ${all.filter((g) => g.art && g.art.banner).length} com banner, ${all.filter((g) => g.art && [g.art.cover, g.art.banner].some((x) => x && x.full)).length} com imagem cheia; ${lookups} buscas de arte, ${upgrades} heróis melhorados`);

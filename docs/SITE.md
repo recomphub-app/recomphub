@@ -22,6 +22,8 @@ o mesmo visual preto e dourado do programa. Os prints e vídeos e como gravar os
   API da SteamGridDB). São baixados na publicação, ficam em `img/ports/` (fora do git) e cada página dá o
   crédito a quem enviou. Sem o segredo, cada port mostra um quadro com o console e o nome. Para tirar uma
   imagem a pedido do dono: ponha o id do port em `SKIP_ART` no script e publique de novo.
+- **Mapa do site:** `tools/site-games.mjs` faz o `sitemap.xml` com todas as páginas a cada publicação. Ele é enviado no
+  Google Search Console; o arquivo `google70406e59bcd7568c.html` prova que o site é nosso e não pode ser apagado.
 - **Novidades:** as 5 últimas versões, com as linhas "- …" das notas de cada Release.
 
 ## Para lançar uma versão
