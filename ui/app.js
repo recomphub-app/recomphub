@@ -7271,13 +7271,13 @@ function unknownBox(d) {
 // box in focus moves; density: the grid's size.
 const EMU_LOOK = {
   duckstation: { color: '#ffb52e', base: '#341503', deep: '#160901', layout: 'grid', density: 'compact', focus: 'lift' },
-  pcsx2: { color: '#a3beff', base: '#0d1d47', deep: '#060c1f', layout: 'row', focus: 'rise' },
+  pcsx2: { color: '#a3beff', base: '#0d1d47', deep: '#060c1f', layout: 'rail', density: 'compact', focus: 'rise' },
   rpcs3: { color: '#b9acff', base: '#241b5e', deep: '#0f0a2b', layout: 'feature', focus: 'edge' },
-  shadps4: { color: '#4fbcff', base: '#0b1356', deep: '#05082b', layout: 'row', focus: 'lift' },
+  shadps4: { color: '#4fbcff', base: '#0b1356', deep: '#05082b', layout: 'rail', density: 'compact', focus: 'lift' },
   ppsspp: { color: '#a5d5e0', base: '#12343f', deep: '#07191f', layout: 'grid', density: 'compact', focus: 'edge' },
   dolphin: { color: '#4cc6ff', base: '#042b5c', deep: '#021329', layout: 'grid', density: 'wide', focus: 'tilt' },
   cemu: { color: '#4fcaff', base: '#05405e', deep: '#031c2b', layout: 'feature', focus: 'lift' },
-  ryujinx: { color: '#ff8076', base: '#2a0f1c', deep: '#12070f', layout: 'row', focus: 'lift' },
+  ryujinx: { color: '#ff8076', base: '#2a0f1c', deep: '#12070f', layout: 'rail', density: 'compact', focus: 'lift' },
   xemu: { color: '#8fe392', base: '#0c2a12', deep: '#051207', layout: 'grid', density: 'wide', focus: 'edge' },
   xenia: { color: '#f2c94c', base: '#222224', deep: '#0f0f10', layout: 'rail', focus: 'edge' },
   rmg: { color: '#45d6ec', base: '#053440', deep: '#03171d', layout: 'grid', focus: 'rise' },
@@ -7285,7 +7285,7 @@ const EMU_LOOK = {
   mgba: { color: '#c1a5ff', base: '#25124f', deep: '#100723', layout: 'grid', density: 'compact', focus: 'lift' },
   melonds: { color: '#ff9db6', base: '#123016', deep: '#081509', layout: 'dual', focus: 'lift' },
   azahar: { color: '#e3ec7c', base: '#16332a', deep: '#081611', layout: 'feature', focus: 'lift' },
-  flycast: { color: '#c79cff', base: '#24093f', deep: '#0f031d', layout: 'row', focus: 'rise' },
+  flycast: { color: '#c79cff', base: '#24093f', deep: '#0f031d', layout: 'rail', density: 'compact', focus: 'rise' },
 };
 const emuLook = (id) => EMU_LOOK[id] || { color: '#d9b45a', base: '#1d1a14', deep: '#0d0c0a', layout: 'grid', focus: 'lift' };
 
@@ -7721,6 +7721,8 @@ function emuFeatureHtml(g) {
     </div>`;
 }
 
+const EMU_ROW_FROM = 24;
+const ROW_ARROW = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function emuLibraryHtml(e, list) {
   const look = emuLook(e.id);
   const cards = (l) => l.map(gameCardHtml).join('');
@@ -7730,9 +7732,6 @@ function emuLibraryHtml(e, list) {
   const featured = list.find((g) => g.id === emuFeatured);
   let body;
   switch (look.layout) {
-    case 'row':
-      body = `<div class="emu-row" role="list">${cards(list)}</div>`;
-      break;
     case 'feature':
     case 'dual':
       body = `<div class="emu-feature-wrap ${look.layout}">
@@ -7740,7 +7739,10 @@ function emuLibraryHtml(e, list) {
         ${grid(list)}</div>`;
       break;
     case 'rail':
-      body = (recent.length ? `<h4 class="emu-sub">Jogados há pouco</h4><div class="emu-row short" role="list">${cards(recent.slice(0, 12))}</div>
+      // The row is a shortcut: with few games the grid already shows them all.
+      body = (recent.length && list.length >= EMU_ROW_FROM ? `<div class="emu-row-head"><h4 class="emu-sub">Jogados há pouco</h4>
+          <span class="emu-row-nav" hidden><button data-row="-1" aria-label="Jogos anteriores" title="Jogos anteriores">${ROW_ARROW('M15 5l-7 7 7 7')}</button><button data-row="1" aria-label="Próximos jogos" title="Próximos jogos">${ROW_ARROW('M9 5l7 7-7 7')}</button></span></div>
+        <div class="emu-row">${cards(recent.slice(0, 12))}</div>
         <h4 class="emu-sub">Todos os jogos</h4>` : '') + grid(list);
       break;
     default:
@@ -7759,7 +7761,7 @@ function bindEmuLib(root, open) {
   }));
   root.querySelectorAll('.emu-lib .card').forEach((el) => {
     el.addEventListener('click', () => open(el.dataset.id));
-    // The vitrine follows the game in focus; a row brings it to the middle.
+    // The vitrine follows the game in focus. A row never moves under the mouse.
     const follow = () => {
       const aside = root.querySelector('.emu-feature');
       if (aside && emuFeatured !== el.dataset.id) {
@@ -7767,19 +7769,26 @@ function bindEmuLib(root, open) {
         aside.innerHTML = emuFeatureHtml(games.find((g) => g.id === emuFeatured));
         bindFeature();
       }
-      if (el.parentElement.classList.contains('emu-row')) {
-        el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: motionOn() ? 'smooth' : 'instant' });
-      }
     };
     el.addEventListener('mouseenter', follow);
     el.addEventListener('focus', follow);
   });
-  // A mouse wheel moves a row sideways.
-  root.querySelectorAll('.emu-row').forEach((row) => row.addEventListener('wheel', (ev) => {
-    if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
-    row.scrollBy({ left: ev.deltaY, behavior: 'instant' });
-    ev.preventDefault();
-  }, { passive: false }));
+  // The row moves by its arrows (or a sideways swipe); the wheel stays with the page.
+  root.querySelectorAll('.emu-row').forEach((row) => {
+    const nav = row.previousElementSibling.querySelector('.emu-row-nav');
+    const [back, next] = nav.children;
+    const mark = () => {
+      nav.hidden = row.scrollWidth <= row.clientWidth + 4;
+      back.disabled = row.scrollLeft < 4;
+      next.disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 4;
+    };
+    nav.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-row]');
+      if (b) row.scrollBy({ left: Number(b.dataset.row) * row.clientWidth * 0.8, behavior: motionOn() ? 'smooth' : 'instant' });
+    });
+    row.addEventListener('scroll', mark, { passive: true });
+    new ResizeObserver(mark).observe(row);
+  });
   bindFeature();
 }
 

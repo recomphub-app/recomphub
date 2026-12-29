@@ -144,3 +144,4 @@ Mantenha a base de 5 layouts e o sistema de foco, mas **desacople a contagem de 
 - A vitrine não tem foco próprio: ela acompanha o jogo em foco na grade, então o controle não precisa navegar em dois eixos.
 - A fileira não vira grade com muitos jogos; as capas carregam aos poucos (loading=lazy).
 - Não copiamos a estética das interfaces dos consoles (sugestão do Gemini para o RPCS3): os fundos continuam desenhos nossos, por causa do risco de marca.
+- 29/12/2026, a pedido do Likon: a fileira saiu. PCSX2, shadPS4, Ryujinx e Flycast usam o trilho: a partir de 24 jogos, os jogados há pouco ficam numa linha que só anda pelas setas, e todos os jogos ficam na grade. Passar o mouse não move mais nada de lugar, e a roda do mouse rola a página.

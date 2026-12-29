@@ -1263,7 +1263,7 @@ svg.ico.emu-tab-ico { padding: 3px; }
 .emu-more[open] > summary, .emu-empty button:not(.ghost):hover, .emu-more-panel button:not(.link):hover { background: rgba(255, 255, 255, .2); }
 
 .emu-hero .room-actions > button:not(.primary), .room-stage .room-actions > button:not(.primary), .emu-more > summary { min-height: 38px; padding: 7px 15px; font-size: 14px; border-radius: 10px; }
-.emu-row, .room-row { scrollbar-color: rgba(255, 255, 255, .22) transparent; }
+.room-row { scrollbar-color: rgba(255, 255, 255, .22) transparent; }
 
 /* folders and details, over the page */
 .emu-more > summary { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; list-style: none;
@@ -1281,7 +1281,6 @@ svg.ico.emu-tab-ico { padding: 3px; }
 .emu-more-panel .inline-field { margin: 4px 0 8px; }
 
 .emu-lib { margin-top: 18px; }
-.emu-lib.layout-row { margin-top: -10px; }
 .emu-empty { margin-top: 26px; max-width: 760px; }
 .emu-empty h3 { margin: 0 0 6px; font-size: 22px; }
 .emu-empty p { margin: 0; color: var(--text-2); }
@@ -1691,14 +1690,19 @@ body.no-motion .palette, body.no-motion .pal-card { animation: none; }
 .emu-games[data-density="compact"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 18px; }
 .emu-games[data-density="wide"] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 34px; }
 
-/* fileira: one row that scrolls sideways, the box in focus bigger and the others a step back */
-.emu-row { display: flex; gap: 30px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity;
-  padding: 34px max(24px, 4%) 22px; margin: 0 -12px; scrollbar-width: thin; }
-.emu-row .card { flex: 0 0 210px; scroll-snap-align: center; transform-origin: 50% 100%;
-  transition: transform .26s var(--ease-out), opacity .26s var(--ease-out); }
-.emu-row.short .card { flex-basis: 160px; }
-.emu-row:hover .card:not(:hover), .emu-row:focus-within .card:not(:focus) { opacity: .62; }
-.emu-row .card:hover, .emu-row .card:focus { transform: scale(1.1); opacity: 1; }
+/* trilho: a short row of the last games, moved by its arrows, and every game in the grid below */
+.emu-row-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; margin-top: 14px; }
+.emu-row-head .emu-sub { margin: 0; }
+.emu-row-nav { display: flex; gap: 8px; }
+.emu-row-nav[hidden], body.pad-on .emu-row-nav { display: none; }
+.emu-row-nav button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border-color: transparent; background: rgba(255, 255, 255, .1); color: var(--text); }
+.emu-row-nav button:hover:not(:disabled) { background: rgba(255, 255, 255, .22); }
+.emu-row-nav button:disabled { opacity: .35; }
+.emu-row-nav .ico { width: 20px; height: 20px; }
+.emu-row { display: flex; gap: 24px; overflow-x: auto; overflow-y: hidden; padding: 24px 12px 14px; margin: 0 -12px 8px;
+  scroll-padding-inline: 12px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.emu-row::-webkit-scrollbar { display: none; }
+.emu-row .card { flex: 0 0 160px; scroll-snap-align: start; }
 
 /* vitrine and duas áreas: the game in focus big, the grid beside or below */
 .emu-feature-wrap.feature { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 30px; align-items: start; }
@@ -1737,16 +1741,12 @@ body.pad-on .emu-lib[data-focus="rise"] .card.boxed:focus .gbox { transform: tra
 }
 @media (max-width: 600px) {
   .emu-feature-wrap.dual .emu-feature, .emu-feature-wrap.feature .emu-feature { grid-template-columns: 1fr; }
-  .emu-row .card { flex-basis: 160px; }
+  .emu-row .card { flex-basis: 136px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .emu-feature-box { animation: none; }
-  .emu-row .card { transition: none; }
-  .emu-row .card:hover, .emu-row .card:focus { transform: none; }
   .emu-lib .card.boxed:hover .gbox, .emu-lib .card.boxed:focus .gbox { transform: none !important; }
 }
-body.no-motion .emu-row .card:hover, body.no-motion .emu-row .card:focus { transform: none; }
-body.no-motion .emu-row .card { transition: none; }
 body.no-motion .emu-feature-box { animation: none; }
 
 /* Comunidade: lures shown on request, and the ports that came in this week. */

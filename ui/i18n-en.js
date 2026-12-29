@@ -1818,6 +1818,8 @@ window.SHELFPORT_EN = {
 "voltar": "back",
 "Jogados há pouco": "Played recently",
 "Todos os jogos": "All games",
+"Jogos anteriores": "Previous games",
+"Próximos jogos": "Next games",
 "1 port novo chegou na Comunidade.": "1 new port arrived in Community.",
 "{} ports novos chegaram na Comunidade.": "{} new ports arrived in Community.",
 ". Forks entram quando têm 20 estrelas ou mais. Um port sai da lista depois de 90 dias sem aparecer em nenhuma busca.": ". Forks come in when they have 20 stars or more. A port leaves the list after 90 days without showing up in any search.",
