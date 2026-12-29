@@ -66,7 +66,7 @@ Ports in the Community tab aren't checked by us. The app says so before you inst
 ## How it's made
 
 Shelfport is built by Likon, from Brazil. **Most of the code is written with AI** (Claude, with
-Codex as a second reviewer). Every build runs 144 automated tests on GitHub Actions before the
+Codex as a second reviewer). Every build runs 177 automated tests on GitHub Actions before the
 installer is made. We're saying this up front because the recomp community has
 good reasons to be wary of AI-made projects. Shelfport contains none of the ports' code and changes
 none of it.
