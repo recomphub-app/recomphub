@@ -69,6 +69,7 @@
 - [x] **v0.69** Traga seu progresso, do emulador de N64 para o port (decisão 112); página Emuladores com abas do lado, cena e arte de cada emulador (decisão 113); jogadores 2 a 4 e convidados do Parsec nos emuladores (decisão 114)
 - [x] **v0.70** Fechar o jogo com calma, backup dos saves antes de atualizar, disco desconectado, álbum de capturas de todos os jogos e busca da ROM nas pastas de Nintendo 64 do jogador (decisão 115)
 - [x] **v0.70.1** Emuladores: os jogos em grade no lugar da fileira que andava com o mouse; a linha "Jogados há pouco" só aparece a partir de 24 jogos e anda pelas setas
+- [x] **v0.71** Tela inicial nova: a estante, com a caixa do jogo escolhido virada de frente e a página inteira nas cores dele; capas geradas coloridas (decisão 116)
 - [ ] Mais ports no catálogo (cada um com dados conferidos no código-fonte)
 
 ## Rumo novo: launcher de jogos geral (decidido em 24/10/2026)

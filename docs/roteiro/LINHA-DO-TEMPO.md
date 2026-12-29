@@ -147,4 +147,6 @@ as ideias do quadro que continuam só como proposta.
 
 ## A roteirizar
 
-(vazia: tudo até a v0.70.0 foi incorporado em 20/12/2026)
+(tudo até a v0.70.0 foi incorporado em 20/12/2026)
+
+- **29/12/2026, v0.71.0:** o Likon achou a tela inicial "muito simples, muito preta" e pediu algo que fizesse a pessoa olhar e falar "cara, que coisa bonita". Saíram três protótipos (Estante, Mural e Cor) e ele escolheu a Estante: os jogos em pé numa prateleira, o escolhido vira de frente e a tela toma as cores dele. Bom antes e depois para o vídeo.
