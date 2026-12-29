@@ -1816,8 +1816,12 @@ body.home-on .backdrop { opacity: 0; }
   transition: opacity .48s var(--ease-soft), transform 1.4s cubic-bezier(.2, .8, .2, 1);
 }
 .home-art.on { opacity: 1; transform: none; }
-.home-art.soft { filter: blur(38px) saturate(1.35); }
-.home-art.soft, .home-art.soft.on { transform: scale(1.16); }
+/* Only a cover, no wide art: the cover itself, sharp, on the right and melting into the colour of the
+   room. Never stretched across the window, which would blur it. */
+.home-art.soft {
+  left: auto; width: min(54vw, 1100px); background-position: center 16%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%); mask-image: linear-gradient(90deg, transparent, #000 46%);
+}
 .home-scrim {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:

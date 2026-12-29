@@ -5,6 +5,7 @@ feito, o que deu errado e o que falta.
 
 ## Onde estamos
 
+- **Publicada em 29/12/2026:** v0.71.1, na Estante o fundo de um jogo que só tem capa ficou nítido (antes a capa era esticada e borrada). A página do jogo ainda borra nesse caso.
 - **Publicada em 29/12/2026:** v0.71.0, a tela inicial virou uma estante com as cores de cada jogo (decisão 116). Fotos e vídeos da tela inicial no site refeitos.
 - **Publicada em 29/12/2026:** v0.70.1, Emuladores: PCSX2, shadPS4, Ryujinx e Flycast mostram os jogos em grade; nada anda mais com o mouse (docs/EMULADORES_VISUAL.md).
 - **Publicada em 20/12/2026:** v0.70.0, ideias vistas no Mango com código nosso (decisão 115): fechar o jogo com calma, backup antes de atualizar, disco desconectado, álbum de capturas e procurar a ROM nas pastas de Nintendo 64 do jogador.
