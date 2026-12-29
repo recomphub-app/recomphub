@@ -126,12 +126,12 @@ function seedOf(s) {
   return h >>> 0;
 }
 
-// A game with no picture still gets a cover of its own: black and gold, one of four patterns
-// picked by its name, the name set large. HTML, so the text stays sharp at any size.
+// A game with no picture still gets a cover of its own: a colour and one of four patterns picked
+// by its name, the name set large. HTML, so the text stays sharp at any size.
 function genCover(g, sys, logo) {
   const h = seedOf(g.title || g.id);
   return `
-    <div class="gen-cover m${h % 4}" style="--a:${h % 160 + 10}deg;--x:${h % 70 + 15}%">
+    <div class="gen-cover m${h % 4}" style="--a:${h % 160 + 10}deg;--x:${h % 70 + 15}%;--gh:${h % 360}">
       ${logo ? `<img class="gen-logo" src="${esc(logo)}" alt="">` : ''}
       <span class="gen-title">${esc(g.title)}</span>
       <span class="gen-sys">${esc(sys)}</span>
@@ -502,15 +502,16 @@ function renderLibHero() {
   if (open) open.addEventListener('click', () => openGame(last.id));
 }
 
-// ---- Início (decisão 103; pesquisa e medidas em docs/DESIGN_CONSOLE.md) ----
-// The library opens as a console home: the game in focus fills the room with its own art, sharp,
-// under soft shade; the games played last run in a row along the bottom, the chosen one grows and
-// lights up; one gold action. The shelf follows below, as before. Our own drawing: the pattern is
-// the one consoles share, nothing of theirs is used.
-const HOME_MAX = 10;
+// ---- Início (decisões 103 e 116) ----
+// The library opens as a real shelf: every game stands as a case seen by its spine, the chosen one
+// turns to face the room, and the room (light, shelf, button) takes the colours of its art. Our
+// own drawing.
+const HOME_MAX = 24;
+const ROW_ARROW = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 let homeFocusId = null;
 let homeSig = '';
 let homeArtSeq = 0;
+let homeSeen = false;   // the cases slide onto the shelf once, when the program opens
 
 function homeGames() {
   const pool = games.filter((g) => g.in_library && !g.hidden);
@@ -527,12 +528,108 @@ function homeOn() {
 }
 
 const homeReady = (g) => g.status === 'ready' || g.status === 'running';
+const homeWide = (g) => (g.background && !g.background.startsWith('data:image/svg') ? g.background : null);
+const homeCover = (g) => (g.cover && !g.cover.startsWith('data:image/svg') ? g.cover : null);
 
-function homeTileArt(g) {
-  const svg = g.cover && g.cover.startsWith('data:image/svg');
-  if (g.cover && !svg) return `<img src="${g.cover}" alt="" decoding="async"><span class="home-tile-name">${esc(g.title)}</span>`;
-  const sys = g.kind === 'emulated' ? g.family : g.kind === 'port' ? `Port de ${g.family}` : g.family || 'PC';
-  return genCover(g, sys, svg ? g.cover : g.icon);
+// A game's own colours, read from its art: h is the hue it shows most, h2 the strongest one away
+// from it; c and c2 say how vivid they are. With no art, a hue picked by the name.
+// Kept between runs, so the shelf opens already painted.
+const homeColors = new Map((() => { try { return JSON.parse(localStorage.getItem('shelfport-home-colors') || '[]'); } catch { return []; } })());
+let homeReading = Promise.resolve();   // one picture at a time: the wide ones are big
+const homeColorKey = (g) => { const u = homeWide(g) || homeCover(g) || ''; return `${g.id}:${u.length}:${u.slice(-24)}`; };
+function homeOwnColor(g) {
+  const h = seedOf(g.title || g.id) % 360;
+  return { h, c: .11, h2: (h + 50) % 360, c2: .13 };
+}
+function homeColorOf(g) {
+  const key = homeColorKey(g);
+  if (homeColors.has(key)) return Promise.resolve(homeColors.get(key));
+  homeReading = homeReading.then(() => homeColors.get(key) || homeReadArt(g, key));
+  return homeReading;
+}
+async function homeReadArt(g, key) {
+  let out = homeOwnColor(g);
+  const src = homeWide(g) || homeCover(g);
+  if (src) {
+    try {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 48;
+      const cx = cv.getContext('2d', { willReadFrequently: true });
+      const small = await createImageBitmap(img, { resizeWidth: 48, resizeHeight: 48 });
+      cx.drawImage(small, 0, 0);
+      small.close();
+      out = homeReadColors(cx.getImageData(0, 0, 48, 48).data) || out;
+    } catch { /* unreadable picture: the colour of the name stays */ }
+  }
+  homeColors.set(key, out);
+  try { localStorage.setItem('shelfport-home-colors', JSON.stringify([...homeColors].slice(-200))); } catch { /* only a cache */ }
+  return out;
+}
+function homeReadColors(d) {
+  const lin = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const bins = Array.from({ length: 24 }, () => ({ w: 0, c: 0, x: 0, y: 0 }));
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = [lin(d[i]), lin(d[i + 1]), lin(d[i + 2])];
+    // sRGB to Oklab
+    const l = Math.cbrt(.4122 * r + .5363 * g + .0515 * b);
+    const m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b);
+    const s = Math.cbrt(.0883 * r + .2817 * g + .63 * b);
+    const light = .2105 * l + .7936 * m - .0041 * s;
+    const A = 1.978 * l - 2.4286 * m + .4506 * s;
+    const B = .0259 * l + .7828 * m - .8087 * s;
+    const c = Math.hypot(A, B);
+    if (light < .2 || c < .025) continue;
+    const bin = bins[Math.floor((Math.atan2(B, A) / Math.PI * 180 + 360) % 360 / 15)];
+    const w = c * c;
+    bin.w += w; bin.c += c * w; bin.x += A / c * w; bin.y += B / c * w;
+  }
+  const hue = (k) => (Math.atan2(k.y, k.x) / Math.PI * 180 + 360) % 360;
+  const first = bins.reduce((a, b) => (b.w > a.w ? b : a));
+  if (!first.w) return null;
+  const h = hue(first);
+  const vivid = first.c / first.w;
+  // A dark yellow turns to mustard: the room goes amber and the yellow stays for the light.
+  if (h > 65 && h < 118) return { h: 48, c: Math.min(.12, Math.max(.075, vivid)), h2: 92, c2: .17 };
+  const far = bins.filter((k) => k.w && Math.abs(((hue(k) - h + 540) % 360) - 180) > 50);
+  const second = far.length ? far.reduce((a, b) => (b.w > a.w ? b : a)) : first;
+  return { h, c: Math.min(.17, Math.max(.07, vivid * 1.1)), h2: hue(second), c2: Math.min(.18, Math.max(.11, second.c / second.w * 1.2)) };
+}
+function homePaint(el, p) {
+  // The hue turns by the short way round.
+  const near = (name, to) => {
+    const from = parseFloat(el.style.getPropertyValue(name));
+    return Number.isNaN(from) ? to : from + ((to - from) % 360 + 540) % 360 - 180;
+  };
+  el.style.setProperty('--h', near('--h', p.h).toFixed(1));
+  el.style.setProperty('--h2', near('--h2', p.h2).toFixed(1));
+  el.style.setProperty('--c', p.c.toFixed(3));
+  el.style.setProperty('--c2', p.c2.toFixed(3));
+}
+
+// The case: the front and the spine. Cartridge boxes and CD cases are shorter than the others.
+const HOME_SYS = { ps1: 'PS1', n64: 'N64', nes: 'NES', snes: 'SNES', gb: 'GB', gbc: 'GBC', gba: 'GBA', md: 'MD', sms: 'SMS', gg: 'GG', pce: 'PCE', dc: 'DC', gc: 'GC', switch: 'Switch', x360: 'X360', nds: 'DS', '3ds': '3DS' };
+function homeSpineMark(g) {
+  if (g.kind === 'emulated') return HOME_SYS[g.system] || (CASES[g.system] && CASES[g.system].band ? CASES[g.system].band[2] : g.family || '');
+  if (g.kind === 'port' || g.kind === 'community') return 'Port';
+  return g.family || 'PC';
+}
+function homeCaseHtml(g) {
+  const r = caseOf(g).ratio;
+  const cover = homeCover(g);
+  const wide = cover ? null : homeWide(g);   // no cover: a piece of its wide art, with the name on it
+  const art = cover || wide;
+  const logo = art ? null : g.cover || g.icon;
+  const place = g.kind === 'port' ? `Port de ${g.family}` : g.kind === 'community' ? 'Port da comunidade' : g.family || 'PC';
+  return `<button class="home-tile" role="option" data-id="${esc(g.id)}" aria-label="${esc(g.title)}" title="${esc(g.title)}" style="--r:${r};--s:${r > 1.2 ? .66 : r >= .85 ? .8 : 1}">
+    <span class="home-case">
+      <span class="home-front">${cover ? `<img src="${esc(cover)}" alt="" decoding="async">`
+        : `${wide ? `<img src="${esc(wide)}" alt="" decoding="async">` : ''}<span class="home-plain${wide ? ' over' : ''}">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(g.title)}</b><i>${esc(place)}</i></span>`}</span>
+      <span class="home-spine">${art ? `<img src="${esc(art)}" alt="" decoding="async">` : ''}<b>${esc(g.title)}</b><i>${esc(homeSpineMark(g))}</i></span>
+    </span>
+  </button>`;
 }
 
 function renderHome() {
@@ -547,60 +644,70 @@ function renderHome() {
   }
   const list = homeGames();
   if (!list.some((g) => g.id === homeFocusId)) homeFocusId = list[0].id;
-  const sig = list.map((g) => [g.id, g.status, (g.cover || '').length, g.last_played || 0].join(':')).join('|');
+  const sig = list.map((g) => [g.id, g.title, g.status, homeColorKey(g), (g.cover || '').length, g.last_played || 0].join(':')).join('|');
   if (sig !== homeSig) {
     homeSig = sig;
+    const was = el.querySelector('.home-row');
+    const at = was ? was.scrollLeft : 0;
     el.innerHTML = `
       <div class="home-art" aria-hidden="true"></div>
       <div class="home-art" aria-hidden="true"></div>
-      <img class="home-poster" alt="" aria-hidden="true">
       <div class="home-scrim" aria-hidden="true"></div>
       <div class="home-info"></div>
-      <div class="home-row" role="listbox" aria-label="Jogados há pouco" aria-orientation="horizontal">
-        ${list.map((g) => `<button class="home-tile" role="option" data-id="${esc(g.id)}" aria-label="${esc(g.title)}" title="${esc(g.title)}">
-          ${homeTileArt(g)}
-        </button>`).join('')}
-        <button class="home-tile home-all" data-all="1">
+      <div class="home-row${homeSeen ? '' : ' first'}" role="listbox" aria-label="Jogados há pouco" aria-orientation="horizontal">${list.map(homeCaseHtml).join('')}</div>
+      <div class="home-board">
+        <button class="home-all" data-all="1">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
           <span>Toda a estante</span>
         </button>
+        <span class="home-nav" hidden><button data-step="-1" aria-label="Jogos anteriores" title="Jogos anteriores">${ROW_ARROW('M15 5l-7 7 7 7')}</button><button data-step="1" aria-label="Próximos jogos" title="Próximos jogos">${ROW_ARROW('M9 5l7 7-7 7')}</button></span>
       </div>`;
+    homeSeen = true;
     bindHome(el);
-    el.querySelectorAll('.home-tile img').forEach((img) => {
-      const shown = () => img.classList.add('in');
-      if (img.complete) shown(); else img.addEventListener('load', shown, { once: true });
+    el.querySelector('.home-row').scrollLeft = at;
+    const tiles = [...el.querySelectorAll('.home-tile')];
+    list.forEach((g, i) => {
+      tiles[i].style.setProperty('--i', i);
+      homePaint(tiles[i], homeColors.get(homeColorKey(g)) || homeOwnColor(g));
+      homeColorOf(g).then((p) => {
+        homePaint(tiles[i], p);
+        if (g.id === homeFocusId && tiles[i].isConnected) homeRoom(p);
+      });
     });
   }
   homeShow(false);
   return true;
 }
 
+// The room and the page under it take the colours of the game in focus.
+function homeRoom(p) {
+  homePaint($('#home'), p);
+  homePaint(document.body, p);
+}
+
 function homeShow(animate) {
   const el = $('#home');
   const g = games.find((x) => x.id === homeFocusId);
   if (!el || !g) return;
-  el.querySelectorAll('.home-tile[data-id]').forEach((t) => {
+  el.querySelectorAll('.home-tile').forEach((t) => {
     const on = t.dataset.id === homeFocusId;
     t.classList.toggle('on', on);
     t.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  homeRoom(homeColors.get(homeColorKey(g)) || homeOwnColor(g));
   const info = el.querySelector('.home-info');
-  const key = [g.id, g.status, g.total_seconds, g.last_played].join(':');
+  const key = [g.id, g.title, g.status, g.total_seconds, g.last_played, g.resume ? g.resume.text : ''].join(':');
   if (info.dataset.key !== key) {
     info.dataset.key = key;
-    const first = homeGames()[0];
-    const kicker = g.status === 'running' ? 'Jogando agora'
-      : first && first.id === g.id && g.last_played ? 'Continuar jogando'
-      : g.family || 'Na sua estante';
     const meta = [
+      g.status === 'running' ? 'Jogando agora' : '',
       g.total_seconds ? `${playTime(g.total_seconds)} jogadas` : 'Ainda não jogado',
       g.last_played ? `última vez ${lastPlayed(g.last_played)}` : '',
       g.kind === 'emulated' || g.store ? g.family : '',
     ].filter(Boolean);
     const ready = homeReady(g);
     info.innerHTML = `
-      <span class="home-kicker">${esc(kicker)}</span>
-      <h2 class="home-title">${esc(g.title)}</h2>
+      <h2 class="home-title${g.title.length > 18 ? ' long' : ''}">${esc(g.title)}</h2>
       <p class="home-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
       ${g.resume ? `<p class="home-note">“${esc(g.resume.text)}”</p>` : ''}
       <div class="home-actions">
@@ -608,9 +715,7 @@ function homeShow(animate) {
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ready ? '<path d="M8 5.5v13l10.5-6.5z"/>' : '<path d="M5 12h14M13 6l6 6-6 6"/>'}</svg>
           ${g.status === 'running' ? 'Mostrar o jogo' : ready ? 'Jogar' : 'Preparar o jogo'}
         </button>
-        <button class="home-more" data-home="open" title="Ver o jogo" aria-label="Ver o jogo">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>
-        </button>
+        ${ready ? '<button class="home-more" data-home="open">Ver o jogo</button>' : ''}
       </div>`;
     if (animate) {
       info.classList.remove('swap');
@@ -627,25 +732,22 @@ function homeArtTo(g) {
   const el = $('#home');
   const layers = el ? [...el.querySelectorAll('.home-art')] : [];
   if (layers.length < 2) return;
-  const wide = g.background && !g.background.startsWith('data:image/svg') ? g.background : null;
-  const url = wide || g.cover || '';
-  const poster = !wide && !!g.cover;
+  const wide = homeWide(g);
+  const url = wide || homeCover(g) || '';
+  const soft = !wide;
   const front = layers.find((l) => l.classList.contains('on')) || null;
-  if (front && front.dataset.url === url && front.classList.contains('poster') === poster) return;
   const seq = ++homeArtSeq;
+  if (front ? front.dataset.url === url : !url) return;
   const swap = () => {
     if (seq !== homeArtSeq) return;
     const next = front === layers[0] ? layers[1] : layers[0];
     next.dataset.url = url;
     next.style.backgroundImage = url ? `url("${url}")` : '';
-    next.classList.toggle('poster', poster);
+    next.classList.toggle('soft', soft);
     next.classList.remove('on');
     void next.offsetWidth;
     if (url) next.classList.add('on');
     if (front) front.classList.remove('on');
-    const p = el.querySelector('.home-poster');
-    p.classList.toggle('on', poster);
-    if (poster) p.src = g.cover;
   };
   if (!url) return swap();
   const img = new Image();
@@ -666,10 +768,22 @@ async function homeAct(id, what) {
 
 function homeFocus(id) {
   if (!id || id === homeFocusId) return;
+  const row = document.querySelector('#home .home-row');
+  const tiles = [...row.querySelectorAll('.home-tile')];
+  const i = tiles.findIndex((t) => t.dataset.id === id);
+  // A case that is neither opening nor closing tells how wide a spine is.
+  const still = tiles.find((t) => !t.classList.contains('on') && t.dataset.id !== id);
+  const step = still ? still.offsetWidth + parseFloat(getComputedStyle(row).columnGap) : 0;
   homeFocusId = id;
   homeShow(true);
-  const t = document.querySelector(`#home .home-tile[data-id="${CSS.escape(id)}"]`);
-  if (t) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOn() ? 'smooth' : 'auto' });
+  // Only when the chosen case would not fit: the shelf slides just enough, with a neighbour in sight.
+  const left = parseFloat(getComputedStyle(row).paddingLeft) + i * step;
+  const right = left + tiles[i].querySelector('.home-case').offsetWidth + 100;
+  let to = row.scrollLeft;
+  if (left - step < to) to = Math.max(0, left - step * 1.6);
+  else if (right + step > to + row.clientWidth) to = right + step * 1.6 - row.clientWidth;
+  // After the controller's own scrollIntoView, which still sees the case closed.
+  if (to !== row.scrollLeft) requestAnimationFrame(() => row.scrollTo({ left: to, behavior: motionOn() ? 'smooth' : 'instant' }));
 }
 
 function homeToShelf() {
@@ -686,14 +800,15 @@ function bindHome(el) {
     t.addEventListener('pointerdown', () => { was = t.classList.contains('on'); });
     t.addEventListener('focus', () => { if (t.dataset.id) homeFocus(t.dataset.id); });
     t.addEventListener('click', (e) => {
-      if (t.dataset.all) return homeToShelf();
       // Controller and keyboard (no pointer): the console way, A plays. A mouse click picks the
       // game first, and a second click opens its page.
       if (e.detail === 0) return homeAct(t.dataset.id, 'play');
       if (was) openGame(t.dataset.id);
-      else homeFocus(t.dataset.id);
+      else if (e.detail < 2) homeFocus(t.dataset.id);
     });
-    t.addEventListener('dblclick', () => t.dataset.id && homeAct(t.dataset.id, 'play'));
+    t.addEventListener('dblclick', () => was && homeAct(t.dataset.id, 'play'));
+    // Choosing a game moves its neighbours: the second click of a double one must not pick them.
+    t.addEventListener('mousedown', (e) => { if (e.detail > 1 && !t.classList.contains('on')) e.preventDefault(); });
   });
   el.querySelector('.home-row').addEventListener('keydown', (e) => {
     const list = tiles();
@@ -708,6 +823,22 @@ function bindHome(el) {
     else if (e.key === 'End') to = list[list.length - 1];
     if (to) { to.focus({ preventScroll: true }); e.preventDefault(); }
   });
+  el.querySelector('.home-all').addEventListener('click', homeToShelf);
+  // The mouse walks the shelf by its arrows; the wheel stays with the page.
+  const row = el.querySelector('.home-row');
+  const nav = el.querySelector('.home-nav');
+  const mark = () => {
+    nav.hidden = row.scrollWidth <= row.clientWidth + 4;
+    nav.children[0].disabled = row.scrollLeft < 4;
+    nav.children[1].disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 4;
+  };
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step]');
+    if (b) row.scrollBy({ left: Number(b.dataset.step) * row.clientWidth * 0.7, behavior: motionOn() ? 'smooth' : 'instant' });
+  });
+  row.addEventListener('scroll', mark, { passive: true });
+  row.addEventListener('transitionend', mark);
+  new ResizeObserver(mark).observe(row);
   el.querySelector('.home-info').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown') return;
     const on = el.querySelector('.home-tile.on') || tiles()[0];
@@ -7722,7 +7853,6 @@ function emuFeatureHtml(g) {
 }
 
 const EMU_ROW_FROM = 24;
-const ROW_ARROW = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function emuLibraryHtml(e, list) {
   const look = emuLook(e.id);
   const cards = (l) => l.map(gameCardHtml).join('');

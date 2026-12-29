@@ -968,3 +968,13 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
 
     Ficaram de fora: emuladores de Switch e as chaves deles, cofre de DLLs de DLSS/FSR, preparo de dumps, catálogo grande
     sem conferência e prints das pastas dos emuladores (sem arquivos reais para conferir os nomes).
+
+116. **A tela inicial é uma estante.** Pedido do Likon em 29/12/2026: a tela principal estava "muito simples, muito preta".
+    Entre três protótipos com a biblioteca de verdade (Estante, Mural e Cor), ele escolheu a Estante. Cada jogo é uma
+    caixa em pé, vista pela lombada; a escolhida vira de frente em 3D (CSS, sem biblioteca). A sala, a prateleira, o
+    botão Jogar e a página de baixo tomam as cores do jogo escolhido, lidas da arte dele num quadro de 48x48 (Oklab: o
+    matiz que mais aparece e o mais forte longe dele). Amarelo escuro vira mostarda, então a sala vai para o âmbar.
+    As cores ficam guardadas no `localStorage`, só como cache. Sem capa, a caixa usa um pedaço da arte larga ou uma cor
+    tirada do nome, e a capa gerada deixou de ser preta no programa inteiro.
+    Vale a regra da 0.70.1: passar o mouse não move nada de lugar; a estante anda pelas setas, pelo teclado, pelo
+    controle ou ao escolher um jogo que não cabe na tela. Entram até 24 jogos; "Toda a estante" leva ao resto.
