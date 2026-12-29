@@ -1784,7 +1784,10 @@ body.home-on:not(.scrolled) .topbar { background: transparent; border-bottom-col
 body.home-on:not(.scrolled) .topbar .nav button:not(.on) { color: rgba(244, 241, 233, .78); }
 body.home-on:not(.scrolled) .topbar, body.home-on:not(.scrolled) .topbar .clock { text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
 body.home-on.scrolled .topbar { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
-body.home-on .backdrop { opacity: 0; }
+/* Under the shelf, the chosen game's art stays behind the page, sharp, in the colour of the room. */
+body.home-on { isolation: isolate; }
+body.home-on .backdrop { inset: 0; filter: none; background-position: 70% 25%; }
+body.home-on .backdrop.on { opacity: .26; }
 
 /* ---- Início: a estante (decisões 103 e 116) ----
    Every game is a case seen by its spine; the chosen one turns to face the room. --h/--c is the
@@ -1799,7 +1802,7 @@ body.home-on .backdrop { opacity: 0; }
   --pop-ink: oklch(.2 .05 var(--h2, 80));
 }
 .home {
-  --case-h: clamp(210px, 43vh, 470px); --spine: clamp(44px, 3.9vw, 68px);
+  --case-h: clamp(210px, 43vh, 470px); --spine: clamp(48px, 4.6vw, 92px);
   position: relative; isolation: isolate; overflow: hidden;
   height: 100svh; min-height: 560px;
   width: 100vw; margin: calc(-26px - var(--topbar-h)) 0 0 calc(50% - 50vw);
@@ -1819,16 +1822,26 @@ body.home-on .backdrop { opacity: 0; }
 /* Only a cover, no wide art: the cover itself, sharp, on the right and melting into the colour of the
    room. Never stretched across the window, which would blur it. */
 .home-art.soft {
-  left: auto; width: min(54vw, 1100px); background-position: center 16%;
+  left: auto; width: min(54vw, 1100px); background-position: center 30%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%); mask-image: linear-gradient(90deg, transparent, #000 46%);
 }
 .home-scrim {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
     linear-gradient(180deg, oklch(.24 calc(var(--c) * .7) var(--h) / .8), transparent 140px),
-    linear-gradient(90deg, oklch(.3 var(--c) var(--h) / .92), oklch(.36 var(--c) var(--h) / .55) 38%, transparent 64%),
+    linear-gradient(90deg, oklch(.26 var(--c) var(--h) / .74), oklch(.32 var(--c) var(--h) / .4) 40%, transparent 66%),
     linear-gradient(0deg, var(--mid) 14%, oklch(.42 var(--c) var(--h) / .8) 34%, transparent 62%);
 }
+
+/* No wide art: the covers of the shelf hang on the wall, on the side the cover leaves empty. */
+.home-wall {
+  position: absolute; z-index: -4; left: -8vw; top: -16vh; width: 82vw; opacity: 0; pointer-events: none;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; transform: rotate(-7deg);
+  transition: opacity .5s var(--ease-soft);
+}
+.home.no-wide .home-wall { opacity: .62; -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent 78%); mask-image: linear-gradient(90deg, #000 58%, transparent 78%); }
+.home.no-art .home-wall { width: 118vw; top: -24vh; -webkit-mask-image: none; mask-image: none; }
+.home-wall img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
 
 .home-info { align-self: center; padding: 0 var(--stage-x); max-width: min(66vw, 1100px); display: flex; flex-direction: column; text-shadow: 0 2px 20px oklch(.2 .06 var(--h) / .6); }
 .home-title {
@@ -1868,7 +1881,7 @@ body.home-on .backdrop { opacity: 0; }
   width: var(--spine); height: var(--h-box); transform-style: preserve-3d;
   transition: width .48s cubic-bezier(.2, .9, .25, 1);
 }
-.home-tile.on { width: calc(var(--w-box) + 96px); z-index: 2; }
+.home-tile.on { width: calc(var(--w-box) + 64px); z-index: 2; }
 .home-case {
   position: absolute; left: 50%; bottom: 0; width: var(--w-box); height: var(--h-box); margin-left: calc(var(--w-box) / -2);
   transform-style: preserve-3d; transform-origin: 50% 100%;
@@ -1876,7 +1889,12 @@ body.home-on .backdrop { opacity: 0; }
   transition: transform .48s cubic-bezier(.2, .9, .25, 1);
 }
 .home-tile:not(.on):hover .home-case { transform: translateZ(calc(var(--w-box) / -2 + 46px)) rotateY(90deg); }
-.home-tile.on .home-case { transform: translateZ(90px) rotateY(29deg); }
+/* Its front lands on the plane of the screen, so the perspective neither shifts nor skews it. */
+.home-tile.on .home-case { transform: translateZ(calc(var(--spine) * -.52)) rotateY(0deg) scale(1.04); }
+/* Facing the room, only the front shows. */
+.home-tile.on .home-spine { opacity: 0; transition: opacity .12s .3s; }
+.home-tile:not(.on) .home-front { opacity: 0; transition: opacity .1s .4s; }
+.home-tile.on .home-front { border-radius: 6px; box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
 .home-front, .home-spine { position: absolute; top: 0; height: 100%; backface-visibility: hidden; overflow: hidden; }
 .home-front { left: 0; width: 100%; border-radius: 0 6px 6px 0; background: var(--mid); transform: translateZ(calc(var(--spine) / 2)); }
 .home-front::after {
@@ -1890,12 +1908,15 @@ body.home-on .backdrop { opacity: 0; }
   writing-mode: vertical-rl; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 16px 0; background: oklch(.45 var(--c) var(--h));
 }
-.home-spine > img { position: absolute; inset: 0; }
+/* With a cover: the cover itself, untinted, beside a slim label with the name. */
+.home-spine.pic { --label: clamp(21px, 1.45vw, 28px); align-items: flex-end; padding: 12px 0 10px; background: oklch(.2 calc(var(--c) * .45) var(--h)); }
+.home-spine > img { position: absolute; top: 0; right: auto; left: var(--label); width: calc(100% - var(--label)); }
+.home-spine.pic > b { width: var(--label); line-height: var(--label); font-size: clamp(12px, .82vw, 15px); text-shadow: none; }
+.home-spine.pic > i { position: absolute; right: 5px; bottom: 7px; padding: 3px 5px; border-radius: 4px; background: rgba(0, 0, 0, .78); max-width: none; }
 .home-spine::before {
   content: ""; position: absolute; inset: 0; z-index: 1;
   background:
-    linear-gradient(90deg, rgba(255, 255, 255, .28), transparent 14%, transparent 80%, rgba(0, 0, 0, .3)),
-    linear-gradient(180deg, oklch(.5 calc(var(--c) * 1.25) var(--h) / .62), oklch(.4 calc(var(--c) * 1.2) var(--h) / .8) 60%, oklch(.3 var(--c) var(--h)));
+    linear-gradient(90deg, rgba(255, 255, 255, .22), transparent 10%, transparent 86%, rgba(0, 0, 0, .3));
 }
 .home-spine > b, .home-spine > i { position: relative; z-index: 2; white-space: nowrap; overflow: hidden; }
 .home-spine > b { font: 850 clamp(15px, 1.25vw, 20px)/1.15 var(--wide); font-stretch: 90%; text-overflow: ellipsis; min-height: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
@@ -1937,7 +1958,9 @@ body.home-on .backdrop { opacity: 0; }
 /* The page under the shelf stays in the same room. */
 body.home-on { overflow-x: clip; background: linear-gradient(180deg, var(--deep) 100svh, oklch(.31 calc(var(--c) * .9) var(--h)) calc(100svh + 420px), var(--deep)); }
 body.home-on #library > :not(.home) { --red: var(--pop); --accent: var(--pop); --accent-ink: var(--pop-ink); --muted: oklch(.85 calc(var(--c) * .3) var(--h)); --line: rgba(255, 255, 255, .16); --rule: rgba(255, 255, 255, .3); }
-body.home-on .tabs button:not(.on), body.home-on #search { background: rgba(255, 255, 255, .1); }
+body.home-on .tabs button:not(.on), body.home-on #search { background: oklch(.2 calc(var(--c) * .6) var(--h) / .72); color: #fff; }
+body.home-on #search::placeholder { color: rgba(255, 255, 255, .75); }
+body.home-on .card.boxed .title { text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
 body.home-on .shelf-slot::after {
   background: linear-gradient(oklch(.58 var(--c) var(--h)), oklch(.3 var(--c) var(--h)) 75%);
   border-top-color: oklch(.8 var(--c) var(--h));
@@ -1963,6 +1986,7 @@ body.no-motion .home-row.first .home-tile, body.no-motion .home-info.swap > * { 
 
 /* ---- 0.67: a quieter shelf ---- */
 /* Under the home, the shelf's heading, its tabs and its search share one line. */
+body.home-on main > #library { max-width: 2200px; padding-inline: calc(var(--stage-x) - 24px); }
 body.home-on #library { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; align-items: center; }
 body.home-on #library > * { grid-column: 1 / -1; }
 body.home-on #library > #lib-title.shelf-head { grid-column: 1; margin: 28px 0 22px; }
@@ -2297,7 +2321,7 @@ body.no-motion .session-tile.wait b { animation: none; }
   --text-2: #c9c4b8;
   --stage-fade: linear-gradient(180deg, #000 0%, #000 48%, rgba(0, 0, 0, .6) 74%, transparent 100%);
 }
-/* The blurred poster spills past the sides; clipped on the root, so the bar on top stays sticky. */
+/* Clipped on the root, so nothing spills past the sides and the bar on top stays sticky. */
 html:has(body.stage-on) { overflow-x: clip; }
 body.stage-on:not(.scrolled) .topbar { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
 body.stage-on:not(.scrolled) .topbar .nav button:not(.on) { color: rgba(244, 241, 233, .78); }
@@ -2309,7 +2333,13 @@ body.stage-on.scrolled .topbar { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
   -webkit-mask-image: var(--stage-fade); mask-image: var(--stage-fade);
 }
 .stage-art { background: center 24% / cover no-repeat; }
-.stage-art.poster { filter: blur(38px) saturate(1.35) brightness(.62); transform: scale(1.12); }
+/* Only a cover: sharp on the right, as on the home shelf, fading to the left and into the page. */
+.stage-art.poster {
+  left: auto; right: 0; width: min(54vw, 1100px); background-position: center 16%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%), var(--stage-fade); mask-image: linear-gradient(90deg, transparent, #000 46%), var(--stage-fade);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+@media (max-width: 860px) { .stage-art.poster { opacity: .4; } }   /* the text sits on it there */
 .stage-art.enter { animation: stage-in .5s var(--ease-soft) both; }
 @keyframes stage-in { from { opacity: 0; } }
 .stage-scrim {

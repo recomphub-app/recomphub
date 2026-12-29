@@ -529,6 +529,11 @@ function homeOn() {
 
 const homeReady = (g) => g.status === 'ready' || g.status === 'running';
 const homeWide = (g) => (g.background && !g.background.startsWith('data:image/svg') ? g.background : null);
+// The wide art of a game: the profile's own background, else the banner already downloaded.
+function homeBanner(g) {
+  const m = metaCache[g.id];
+  return homeWide(g) || (m && m.banner && !m.banner.startsWith('data:image/svg') ? m.banner : null);
+}
 const homeCover = (g) => (g.cover && !g.cover.startsWith('data:image/svg') ? g.cover : null);
 
 // A game's own colours, read from its art: h is the hue it shows most, h2 the strongest one away
@@ -536,7 +541,7 @@ const homeCover = (g) => (g.cover && !g.cover.startsWith('data:image/svg') ? g.c
 // Kept between runs, so the shelf opens already painted.
 const homeColors = new Map((() => { try { return JSON.parse(localStorage.getItem('shelfport-home-colors') || '[]'); } catch { return []; } })());
 let homeReading = Promise.resolve();   // one picture at a time: the wide ones are big
-const homeColorKey = (g) => { const u = homeWide(g) || homeCover(g) || ''; return `${g.id}:${u.length}:${u.slice(-24)}`; };
+const homeColorKey = (g) => { const u = homeCover(g) || homeWide(g) || ''; return `${g.id}:${u.length}:${u.slice(-24)}`; };
 function homeOwnColor(g) {
   const h = seedOf(g.title || g.id) % 360;
   return { h, c: .11, h2: (h + 50) % 360, c2: .13 };
@@ -549,7 +554,7 @@ function homeColorOf(g) {
 }
 async function homeReadArt(g, key) {
   let out = homeOwnColor(g);
-  const src = homeWide(g) || homeCover(g);
+  const src = homeCover(g) || homeWide(g);
   if (src) {
     try {
       const img = new Image();
@@ -627,9 +632,16 @@ function homeCaseHtml(g) {
     <span class="home-case">
       <span class="home-front">${cover ? `<img src="${esc(cover)}" alt="" decoding="async">`
         : `${wide ? `<img src="${esc(wide)}" alt="" decoding="async">` : ''}<span class="home-plain${wide ? ' over' : ''}">${logo ? `<img src="${esc(logo)}" alt="">` : ''}<b>${esc(g.title)}</b><i>${esc(place)}</i></span>`}</span>
-      <span class="home-spine">${art ? `<img src="${esc(art)}" alt="" decoding="async">` : ''}<b>${esc(g.title)}</b><i>${esc(homeSpineMark(g))}</i></span>
+      <span class="home-spine${art ? ' pic' : ''}">${art ? `<img src="${esc(art)}" alt="" decoding="async">` : ''}<b>${esc(g.title)}</b><i>${esc(homeSpineMark(g))}</i></span>
     </span>
   </button>`;
+}
+
+// Behind a game with no wide art: the covers of the shelf, as posters on the wall.
+function homeWallHtml(list) {
+  const covers = list.map(homeCover).filter((u, i, all) => u && all.indexOf(u) === i);
+  if (covers.length < 4) return '';
+  return Array.from({ length: 28 }, (_, i) => `<img src="${esc(covers[(i * 5 + (i / 7 | 0)) % covers.length])}" alt="" decoding="async" loading="lazy">`).join('');
 }
 
 function renderHome() {
@@ -650,6 +662,7 @@ function renderHome() {
     const was = el.querySelector('.home-row');
     const at = was ? was.scrollLeft : 0;
     el.innerHTML = `
+      <div class="home-wall" aria-hidden="true">${homeWallHtml(list)}</div>
       <div class="home-art" aria-hidden="true"></div>
       <div class="home-art" aria-hidden="true"></div>
       <div class="home-scrim" aria-hidden="true"></div>
@@ -727,19 +740,43 @@ function homeShow(animate) {
   homeArtTo(g);
 }
 
-// The art changes only once the new picture is decoded, so it never flashes half-drawn.
+// The art changes only once the new picture is decoded, so it never flashes half-drawn. The
+// downloaded banner is read when the game is chosen; the art before it stays until it arrives.
+let homeBack = '';
+let homeWait = null;
 function homeArtTo(g) {
+  clearTimeout(homeWait);
+  const m = metaCache[g.id];
+  if (!homeBanner(g) && g.in_library && (m === undefined || m === 'loading')) {
+    const again = () => {
+      const now = games.find((x) => x.id === g.id);
+      if (now && homeFocusId === g.id && homeOn()) homeArtShow(now);
+    };
+    // Walking along the shelf reads only where it stops.
+    homeWait = setTimeout(() => {
+      homeWait = setTimeout(again, 1200);   // a slow search: the cover meanwhile
+      if (metaCache[g.id] === undefined) loadMeta(g.id).then(again);
+    }, 110);
+    if (document.querySelector('#home .home-art.on')) return;
+  }
+  homeArtShow(g);
+}
+function homeArtShow(g) {
   const el = $('#home');
   const layers = el ? [...el.querySelectorAll('.home-art')] : [];
   if (layers.length < 2) return;
-  const wide = homeWide(g);
+  const wide = homeBanner(g);
   const url = wide || homeCover(g) || '';
   const soft = !wide;
   const front = layers.find((l) => l.classList.contains('on')) || null;
   const seq = ++homeArtSeq;
-  if (front ? front.dataset.url === url : !url) return;
+  if (front && front.dataset.url === url) return;
   const swap = () => {
     if (seq !== homeArtSeq) return;
+    el.classList.toggle('no-wide', soft);
+    el.classList.toggle('no-art', !url);
+    homeBack = url;
+    renderBackdrop();
     const next = front === layers[0] ? layers[1] : layers[0];
     next.dataset.url = url;
     next.style.backgroundImage = url ? `url("${url}")` : '';
@@ -4016,7 +4053,7 @@ function renderDetail() {
 
 // The game's art fills the window under the bar, as on the Início (decisão 111): the profile's own
 // background (Minhas capas) first, then the downloaded banner; a game with only a cover gets it
-// blurred, as the Início does with posters. It fades in only when the page opens, not on redraws.
+// sharp on the right, as the Início does with posters. It fades in only when the page opens, not on redraws.
 let stageId = null;
 function decorateStage(g) {
   const m = metaCache[g.id];
@@ -4156,6 +4193,8 @@ function render() {
 // Behind every page, blurred and dark, so the sides of a wide window are not plain black: the
 // game's own art on its page, elsewhere what the profile chose (Perfil > Aparência > Fundo).
 function backdropArt() {
+  // Under the shelf of the Início: the art of the game chosen on it.
+  if (document.body.classList.contains('home-on')) return homeBack;
   const art = (g) => g && (g.background || g.cover);
   const open = openId && games.find((g) => g.id === openId);
   if (open && art(open)) return art(open);

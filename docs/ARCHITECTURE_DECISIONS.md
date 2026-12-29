@@ -978,3 +978,7 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     tirada do nome, e a capa gerada deixou de ser preta no programa inteiro.
     Vale a regra da 0.70.1: passar o mouse não move nada de lugar; a estante anda pelas setas, pelo teclado, pelo
     controle ou ao escolher um jogo que não cabe na tela. Entram até 24 jogos; "Toda a estante" leva ao resto.
+    Ajuste de 29/12/2026, a pedido do Likon: a lombada mostra a capa sem tinta por cima, com o nome numa faixa fina; a
+    caixa escolhida fica de frente por completo; o fundo usa o banner já baixado (`game_meta`), que antes só a página do
+    jogo e o Modo TV liam, e continua atrás da lista de baixo, agora na largura toda. Sem arte larga, as capas da
+    estante preenchem a parede. A prévia de fora do repositório punha o banner em `background` e escondia essa falta.
