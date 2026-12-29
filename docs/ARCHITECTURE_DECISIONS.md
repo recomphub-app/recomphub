@@ -982,3 +982,10 @@ o que foi escolhido e por quê. Mudar uma delas pede um motivo novo, escrito aqu
     caixa escolhida fica de frente por completo; o fundo usa o banner já baixado (`game_meta`), que antes só a página do
     jogo e o Modo TV liam, e continua atrás da lista de baixo, agora na largura toda. Sem arte larga, as capas da
     estante preenchem a parede. A prévia de fora do repositório punha o banner em `background` e escondia essa falta.
+
+117. **Jogos de PC numa pasta.** Pedido do Likon em 29/12/2026: só os jogos da Steam, Epic e GOG entravam sozinhos. Em
+    Adicionar > Jogos de PC numa pasta, o jogador aponta a pasta e marca, numa lista, o que vai para a estante
+    (`pcscan.rs`). A busca só lê nomes e tamanhos: não abre programa nenhum, não usa a internet e não quer saber de onde
+    o jogo veio. Ela ignora desinstaladores, antitrapaça e instaladores de componentes, procura também em `bin\x64` e
+    parecidas, e escolhe o programa pelo nome mais parecido com o da pasta e depois pelo tamanho; na dúvida, o jogador
+    troca na lista. Pasta só com instalador é avisada e não entra: o programa segue sem abrir instaladores de terceiros.

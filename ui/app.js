@@ -920,7 +920,7 @@ function renderGrid() {
   if (!list.length) {
     const filtered = tagFilter || search;
     empty.textContent = filtered ? 'Nenhum jogo com esse filtro.'
-      : tab === 'pc_game' ? 'Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogo de PC para escolher o programa (.exe) de um jogo instalado.'
+      : tab === 'pc_game' ? 'Nenhum jogo de PC ainda. Use Adicionar > Jogos da Steam, Epic e GOG, ou Adicionar > Jogos de PC numa pasta para achar os que já estão instalados.'
       : STORE_TABS.includes(tab) ? 'Nenhum jogo desta loja instalado neste PC.'
       : tab === 'emu' ? 'Nenhum jogo de console ainda. Abra Adicionar > Jogos de console (emuladores).'
       : tab === 'discover' ? 'Você já tem todos os ports do catálogo na biblioteca.'
@@ -5291,7 +5291,92 @@ async function addPcGame() {
     : `${g.title} adicionado em "Outros jogos de PC". Você pode renomear na página do jogo.`);
 }
 
+// "Jogos de PC numa pasta": the games already installed in a folder, on a list to choose from.
+async function scanPcFolder() {
+  toast('Escolha a pasta onde ficam os seus jogos.');
+  const r = await call('pc_scan_folder');
+  if (!r) return;
+  if (!r.games.length) {
+    toast(r.installers.length ? `Só achei instaladores (${r.installers.slice(0, 3).join(', ')}). Instale o jogo primeiro e procure de novo.`
+      : r.known ? 'Nenhum jogo novo: os jogos dessa pasta já estão na biblioteca.'
+      : 'Não achei jogos instalados nessa pasta.');
+    return;
+  }
+  const picks = await pcPickList(r);
+  if (!picks || !picks.length) return;
+  const ids = await call('pc_add_found', { picks });
+  await refresh();
+  toast(ids.length === 1 ? '1 jogo adicionado à biblioteca.' : `${ids.length} jogos adicionados à biblioteca.`);
+}
+
+function pcPickList(r) {
+  return new Promise((resolve) => {
+    const el = $('#ask');
+    const n = r.games.length;
+    el.innerHTML = `
+      <div class="ask-card pick" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+        <h2 id="ask-title">${n === 1 ? 'Achei 1 jogo' : `Achei ${n} jogos`}</h2>
+        <p class="muted pick-from">${esc(r.folder)}</p>
+        <div class="pick-list">${r.games.map((g, i) => `
+          <div class="pick-row">
+            <input type="checkbox" data-i="${i}" checked aria-label="Adicionar ${esc(g.title)}">
+            <input type="text" value="${esc(g.title)}" maxlength="120" aria-label="Nome do jogo" spellcheck="false">
+            ${g.exes.length > 1 ? `<select aria-label="Programa do jogo">${g.exes.map((x) => `<option>${esc(x)}</option>`).join('')}</select>` : `<code title="${esc(g.exes[0])}">${esc(g.exes[0])}</code>`}
+          </div>`).join('')}
+        </div>
+        ${r.known ? `<p class="muted">Já na biblioteca: ${r.known}.</p>` : ''}
+        ${r.installers.length ? `<p class="muted">Só com o instalador, ainda sem o jogo instalado: ${esc(r.installers.slice(0, 5).join(', '))}${r.installers.length > 5 ? '…' : ''}.</p>` : ''}
+        ${r.cut ? '<p class="muted">A pasta é grande demais e a busca parou no meio. Escolha uma pasta mais perto dos jogos.</p>' : ''}
+        <div class="row">
+          <button class="ghost" data-ask="all">Desmarcar todos</button>
+          <span class="grow"></span>
+          <button class="ghost" data-ask="no">Cancelar</button>
+          <button class="primary" data-ask="yes"></button>
+        </div>
+      </div>`;
+    el.hidden = false;
+    const yes = el.querySelector('[data-ask=yes]');
+    const all = el.querySelector('[data-ask=all]');
+    const boxes = [...el.querySelectorAll('.pick-row input[type=checkbox]')];
+    const count = () => {
+      const on = boxes.filter((b) => b.checked).length;
+      yes.textContent = on === 1 ? 'Adicionar 1 jogo' : `Adicionar ${on} jogos`;
+      yes.disabled = !on;
+      all.textContent = on ? 'Desmarcar todos' : 'Marcar todos';
+      boxes.forEach((b) => b.closest('.pick-row').classList.toggle('off', !b.checked));
+    };
+    const done = (answer) => {
+      document.removeEventListener('keydown', onKey, true);
+      el.hidden = true;
+      el.innerHTML = '';
+      resolve(answer);
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      done(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    boxes.forEach((b) => b.addEventListener('change', count));
+    all.addEventListener('click', () => {
+      const to = !boxes.some((b) => b.checked);
+      boxes.forEach((b) => { b.checked = to; });
+      count();
+    });
+    el.querySelector('[data-ask=no]').addEventListener('click', () => done(null));
+    yes.addEventListener('click', () => done(boxes.filter((b) => b.checked).map((b) => {
+      const g = r.games[Number(b.dataset.i)];
+      const row = b.closest('.pick-row');
+      const pick = row.querySelector('select');
+      return { dir: g.dir, exe: pick ? pick.value : g.exes[0], title: row.querySelector('input[type=text]').value.trim() || g.title };
+    })));
+    count();
+    yes.focus();
+  });
+}
+
 $('#btn-add').addEventListener('click', addExisting);
+$('#btn-scan-pc').addEventListener('click', scanPcFolder);
 $('#btn-add-pc').addEventListener('click', addPcGame);
 $('#btn-stores').addEventListener('click', () => importStores(true));
 $('#btn-covers').addEventListener('click', openCovers);
@@ -8289,6 +8374,7 @@ function tourSteps() {
           <li><b>Jogos da Steam, Epic e GOG</b>: o Shelfport acha os que já estão instalados, e procura de novo sempre que abre.</li>
           <li><b>Instalar um port</b>: a lista de ports conferidos. Escolha um, clique em Instalar e arraste o arquivo da sua
             cópia (a ROM ou a pasta do dump) para a página do jogo.</li>
+          <li><b>Jogos de PC numa pasta</b>: aponte a pasta onde ficam os seus jogos instalados e marque os que quer na estante.</li>
           <li><b>Port que já está no PC</b> e <b>Jogo de PC</b>: para o que você já tem numa pasta.</li>
         </ul>
         <p class="muted">A seção Comunidade mostra outros ports achados no GitHub. Eles não foram conferidos: instale só de

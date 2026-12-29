@@ -2450,3 +2450,17 @@ body.stage-on .page-tabs button.on {
   button.act-card:hover:not(:disabled), button.act-card:focus-visible, body.stage-on .detail .row .play:hover:not(:disabled), body.stage-on .detail .row .play:focus-visible { transform: none; }
 }
 body.no-motion button.act-card:hover, body.no-motion button.act-card:focus-visible, body.no-motion .detail .row .play:hover, body.no-motion .detail .row .play:focus-visible { transform: none; }
+
+/* ---- "Jogos de PC numa pasta": the list to choose from ---- */
+.ask-card.pick { width: min(780px, 100%); max-height: calc(100svh - 32px); display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ask-card.pick > p { margin: 10px 0 0; }
+.ask-card.pick .pick-from { margin: -6px 0 14px; word-break: break-all; }
+.ask-card.pick > .row { margin-top: 18px; }
+.pick-list { overflow-y: auto; min-height: 80px; border-block: 1px solid var(--line); }
+.pick-row { display: grid; grid-template-columns: 24px minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 4px; }
+.pick-row + .pick-row { border-top: 1px solid var(--line); }
+.pick-row input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--gold); }
+.pick-row input[type=text], .pick-row select { width: 100%; min-width: 0; }
+.pick-row code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; color: var(--muted); }
+.pick-row.off input[type=text], .pick-row.off select, .pick-row.off code { opacity: .45; }
+@media (max-width: 620px) { .pick-row { grid-template-columns: 24px minmax(0, 1fr); } .pick-row > :nth-child(3) { grid-column: 2; } }

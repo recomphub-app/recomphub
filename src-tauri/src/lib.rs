@@ -23,6 +23,7 @@ mod meta;
 mod mods;
 mod pad;
 mod pcinfo;
+mod pcscan;
 mod play;
 mod precheck;
 mod profiles;
@@ -552,8 +553,7 @@ async fn add_pc_game(app: AppHandle) -> Result<Option<GameView>, String> {
         ));
     }
 
-    let key = exe.to_string_lossy().to_lowercase();
-    let id = format!("pc-{:016x}", xxhash_rust::xxh3::xxh3_64(key.as_bytes()));
+    let id = pc_game_id(&exe);
     let state = app.state::<AppState>();
     if state.library.lock().unwrap().games.contains_key(&id) {
         return Err("Este jogo já está na biblioteca.".into());
@@ -564,6 +564,99 @@ async fn add_pc_game(app: AppHandle) -> Result<Option<GameView>, String> {
     // Without a cover the card shows the program's own icon; failing to read it is harmless.
     let _ = covers::extract_icon(&state.covers, &id, &exe);
     view_any(&state, &id).map(Some)
+}
+
+/// What the last "Procurar jogos numa pasta" found: only these may be added by pc_add_found.
+static PC_FOUND: std::sync::Mutex<Vec<pcscan::FoundGame>> = std::sync::Mutex::new(Vec::new());
+
+fn pc_game_id(exe: &Path) -> String {
+    format!("pc-{:016x}", xxhash_rust::xxh3::xxh3_64(exe.to_string_lossy().to_lowercase().as_bytes()))
+}
+
+#[derive(Serialize)]
+struct PcScanView {
+    folder: String,
+    #[serde(flatten)]
+    scan: pcscan::Scan,
+    /// Games found that are already in the library.
+    known: usize,
+}
+
+/// "Procurar jogos de PC numa pasta": the games installed in a folder the player picks, for
+/// the player to choose from. Nothing is added here. Ok(None): the dialog was closed.
+#[tauri::command]
+async fn pc_scan_folder(app: AppHandle) -> Result<Option<PcScanView>, String> {
+    let picked = app.dialog().file().set_title(crate::i18n::t("Escolha a pasta dos seus jogos")).blocking_pick_folder().and_then(|p| p.into_path().ok());
+    let Some(root) = picked else { return Ok(None) };
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut scan = pcscan::scan(&root, !too_broad(&root));
+        // Already here, from a store or added by hand: the same folder, or one inside the other.
+        let norm = |s: &str| format!("{}\\", s.trim_end_matches('\\').to_lowercase());
+        // An entry whose program is gone does not count: the game may have been installed again.
+        let state = app.state::<AppState>();
+        let have: Vec<String> = {
+            let lib = state.library.lock().unwrap();
+            lib.games
+                .values()
+                .filter(|e| e.exe.as_ref().map(|x| Path::new(&e.install_dir).join(x).is_file()).unwrap_or(true))
+                .map(|e| norm(&e.install_dir))
+                .filter(|d| d.len() > 4)
+                .collect()
+        };
+        let before = scan.games.len();
+        scan.games.retain(|g| {
+            let d = norm(&g.dir.to_string_lossy());
+            !have.iter().any(|h| h.starts_with(&d) || d.starts_with(h.as_str()))
+        });
+        *PC_FOUND.lock().unwrap() = scan.games.clone();
+        Ok(Some(PcScanView { folder: root.display().to_string(), known: before - scan.games.len(), scan }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[derive(serde::Deserialize)]
+struct PcPick {
+    dir: PathBuf,
+    exe: String,
+    title: String,
+}
+
+/// Adds the games the player marked on the list of pc_scan_folder. Returns their ids.
+#[tauri::command]
+async fn pc_add_found(app: AppHandle, picks: Vec<PcPick>) -> Result<Vec<String>, String> {
+    let found = PC_FOUND.lock().unwrap().clone();
+    let state = app.state::<AppState>();
+    let mut added = Vec::new();
+    for p in &picks {
+        if !found.iter().any(|g| g.dir == p.dir && g.exes.contains(&p.exe)) {
+            return Err("Esse jogo não está na lista da última busca.".into());
+        }
+        let exe = p.dir.join(&p.exe);
+        if !exe.is_file() {
+            continue;
+        }
+        // A catalog port gets its full page (files check, updates) instead.
+        if let Some((game, port_dir)) = catalog::identify(&p.dir) {
+            state.library.lock().unwrap().add(&game.id, &port_dir, None);
+            added.push(game.id.clone());
+            continue;
+        }
+        let id = pc_game_id(&exe);
+        let title: String = p.title.trim().chars().take(120).collect();
+        let title = if title.is_empty() { p.exe.clone() } else { title };
+        {
+            let mut lib = state.library.lock().unwrap();
+            if lib.games.contains_key(&id) {
+                continue;
+            }
+            lib.add_pc_game(&id, &exe, &title);
+        }
+        let _ = covers::extract_icon(&state.covers, &id, &exe);
+        added.push(id);
+    }
+    save(&state)?;
+    Ok(added)
 }
 
 #[derive(Serialize, Clone)]
@@ -6167,6 +6260,8 @@ pub fn run() {
             open_saves,
             create_shortcut,
             add_pc_game,
+            pc_scan_folder,
+            pc_add_found,
             rename_game,
             set_tags,
             open_link,
